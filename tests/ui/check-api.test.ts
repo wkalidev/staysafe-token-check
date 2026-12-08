@@ -14,7 +14,7 @@ const okBody = {
 
 // The browser calls a relative URL, so tests/helpers mockFetch (which parses absolute URLs) is not used here.
 function mockFetch(respond: () => Response) {
-  const fn = vi.fn((_input: string) => Promise.resolve().then(respond));
+  const fn = vi.fn<(input: string) => Promise<Response>>(() => Promise.resolve().then(respond));
   vi.stubGlobal("fetch", fn);
   return fn;
 }
