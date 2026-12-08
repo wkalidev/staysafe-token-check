@@ -43,7 +43,7 @@ It is read-only: no wallet, no signatures, no keys, no transactions.
 
 Most people who lose money on new Solana tokens could not have seen it coming without an explorer, a market data site and some knowledge of the token programs. A creator who keeps the mint authority can print supply and sell it. One who keeps the freeze authority can stop you from ever selling. And "liquidity" can be a spam pool priced against a fake coin.
 
-Stay Safe Token Check reads all of that for you, on the web at check.wkalidev.com and in Telegram. You get a verdict (High risk, Caution, or No major red flags found), each signal explained in plain words, and the raw facts behind it. A "Fresh pool" button checks a token from a pool created a few minutes ago, which is where most people get hurt.
+Stay Safe Token Check reads all of that for you, on the web at check.wkalidev.com and in Telegram. You get a verdict (High risk, Caution, or No major red flags found), each signal explained in plain words, and the raw facts behind it. A "Fresh pool" button checks a token from a pool created a few minutes ago, which is where a lot of rugs start.
 
 What testing taught us, with numbers we measured:
 
