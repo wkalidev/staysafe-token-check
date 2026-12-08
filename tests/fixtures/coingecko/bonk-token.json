@@ -1,0 +1,16 @@
+{
+ "data": {
+  "id": "solana_DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+  "type": "token",
+  "attributes": {
+   "address": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+   "name": "Bonk",
+   "symbol": "Bonk",
+   "decimals": 5,
+   "total_reserve_in_usd": "1299252.55961746388825257343181597468185675620864833264064222158768546667951603591566088398640539766736102256677688529329245849396059648534626828",
+   "volume_usd": {
+    "h24": "981684.485636001"
+   }
+  }
+ }
+}

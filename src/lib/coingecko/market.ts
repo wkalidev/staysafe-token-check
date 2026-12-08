@@ -1,10 +1,11 @@
 import "server-only";
 import { parseMintAddress } from "@/lib/address";
+import { THRESHOLDS } from "@/lib/score/rules";
 import { CoinGeckoError, coingeckoGet } from "./client";
 import {
   PoolSchema,
   PoolsResponseSchema,
-  TokenInfoResponseSchema,
+  TokenResponseSchema,
   TopHoldersResponseSchema,
   type Pool,
 } from "./schemas";
@@ -12,6 +13,8 @@ import {
 const NETWORK = "solana";
 const DAY_MS = 86_400_000;
 const NETWORK_PREFIX = `${NETWORK}_`;
+/** CoinGecko returns pools 20 per page. A shorter page means we saw every pool. */
+export const POOLS_PAGE_SIZE = 20;
 
 export type MarketPool = {
   address: string;
@@ -22,6 +25,8 @@ export type MarketPool = {
   liquidityUsd: number | null;
   volume24hUsd: number | null;
   createdAt: string | null;
+  /** True when the reserve is out of line with the pool's trading (see THRESHOLDS.poolPlausibility). */
+  implausibleReserve: boolean;
 };
 
 export type CoinGeckoTopHolders = {
@@ -33,9 +38,17 @@ export type CoinGeckoTopHolders = {
 export type TokenMarket = {
   status: "listed";
   token: { name: string; symbol: string } | null;
+  /** Liquidity used for the verdict. See getTokenMarket for how it is chosen. */
   totalLiquidityUsd: number;
   volume24hUsd: number;
+  /** "all_pools": covers every pool. "top_pools": only the 20 most traded pools (CoinGecko total unavailable). */
+  liquidityScope: "all_pools" | "top_pools";
+  /** Oldest creation date among the pools we saw. Only the token's oldest pool when `allPoolsSeen`. */
   oldestPoolAgeDays: number | null;
+  /** True when the token has at most one page of pools, so every pool was checked. */
+  allPoolsSeen: boolean;
+  /** Pools left out of the totals because their reserve is implausible for their volume. */
+  implausiblePools: number;
   pools: MarketPool[];
   /** Pools dropped because their payload failed validation. */
   skippedPools: number;
@@ -53,8 +66,16 @@ export type GetTokenMarketOptions = {
 
 /**
  * Market data for a Solana mint from CoinGecko onchain.
- * Totals cover the first page of pools (top 20, ranked by liquidity and 24h volume),
- * which carries almost all of a token's liquidity.
+ *
+ * Pools are ranked by 24h volume, not by CoinGecko's default (volume x liquidity): spam pools that pair a
+ * token with a fake-priced coin claim billions in reserves and push the real pools off the first page.
+ * Pools whose reserve is wildly out of line with their volume are ignored (THRESHOLDS.poolPlausibility).
+ *
+ * Liquidity and volume:
+ * - every pool seen (one page or less): our sum over the plausible pools, capped by CoinGecko's own total;
+ * - more pools than one page: CoinGecko's token-level total (all pools, the GeckoTerminal figure),
+ *   or our sum over the 20 most traded plausible pools if that total is missing.
+ *
  * Throws CoinGeckoError on transport, auth or schema failures of the pools request.
  */
 export async function getTokenMarket(
@@ -65,12 +86,12 @@ export async function getTokenMarket(
   const base = `/onchain/networks/${NETWORK}/tokens/${encodeURIComponent(address)}`;
 
   const [poolsResponse, info, topHolders] = await Promise.all([
-    coingeckoGet(`${base}/pools`, PoolsResponseSchema).catch((err: unknown) => {
+    coingeckoGet(`${base}/pools`, PoolsResponseSchema, { query: { sort: "h24_volume_usd_desc" } }).catch((err: unknown) => {
       if (err instanceof CoinGeckoError && err.kind === "not_found") return null;
       throw err;
     }),
-    // Name and symbol are nice to have; never fail the check because of them.
-    coingeckoGet(`${base}/info`, TokenInfoResponseSchema).catch(() => null),
+    // Name, symbol and CoinGecko's all-pools totals. Never fail the check because of them.
+    coingeckoGet(base, TokenResponseSchema).catch(() => null),
     options.includeTopHolders ? fetchTopHolders(base) : Promise.resolve(undefined),
   ]);
 
@@ -93,13 +114,35 @@ export async function getTokenMarket(
     .filter((t) => Number.isFinite(t));
   const oldest = createdTimes.length ? Math.min(...createdTimes) : null;
 
+  const allPoolsSeen = poolsResponse.data.length < POOLS_PAGE_SIZE;
+  const plausible = pools.filter((p) => !p.implausibleReserve);
+  const ownLiquidity = sum(plausible.map((p) => p.liquidityUsd));
+  const ownVolume = sum(plausible.map((p) => p.volume24hUsd));
+
   const attrs = info?.data.attributes;
+  const cgLiquidity = attrs?.total_reserve_in_usd ?? null;
+  const cgVolume = attrs?.volume_usd?.h24 ?? null;
+
+  let totalLiquidityUsd: number;
+  let volume24hUsd: number;
+  if (allPoolsSeen) {
+    // Every pool was checked: CoinGecko's total can only lower the figure, never add unverified pools.
+    totalLiquidityUsd = cgLiquidity === null ? ownLiquidity : Math.min(ownLiquidity, cgLiquidity);
+    volume24hUsd = cgVolume === null ? ownVolume : Math.min(ownVolume, cgVolume);
+  } else {
+    totalLiquidityUsd = cgLiquidity ?? ownLiquidity;
+    volume24hUsd = cgVolume ?? ownVolume;
+  }
+
   const result: TokenMarket = {
     status: "listed",
     token: attrs ? { name: attrs.name, symbol: attrs.symbol } : null,
-    totalLiquidityUsd: sum(pools.map((p) => p.liquidityUsd)),
-    volume24hUsd: sum(pools.map((p) => p.volume24hUsd)),
+    totalLiquidityUsd,
+    volume24hUsd,
+    liquidityScope: allPoolsSeen || cgLiquidity !== null ? "all_pools" : "top_pools",
     oldestPoolAgeDays: oldest === null ? null : Math.max(0, Math.floor((now - oldest) / DAY_MS)),
+    allPoolsSeen,
+    implausiblePools: pools.length - plausible.length,
     pools,
     skippedPools,
   };
@@ -126,17 +169,27 @@ async function fetchTopHolders(base: string): Promise<CoinGeckoTopHolders | null
   }
 }
 
+/** A pool claiming real money must show trading to match: spam pools claim billions on little volume. */
+export function hasImplausibleReserve(liquidityUsd: number | null, volume24hUsd: number | null): boolean {
+  const { minReserveUsd, maxReserveToVolume } = THRESHOLDS.poolPlausibility;
+  if (liquidityUsd === null || liquidityUsd < minReserveUsd) return false;
+  return liquidityUsd > maxReserveToVolume * (volume24hUsd ?? 0);
+}
+
 function toMarketPool(pool: Pool): MarketPool {
   const { attributes: a, relationships: r } = pool;
+  const liquidityUsd = a.reserve_in_usd ?? null;
+  const volume24hUsd = a.volume_usd?.h24 ?? null;
   return {
     address: a.address,
     name: a.name,
     dexId: r.dex?.data.id ?? null,
     baseTokenAddress: stripNetwork(r.base_token.data.id),
     quoteTokenAddress: stripNetwork(r.quote_token.data.id),
-    liquidityUsd: a.reserve_in_usd ?? null,
-    volume24hUsd: a.volume_usd?.h24 ?? null,
+    liquidityUsd,
+    volume24hUsd,
     createdAt: a.pool_created_at ?? null,
+    implausibleReserve: hasImplausibleReserve(liquidityUsd, volume24hUsd),
   };
 }
 

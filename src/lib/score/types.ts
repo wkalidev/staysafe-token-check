@@ -8,6 +8,7 @@ export type SignalId =
   | "permanent_delegate"
   | "transfer_hook"
   | "low_liquidity"
+  | "implausible_pools"
   | "new_pool"
   | "high_volume_to_liquidity"
   | "holder_concentration"

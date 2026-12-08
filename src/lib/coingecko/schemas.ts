@@ -23,19 +23,21 @@ export const percentage = numericString.refine((n) => n >= 0 && n <= 100, "expec
 
 const relationship = z.object({ data: z.object({ id: z.string().min(1) }) });
 
-// GET /onchain/networks/solana/tokens/{mint}/info
-export const TokenInfoResponseSchema = z.object({
+// GET /onchain/networks/solana/tokens/{mint}
+// total_reserve_in_usd and volume_usd.h24 are CoinGecko's own totals across all of the token's pools
+// (the figures GeckoTerminal shows). Optional: a missing total falls back to our per-pool sum.
+export const TokenResponseSchema = z.object({
   data: z.object({
     attributes: z.object({
       address: z.string().min(1),
       name: z.string(),
       symbol: z.string(),
-      decimals: z.number().int().min(0).nullable().optional(),
-      coingecko_coin_id: z.string().nullable().optional(),
+      total_reserve_in_usd: usdAmount.nullable().optional(),
+      volume_usd: z.object({ h24: usdAmount.nullable().optional() }).nullable().optional(),
     }),
   }),
 });
-export type TokenInfoResponse = z.infer<typeof TokenInfoResponseSchema>;
+export type TokenResponse = z.infer<typeof TokenResponseSchema>;
 
 // One element of GET /onchain/networks/solana/tokens/{mint}/pools -> data[].
 // Validated one by one so a single malformed pool doesn't hide the others.

@@ -1,0 +1,16 @@
+{
+ "data": {
+  "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "type": "token",
+  "attributes": {
+   "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "name": "USD Coin",
+   "symbol": "USDC",
+   "decimals": 6,
+   "total_reserve_in_usd": "297675472.004318542700882486025377247111451001319012106036709316509389940406741322131629995744480864987494039684",
+   "volume_usd": {
+    "h24": "580173336.528149"
+   }
+  }
+ }
+}

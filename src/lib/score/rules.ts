@@ -1,11 +1,18 @@
 import type { TokenMarket, TokenMarketResult } from "@/lib/coingecko/market";
 import type { MintSecurity } from "@/lib/solana/mint";
+import { regulatedIssuer } from "./regulated";
 import type { Severity, Signal, Verdict } from "./types";
 
 // Pure rules: no I/O, no clock. Tune risk levels here only.
 export const THRESHOLDS = {
   /** Total USD liquidity across the top pools. Below `warn` -> warn, below `critical` -> critical. */
   liquidityUsd: { warn: 10_000, critical: 1_000 },
+  /**
+   * A pool claiming at least `minReserveUsd` is ignored when its reserve is more than `maxReserveToVolume`
+   * times its 24h volume. Spam pools pair a token with a fake-priced coin to claim billions on little trading
+   * (seen on USDC: 198x to 63,000x); real pools measured 0.1x to ~180x, the high end being idle pools.
+   */
+  poolPlausibility: { minReserveUsd: 10_000, maxReserveToVolume: 100 },
   /** Oldest pool younger than this many days -> warn. */
   minPoolAgeDays: 2,
   /** 24h volume / liquidity above this -> warn (possible wash trading). */
@@ -27,8 +34,22 @@ export type HolderSnapshot = {
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const pct = (n: number) => `${Number(n.toFixed(2))}%`;
 
+/** Same text on both authority signals of a regulated stablecoin. */
+function regulatedDetail(issuer: string): string {
+  return `Mint and freeze authority held by ${issuer} (regulated issuer). They can mint, and freeze funds, e.g. for sanctions.`;
+}
+
 export function mintAuthorityRule(mint: MintSecurity): Signal | null {
   if (mint.mintAuthority === null) return null;
+  const regulated = regulatedIssuer(mint.mint);
+  if (regulated) {
+    return {
+      id: "mint_authority_active",
+      severity: "info",
+      label: `Mint authority held by ${regulated.issuer} (regulated issuer)`,
+      detail: regulatedDetail(regulated.issuer),
+    };
+  }
   return {
     id: "mint_authority_active",
     severity: "critical",
@@ -39,6 +60,15 @@ export function mintAuthorityRule(mint: MintSecurity): Signal | null {
 
 export function freezeAuthorityRule(mint: MintSecurity): Signal | null {
   if (mint.freezeAuthority === null) return null;
+  const regulated = regulatedIssuer(mint.mint);
+  if (regulated) {
+    return {
+      id: "freeze_authority_active",
+      severity: "info",
+      label: `Freeze authority held by ${regulated.issuer} (regulated issuer)`,
+      detail: regulatedDetail(regulated.issuer),
+    };
+  }
   return {
     id: "freeze_authority_active",
     severity: "critical",
@@ -81,14 +111,49 @@ export function liquidityRule(market: TokenMarket): Signal | null {
   };
 }
 
+/**
+ * Only warns when every pool was seen: then the oldest pool we saw is the token's oldest pool.
+ * With more pools than one page we only know the most traded ones; if those are all new, that is
+ * reported as info, because an older pool may exist further down the list.
+ */
 export function poolAgeRule(market: TokenMarket): Signal | null {
   const age = market.oldestPoolAgeDays;
-  if (age === null || age >= THRESHOLDS.minPoolAgeDays) return null;
+  const min = THRESHOLDS.minPoolAgeDays;
+  if (age === null || age >= min) return null;
+  if (!market.allPoolsSeen) {
+    return {
+      id: "new_pool",
+      severity: "info",
+      label: `The most traded pools are all under ${min} days old`,
+      detail: "This token has more pools than we can list, so its oldest pool could not be checked.",
+    };
+  }
   return {
     id: "new_pool",
     severity: "warn",
     label: age === 0 ? "Oldest pool was created less than a day ago" : `Oldest pool is ${age} day${age === 1 ? "" : "s"} old`,
-    detail: `Pools younger than ${THRESHOLDS.minPoolAgeDays} days have little trading history.`,
+    detail: `Pools younger than ${min} days have little trading history.`,
+  };
+}
+
+/**
+ * Pools left out of the liquidity figure because they claim far more reserves than their trading supports.
+ * Warn when every pool was seen and the ignored pools claim more than the real ones hold: most of the
+ * token's own liquidity looks fake. Otherwise info (large tokens attract spam pools they don't control).
+ */
+export function implausiblePoolsRule(market: TokenMarket): Signal | null {
+  const ignored = market.pools.filter((p) => p.implausibleReserve);
+  if (ignored.length === 0) return null;
+  const claimed = ignored.reduce((acc, p) => acc + (p.liquidityUsd ?? 0), 0);
+  const real = market.pools.filter((p) => !p.implausibleReserve).reduce((acc, p) => acc + (p.liquidityUsd ?? 0), 0);
+  const mostlyFake = market.allPoolsSeen && claimed > real;
+  return {
+    id: "implausible_pools",
+    severity: mostlyFake ? "warn" : "info",
+    label: `${ignored.length} pool${ignored.length === 1 ? "" : "s"} ignored: ${usd.format(claimed)} claimed on little trading`,
+    detail: mostlyFake
+      ? "Most of the liquidity shown for this token sits in pools with almost no trading, a common way to fake liquidity. Those pools are left out of the figure above."
+      : `Reserves above ${THRESHOLDS.poolPlausibility.maxReserveToVolume}x the 24h volume usually come from a fake-priced token in the pair. They are left out of the liquidity figure.`,
   };
 }
 
@@ -154,7 +219,7 @@ export function evaluateRules({ mint, market, holders }: RuleInput): Signal[] {
   if (market) {
     results.push(notListedRule(market));
     if (market.status === "listed") {
-      results.push(liquidityRule(market), poolAgeRule(market), volumeToLiquidityRule(market));
+      results.push(liquidityRule(market), implausiblePoolsRule(market), poolAgeRule(market), volumeToLiquidityRule(market));
     }
   }
   if (holders) results.push(holderConcentrationRule(holders));

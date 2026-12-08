@@ -4,25 +4,27 @@ import { getTokenMarket } from "@/lib/coingecko/market";
 import pools from "../fixtures/coingecko/pools.json";
 import poolsEmpty from "../fixtures/coingecko/pools-empty.json";
 import poolsMissingFields from "../fixtures/coingecko/pools-missing-fields.json";
-import tokenInfo from "../fixtures/coingecko/token-info.json";
+import tokenInfo from "../fixtures/coingecko/token.json";
 import topHolders from "../fixtures/coingecko/top-holders.json";
 import { jsonResponse, mockFetch } from "../helpers";
 
 const MINT = "BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi";
 const NOW = new Date("2026-12-08T00:00:00Z");
 
-type Routes = Partial<Record<"pools" | "info" | "top_holders", Response>>;
+type Routes = Partial<Record<"pools" | "token" | "top_holders", Response>>;
 
 function serve(routes: Routes) {
   return mockFetch((url) => {
-    const endpoint = url.pathname.split("/").pop() as keyof Routes;
+    const last = url.pathname.split("/").pop() ?? "";
+    // GET .../tokens/{mint} is the token endpoint; the others end in their own name.
+    const endpoint = (last === MINT ? "token" : last) as keyof Routes;
     return routes[endpoint] ?? jsonResponse({ errors: [{ status: "404" }] }, 404);
   });
 }
 
 describe("getTokenMarket", () => {
   it("aggregates a valid pools payload", async () => {
-    serve({ pools: jsonResponse(pools), info: jsonResponse(tokenInfo) });
+    serve({ pools: jsonResponse(pools), token: jsonResponse(tokenInfo) });
     const result = await getTokenMarket(MINT, { now: NOW });
 
     expect(result.status).toBe("listed");
@@ -43,13 +45,14 @@ describe("getTokenMarket", () => {
       liquidityUsd: 125000.5,
       volume24hUsd: 48000.25,
       createdAt: "2026-11-01T12:00:00Z",
+      implausibleReserve: false,
     });
     // Pool with null reserve, null created date and no dex.
     expect(result.pools[2]).toMatchObject({ liquidityUsd: null, createdAt: null, dexId: null, volume24hUsd: 0 });
   });
 
   it("only keeps the fields we use", async () => {
-    serve({ pools: jsonResponse(pools), info: jsonResponse(tokenInfo) });
+    serve({ pools: jsonResponse(pools), token: jsonResponse(tokenInfo) });
     const result = await getTokenMarket(MINT, { now: NOW });
     const json = JSON.stringify(result);
     expect(json).not.toContain("fdv_usd");
@@ -86,7 +89,7 @@ describe("getTokenMarket", () => {
   });
 
   it("returns not_listed when there are no pools", async () => {
-    serve({ pools: jsonResponse(poolsEmpty), info: jsonResponse(tokenInfo) });
+    serve({ pools: jsonResponse(poolsEmpty), token: jsonResponse(tokenInfo) });
     await expect(getTokenMarket(MINT)).resolves.toEqual({ status: "not_listed" });
   });
 

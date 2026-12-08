@@ -1,0 +1,664 @@
+{
+ "data": [
+  {
+   "id": "solana_B1YkMYdKL6gwBz6qUat5BKSYxKN7DqxgjixDnoQemLSS",
+   "type": "pool",
+   "attributes": {
+    "address": "B1YkMYdKL6gwBz6qUat5BKSYxKN7DqxgjixDnoQemLSS",
+    "name": "STELLAR / USDC",
+    "reserve_in_usd": "1838396450.7275",
+    "volume_usd": {
+     "h24": "2397497.76278426"
+    },
+    "pool_created_at": "2026-12-08T10:12:02Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_CuHxM1pdwXYwhHeAmT36wyctwmnHnLhtZYv2JKXRBXLM",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_12rspsNKiARvEmfbseJXoKoEcR5sLPFvREW3M8kz6YjR",
+   "type": "pool",
+   "attributes": {
+    "address": "12rspsNKiARvEmfbseJXoKoEcR5sLPFvREW3M8kz6YjR",
+    "name": "STELLAR / USDC",
+    "reserve_in_usd": "2463377740.7033",
+    "volume_usd": {
+     "h24": "1776540.32159708"
+    },
+    "pool_created_at": "2026-12-08T08:54:21Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_XLMsrnmRr6Whuw8iD2KRoMAUPVnfxeRN5RDxajsh7Fn",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_6XBYZTGMVRbn9F8jAhZUxy4k5PLmB2HTTxgMZXVZZvcn",
+   "type": "pool",
+   "attributes": {
+    "address": "6XBYZTGMVRbn9F8jAhZUxy4k5PLmB2HTTxgMZXVZZvcn",
+    "name": "MONERO / USDC",
+    "reserve_in_usd": "869574450.3909",
+    "volume_usd": {
+     "h24": "4377512.55288456"
+    },
+    "pool_created_at": "2026-12-07T09:43:28Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_523QhaYRy7zHXMcmWhzVgHdXUKepwsYFRw2LL7grEvWB",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_6nZfZE76wXYCSnRwmpQs1Dvz9QqyYNEzffDRUccHKvQy",
+   "type": "pool",
+   "attributes": {
+    "address": "6nZfZE76wXYCSnRwmpQs1Dvz9QqyYNEzffDRUccHKvQy",
+    "name": "MONERO / USDC",
+    "reserve_in_usd": "5939774365.9519",
+    "volume_usd": {
+     "h24": "437001.314048663"
+    },
+    "pool_created_at": "2026-12-05T05:48:22Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_HmQttuEy8HNbhtyf6dGNHSMN43hdwsEQUMgGwGcBx9Mm",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_6bZsJUEstmQZcM4mQhh7HKKGLaxd3uoJHxf8bHaPAKQt",
+   "type": "pool",
+   "attributes": {
+    "address": "6bZsJUEstmQZcM4mQhh7HKKGLaxd3uoJHxf8bHaPAKQt",
+    "name": "STELLAR / USDC",
+    "reserve_in_usd": "1234892299.0128",
+    "volume_usd": {
+     "h24": "2040561.56617685"
+    },
+    "pool_created_at": "2026-12-08T04:50:55Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_XLMkQjRExzes72gux9tGfDuNCmAuu6HWkFqdt5ZeFx8",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_E4BoURKzD1c2zaKgDWeAd8bRYNQTDGqY9NzY2TZ3Juw8",
+   "type": "pool",
+   "attributes": {
+    "address": "E4BoURKzD1c2zaKgDWeAd8bRYNQTDGqY9NzY2TZ3Juw8",
+    "name": "STELLAR / USDC",
+    "reserve_in_usd": "1840893653.8334",
+    "volume_usd": {
+     "h24": "1309089.99744014"
+    },
+    "pool_created_at": "2026-12-08T09:11:30Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_DkDU9gek7DChRth5ir7Vuxj5nQidVEiPABVdLE1tJXLM",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_6fYS7zGwvUX8sPj2tjPkhkoMNESCuzMa3xMP6mZ3KsqL",
+   "type": "pool",
+   "attributes": {
+    "address": "6fYS7zGwvUX8sPj2tjPkhkoMNESCuzMa3xMP6mZ3KsqL",
+    "name": "GRAM / USDC",
+    "reserve_in_usd": "9988941259.9388",
+    "volume_usd": {
+     "h24": "157862.34409585"
+    },
+    "pool_created_at": "2026-12-01T13:10:07Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_6RACWnu4SpfQeMKQU5288T5UFQFd3EdDPe5KDJooHwze",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_Fy7C5rMaUKjSpVqALcDcvUT6AZsMjhgjVsmMQkJnoXug",
+   "type": "pool",
+   "attributes": {
+    "address": "Fy7C5rMaUKjSpVqALcDcvUT6AZsMjhgjVsmMQkJnoXug",
+    "name": "MONERO / USDC",
+    "reserve_in_usd": "791994409.3636",
+    "volume_usd": {
+     "h24": "1908625.36918167"
+    },
+    "pool_created_at": "2026-12-08T00:58:38Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_EWnw3693Arpk7qdXrMNS7xfWqkK6ffzr7mPDumaoC2w4",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_35aFe6FhR7CnbLJE5ma8c93YJ2pkrURCTYv2GvVTAack",
+   "type": "pool",
+   "attributes": {
+    "address": "35aFe6FhR7CnbLJE5ma8c93YJ2pkrURCTYv2GvVTAack",
+    "name": "Solana / USDC",
+    "reserve_in_usd": "1559433129.2516",
+    "volume_usd": {
+     "h24": "802902.089974839"
+    },
+    "pool_created_at": "2026-11-23T16:54:50Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_6Dyz9eEBoQaXMcU3SNhAva1rZ1EsfjADsaYJFMGnK52G",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_7A1oEJnZeVX1RSBuq5TePjsywmbniJoniwtt7jFawfVM",
+   "type": "pool",
+   "attributes": {
+    "address": "7A1oEJnZeVX1RSBuq5TePjsywmbniJoniwtt7jFawfVM",
+    "name": "STELLAR / USDC",
+    "reserve_in_usd": "1330832665.7743",
+    "volume_usd": {
+     "h24": "803360.961814599"
+    },
+    "pool_created_at": "2026-11-23T17:02:00Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_7bNRkqwEM7wozoQRxRQtR21gxQLCxREHZwSjiwR2ox2b",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+   "type": "pool",
+   "attributes": {
+    "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+    "name": "SOL / USDC",
+    "reserve_in_usd": "14284616.374",
+    "volume_usd": {
+     "h24": "72410087.294025"
+    },
+    "pool_created_at": "2026-05-01T00:00:06Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_HJF6X1ep2QGh9jXsidAJssAs6CmxxzRyqJDu1LPHxvmG",
+   "type": "pool",
+   "attributes": {
+    "address": "HJF6X1ep2QGh9jXsidAJssAs6CmxxzRyqJDu1LPHxvmG",
+    "name": "HYPE / USDC",
+    "reserve_in_usd": "1454376621.1618",
+    "volume_usd": {
+     "h24": "681841.173731797"
+    },
+    "pool_created_at": "2026-12-01T05:35:29Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_HBcEPw24UbiJ6qsFDLsFfUDVq7TyoYurhpZRXZKAEFAL",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_4xgvoc9bQv6L5o8pJMLWMkuDen5iMCdVktwrFCgkEcv",
+   "type": "pool",
+   "attributes": {
+    "address": "4xgvoc9bQv6L5o8pJMLWMkuDen5iMCdVktwrFCgkEcv",
+    "name": "BTW / USDC",
+    "reserve_in_usd": "2241709107.2623",
+    "volume_usd": {
+     "h24": "437036.332283582"
+    },
+    "pool_created_at": "2026-12-01T16:10:36Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_CR51KvtyUWnvarjgBjmMSshqEUuEdCixUBw7m7r6VQca",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_GhrdYUMuDWe85hgtkyTZQMEMh29ZMZiX57aomT1wqLy6",
+   "type": "pool",
+   "attributes": {
+    "address": "GhrdYUMuDWe85hgtkyTZQMEMh29ZMZiX57aomT1wqLy6",
+    "name": "APT / USDC",
+    "reserve_in_usd": "4797924900.6839",
+    "volume_usd": {
+     "h24": "157935.595450157"
+    },
+    "pool_created_at": "2026-11-14T18:23:34Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_E88itbQfWqe5FS2UH7cfqQwg77cd9t88ZKzkKGG5KYMz",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_8EA4X4qBCZQWs7iei1BkfEcRRTZizkR8YpkpqLaBLM4X",
+   "type": "pool",
+   "attributes": {
+    "address": "8EA4X4qBCZQWs7iei1BkfEcRRTZizkR8YpkpqLaBLM4X",
+    "name": "TAO / USDC",
+    "reserve_in_usd": "5005674550.3582",
+    "volume_usd": {
+     "h24": "145595.957078948"
+    },
+    "pool_created_at": "2026-06-18T10:48:00Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_AcAmkPV1piWjt4MQZGLUSZ8eyfngcUjpMEbGXe4k2zMr",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_7QDQPV3rKZxVCL9H3w7bpHkSsUFssWRAYHqPpoY11BH",
+   "type": "pool",
+   "attributes": {
+    "address": "7QDQPV3rKZxVCL9H3w7bpHkSsUFssWRAYHqPpoY11BH",
+    "name": "TAO / USDC",
+    "reserve_in_usd": "4428260380.2951",
+    "volume_usd": {
+     "h24": "145407.628170906"
+    },
+    "pool_created_at": "2026-07-11T14:13:10Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_CYjwXHjBpYU34yD7LSyAcYLdRpypWTHyBUKE6kxUvoLm",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_CaWw5KT1jvMfZtRYbTTcfZsuJ8qVVH5wrN57YB4CTuL9",
+   "type": "pool",
+   "attributes": {
+    "address": "CaWw5KT1jvMfZtRYbTTcfZsuJ8qVVH5wrN57YB4CTuL9",
+    "name": "QNT / USDC",
+    "reserve_in_usd": "4314191384.4982",
+    "volume_usd": {
+     "h24": "145668.244029281"
+    },
+    "pool_created_at": "2026-11-05T08:22:05Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_ByycyPZ928EN7vuFAfPN8kjWiP1kwY8yj9dyo7sNMLYF",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_HSMUvHoMmNYVXdho1iQUZQkw5GfAqCcrxvW2jUZHAvsy",
+   "type": "pool",
+   "attributes": {
+    "address": "HSMUvHoMmNYVXdho1iQUZQkw5GfAqCcrxvW2jUZHAvsy",
+    "name": "MRVLX / USDC",
+    "reserve_in_usd": "4234499850.4594",
+    "volume_usd": {
+     "h24": "145452.397460464"
+    },
+    "pool_created_at": "2026-05-29T10:39:34Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_3mFtp8EqhXpKohNFzH9s2CmoYSFwrboDmso54MA8wRju",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_9ZDtC9GdooHvLcYa5CX3f65vHHAqMzVU7KujC5R6rEef",
+   "type": "pool",
+   "attributes": {
+    "address": "9ZDtC9GdooHvLcYa5CX3f65vHHAqMzVU7KujC5R6rEef",
+    "name": "XLM / USDC",
+    "reserve_in_usd": "1234581388.6593",
+    "volume_usd": {
+     "h24": "481790.859672778"
+    },
+    "pool_created_at": "2026-11-24T15:47:27Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_wLwMfPp1qVKYX5hHhqR7Hhc86bu1NNprUmF5EhMf3Gp",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_3ZRXShKgogqoTkE94Gi3bcKkBjigQiBVphyeGqWjBPew",
+   "type": "pool",
+   "attributes": {
+    "address": "3ZRXShKgogqoTkE94Gi3bcKkBjigQiBVphyeGqWjBPew",
+    "name": "EUL / USDC",
+    "reserve_in_usd": "1297181335.8025",
+    "volume_usd": {
+     "h24": "436926.90617531"
+    },
+    "pool_created_at": "2026-11-30T16:23:09Z"
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_85WuFgePif5sg6VEb9KtXFkqSyngt3mWDaRF9CwWSSkL",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ]
+}
