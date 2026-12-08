@@ -5,7 +5,9 @@ import type { TokenCheckRpc } from "@/lib/solana/rpc";
 const A = "62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L";
 const B = "EcUJNsAgbqDogPFafwKCwcZnHyeYaEpTYSRp8QvKouzB";
 const C = "BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi";
+const D = "AVzP2GeRmqGphJsMxWoqjpUifPpCret7LqWhD8NWQK49";
 const WHIRLPOOL = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc";
+const UNKNOWN_PROGRAM = "24Uqj9JCLxUeoC3hGfh5W3s9FM9uCHDS2SG3LYwBpyTi";
 
 function rpcWith(send: (opts?: { abortSignal?: AbortSignal }) => Promise<unknown>) {
   const getMultipleAccounts = vi.fn(() => ({ send }));
@@ -13,18 +15,19 @@ function rpcWith(send: (opts?: { abortSignal?: AbortSignal }) => Promise<unknown
 }
 
 describe("getOwnerKinds", () => {
-  it("System-owned and missing accounts are wallets; any other owner is a program", async () => {
+  it("only accounts owned by an allowlisted DEX/perps program are infrastructure", async () => {
     const { rpc, getMultipleAccounts } = rpcWith(async () => ({
-      value: [{ owner: SYSTEM_PROGRAM_ID, lamports: 1n }, { owner: WHIRLPOOL }, null],
+      value: [{ owner: SYSTEM_PROGRAM_ID, lamports: 1n }, { owner: WHIRLPOOL }, null, { owner: UNKNOWN_PROGRAM }],
     }));
-    const kinds = await getOwnerKinds([A, B, C], rpc);
+    const kinds = await getOwnerKinds([A, B, C, D], rpc);
     expect([...kinds]).toEqual([
       [A, "wallet"],
-      [B, "program"],
+      [B, "infrastructure"],
       [C, "wallet"],
+      [D, "wallet"], // unknown program: a normal holder
     ]);
     // No account data is downloaded.
-    expect(getMultipleAccounts).toHaveBeenCalledWith([A, B, C], { encoding: "base64", dataSlice: { offset: 0, length: 0 } });
+    expect(getMultipleAccounts).toHaveBeenCalledWith([A, B, C, D], { encoding: "base64", dataSlice: { offset: 0, length: 0 } });
   });
 
   it("runs under the shared RPC timeout (an abort signal is passed)", async () => {

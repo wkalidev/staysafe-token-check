@@ -1,6 +1,8 @@
-// Holder concentration on real CoinGecko top holders (captured 2026-12-08), with on-chain owner
-// kinds as observed on mainnet the same day. Only CoinGecko's "LP" label and program ownership
-// count as infrastructure; unlabelled wallets always count.
+// Holder concentration on real CoinGecko top holders (captured 2026-12-08), with the on-chain owners
+// observed on mainnet the same day. Only CoinGecko's "LP" label and accounts owned by an allowlisted
+// DEX/perps program count as infrastructure; wallets and unknown programs always count.
+// wSOL owners: #2 Jupiter Perps (allowlisted), #5 and #9 unknown programs, #10 Orca Whirlpool (allowlisted).
+// PYUSD owners: #10 an unknown program.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoinGeckoTopHolders } from "@/lib/coingecko/market";
 import { getTokenMarket } from "@/lib/coingecko/market";
@@ -31,9 +33,11 @@ function topHolders(f: Fixture): CoinGeckoTopHolders {
   return { holders, top10Share: Math.round(total * 10_000) / 10_000, lastUpdatedAt: null };
 }
 
-/** Owner kinds: the listed ranks are program-owned, everyone else a plain wallet. */
-function owners(f: Fixture, programRanks: number[]): Map<string, OwnerKind> {
-  return new Map(f.data.attributes.holders.map((h) => [h.address, programRanks.includes(h.rank) ? "program" : "wallet"]));
+/** Owner kinds as getOwnerKinds reports them: the listed ranks are infrastructure, everyone else counts. */
+function owners(f: Fixture, infrastructureRanks: number[]): Map<string, OwnerKind> {
+  return new Map(
+    f.data.attributes.holders.map((h) => [h.address, infrastructureRanks.includes(h.rank) ? "infrastructure" : "wallet"]),
+  );
 }
 
 function setup(mint: string, holders: CoinGeckoTopHolders) {
@@ -46,16 +50,16 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Wrapped SOL (2 LP labels, 4 program-owned holders)", () => {
-  it("leaves pools and programs out: 59.18% total, 13.63% for other holders, no signal", async () => {
+describe("Wrapped SOL (2 LP labels, Jupiter Perps and Orca owners, 2 unknown programs)", () => {
+  it("leaves out pools and known programs only: 59.18% total, 18% for other holders, no signal", async () => {
     setup(WSOL, topHolders(wsolHolders));
-    vi.mocked(getOwnerKinds).mockResolvedValue(owners(wsolHolders, [2, 5, 9, 10]));
+    vi.mocked(getOwnerKinds).mockResolvedValue(owners(wsolHolders, [2, 10]));
     const r = await checkToken(WSOL);
 
-    expect(r.data.holders).toMatchObject({ source: "coingecko", top10Share: 59.1759, otherShare: 13.6279, ownersChecked: true });
-    expect(r.data.holders?.holders.filter((h) => h.infrastructure).map((h) => h.label)).toEqual(["LP", null, null, null, "LP"]);
+    expect(r.data.holders).toMatchObject({ source: "coingecko", top10Share: 59.1759, otherShare: 18.0037, ownersChecked: true });
+    expect(r.data.holders?.holders.filter((h) => h.infrastructure).map((h) => h.label)).toEqual(["LP", null, "LP"]);
     expect(r.signals.find((s) => s.id === "holder_concentration")).toBeUndefined();
-    expect(holderShareSuffix(r.data.holders!)).toBe(" (13.63% excluding pools and programs)");
+    expect(holderShareSuffix(r.data.holders!)).toBe(" (18% excluding pools and programs)");
   });
 
   it("falls back to the LP labels alone when the owner lookup times out, and says so", async () => {
@@ -68,24 +72,24 @@ describe("Wrapped SOL (2 LP labels, 4 program-owned holders)", () => {
   });
 });
 
-describe("PYUSD (no labels, one program-owned holder)", () => {
+describe("PYUSD (no labels, its one program-owned holder is not an allowlisted DEX)", () => {
   it("is capped at warn as a regulated issuer, without claiming who holds the wallets", async () => {
     setup(PYUSD, topHolders(pyusdHolders));
-    vi.mocked(getOwnerKinds).mockResolvedValue(owners(pyusdHolders, [10]));
+    vi.mocked(getOwnerKinds).mockResolvedValue(owners(pyusdHolders, []));
     const r = await checkToken(PYUSD);
 
-    expect(r.data.holders).toMatchObject({ top10Share: 84.6542, otherShare: 82.8377 });
+    expect(r.data.holders).toMatchObject({ top10Share: 84.6542, otherShare: 84.6542 });
     const s = r.signals.find((x) => x.id === "holder_concentration");
-    expect(s).toMatchObject({ severity: "warn", label: "Top wallets hold 82.84% of supply" });
+    expect(s).toMatchObject({ severity: "warn", label: "Top wallets hold 84.65% of supply" });
     expect(s?.detail).toBe(
-      "Top wallets hold 82.84%. For a regulated stablecoin this is often the issuer's treasury, but we can't verify who holds these wallets.",
+      "Top wallets hold 84.65%. For a regulated stablecoin this is often the issuer's treasury, but we can't verify who holds these wallets.",
     );
     expect(s?.detail).not.toMatch(/belongs to|owned by Paxos|Paxos/);
   });
 
   it("the same holders on a token that is not allowlisted stay critical", async () => {
     setup(SCAM, topHolders(pyusdHolders));
-    vi.mocked(getOwnerKinds).mockResolvedValue(owners(pyusdHolders, [10]));
+    vi.mocked(getOwnerKinds).mockResolvedValue(owners(pyusdHolders, []));
     const r = await checkToken(SCAM);
     expect(r.signals.find((x) => x.id === "holder_concentration")?.severity).toBe("critical");
     expect(r.verdict).toBe("high_risk");
@@ -114,6 +118,14 @@ describe("scam-like token: one unlabelled dev wallet holds 60%", () => {
       label: "Top 10 holders own 82% of supply, excluding pools and programs",
     });
     expect(r.verdict).toBe("high_risk");
+  });
+
+  it("stays critical when the dev parks the 60% in an account owned by an unknown program", async () => {
+    // getOwnerKinds reports unknown program owners as "wallet" (see tests/solana/owners.test.ts).
+    setup(SCAM, holders);
+    vi.mocked(getOwnerKinds).mockResolvedValue(new Map(holders.holders.map((h) => [h.address, "wallet" as const])));
+    const r = await checkToken(SCAM);
+    expect(r.signals.find((s) => s.id === "holder_concentration")?.severity).toBe("critical");
   });
 
   it("stays critical when the owner lookup fails", async () => {

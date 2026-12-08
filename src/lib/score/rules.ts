@@ -37,7 +37,8 @@ export type HolderSnapshot = {
   top10Share: number;
   /**
    * CoinGecko only: top 10 share without infrastructure (holders labelled "LP" and, when `ownersChecked`,
-   * addresses owned by a program). Unlabelled wallets always count. null for the RPC source.
+   * addresses owned by a known DEX/perps program). Unlabelled wallets and unknown programs always count.
+   * null for the RPC source.
    */
   otherShare: number | null;
   /** True when on-chain ownership was checked; false = only CoinGecko's "LP" labels were used. */
@@ -279,7 +280,7 @@ export function volumeToLiquidityRule(market: TokenMarket): Signal | null {
 }
 
 /**
- * CoinGecko source: measured on the top 10 minus infrastructure (pools and program-owned accounts),
+ * CoinGecko source: measured on the top 10 minus infrastructure (pools and known DEX/perps program accounts),
  * so an unlabelled dev wallet always counts. For allowlisted regulated issuers the signal is capped at
  * warn: their top wallets are often the issuer's treasury, which we cannot verify, so we never say so.
  */

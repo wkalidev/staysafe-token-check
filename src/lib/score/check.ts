@@ -110,7 +110,8 @@ async function runCheck(address: string): Promise<TokenCheck> {
   let holders: TokenCheck["data"]["holders"] = null;
   if (market?.status === "listed" && market.topHolders) {
     const top = market.topHolders.holders;
-    // One extra RPC call (8s timeout). If it fails, fall back to CoinGecko's "LP" labels only.
+    // One extra RPC call (8s timeout): accounts owned by a known DEX/perps program are infrastructure.
+    // If it fails, fall back to CoinGecko's "LP" labels only.
     let kinds: Map<string, OwnerKind> | null = null;
     try {
       kinds = await getOwnerKinds(top.map((h) => h.address));
@@ -121,7 +122,7 @@ async function runCheck(address: string): Promise<TokenCheck> {
       address: h.address,
       label: h.label,
       percentage: h.percentage,
-      infrastructure: isLpLabel(h.label) || kinds?.get(h.address) === "program",
+      infrastructure: isLpLabel(h.label) || kinds?.get(h.address) === "infrastructure",
     }));
     holders = {
       source: "coingecko",
