@@ -1,6 +1,6 @@
 import "server-only";
 import { parseMintAddress } from "@/lib/address";
-import { coingeckoGet } from "./client";
+import { CoinGeckoError, coingeckoGet } from "./client";
 import { PoolSchema, PoolsResponseSchema, type Pool } from "./schemas";
 
 /** The new-pools list is cached this long, shared by every visitor, to protect the CoinGecko quota. */
@@ -60,4 +60,46 @@ export async function getFreshPoolMints(now: number = Date.now()): Promise<strin
 export function pickFreshMint(mints: string[], random: () => number = Math.random): string | null {
   if (mints.length === 0) return null;
   return mints[Math.min(mints.length - 1, Math.floor(random() * mints.length))] ?? null;
+}
+
+/** The daily scout checks at most this many tokens per run. */
+export const SCOUT_MAX_CANDIDATES = 20;
+
+// Megafilter (Analyst plan and above): Solana pools created in the last 24 hours with some liquidity and
+// volume, most traded first: the new tokens people are most likely to be buying.
+const MEGAFILTER_QUERY = {
+  networks: "solana",
+  pool_created_hour_max: 24,
+  reserve_in_usd_min: FRESH_POOL_MIN.reserveUsd,
+  h24_volume_usd_min: FRESH_POOL_MIN.volumeH24Usd,
+  sort: "h24_volume_usd_desc",
+  page: 1,
+} as const;
+
+function validPools(data: unknown[]): Pool[] {
+  return data.flatMap((raw) => {
+    const parsed = PoolSchema.safeParse(raw);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+export type ScoutCandidates = { source: "megafilter" | "new_pools"; mints: string[] };
+
+/**
+ * Base token mints for the daily scout, at most `limit`. Megafilter first; if it fails for any reason
+ * (plan without access, outage), the plain new pools list. Throws only when both fail.
+ */
+export async function getScoutCandidates(limit: number = SCOUT_MAX_CANDIDATES): Promise<ScoutCandidates> {
+  try {
+    const res = await coingeckoGet("/onchain/pools/megafilter", PoolsResponseSchema, { query: MEGAFILTER_QUERY });
+    const mints = freshPoolMints(validPools(res.data)).slice(0, limit);
+    if (mints.length > 0) return { source: "megafilter", mints };
+  } catch (err) {
+    // Kind only. The fallback below still runs.
+    console.error("[scout] megafilter unavailable, using new_pools", {
+      kind: err instanceof CoinGeckoError ? err.kind : "unexpected",
+    });
+  }
+  const res = await coingeckoGet("/onchain/networks/solana/new_pools", PoolsResponseSchema);
+  return { source: "new_pools", mints: freshPoolMints(validPools(res.data)).slice(0, limit) };
 }

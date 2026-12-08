@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CoinGeckoError } from "@/lib/coingecko/client";
 import {
   FRESH_POOL_MIN,
@@ -6,6 +6,8 @@ import {
   clearNewPoolsCache,
   freshPoolMints,
   getFreshPoolMints,
+  getScoutCandidates,
+  SCOUT_MAX_CANDIDATES,
   pickFreshMint,
 } from "@/lib/coingecko/new-pools";
 import { PoolSchema, type Pool } from "@/lib/coingecko/schemas";
@@ -87,5 +89,58 @@ describe("pickFreshMint", () => {
     expect(pickFreshMint([A, B], () => 0.99)).toBe(B);
     expect(pickFreshMint([A, B], () => 1)).toBe(B);
     expect(pickFreshMint([])).toBeNull();
+  });
+});
+
+describe("getScoutCandidates", () => {
+  let logged: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => logged.mockRestore());
+
+  /** Valid base58 mints that differ, for the cap test. */
+  const many = Array.from({ length: SCOUT_MAX_CANDIDATES + 5 }, (_, i) => `${"1".repeat(30)}${"ABCDEFGHJKLMNPQRSTUVWXYZabc"[i]}${"2"}`);
+  const raw = (base: string) => ({
+    id: `solana_pool_${base}`,
+    attributes: { address: `pool_${base}`, name: "X / SOL", reserve_in_usd: "50000", volume_usd: { h24: "50000" } },
+    relationships: { base_token: { data: { id: `solana_${base}` } }, quote_token: { data: { id: `solana_${WSOL}` } } },
+  });
+
+  it("uses the megafilter for Solana pools of the last 24 hours, most traded first", async () => {
+    const fetch = mockFetch((url) => {
+      expect(url.pathname).toMatch(/\/onchain\/pools\/megafilter$/);
+      expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        networks: "solana",
+        pool_created_hour_max: "24",
+        reserve_in_usd_min: String(FRESH_POOL_MIN.reserveUsd),
+        h24_volume_usd_min: String(FRESH_POOL_MIN.volumeH24Usd),
+        sort: "h24_volume_usd_desc",
+      });
+      return jsonResponse({ data: [raw(A), raw(B)] });
+    });
+    expect(await getScoutCandidates()).toEqual({ source: "megafilter", mints: [A, B] });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("caps the run at the limit", async () => {
+    mockFetch(() => jsonResponse({ data: many.map(raw) }));
+    const { mints } = await getScoutCandidates();
+    expect(many.every((m) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m))).toBe(true);
+    expect(mints).toHaveLength(SCOUT_MAX_CANDIDATES);
+  });
+
+  it.each([
+    ["is not on the plan (403)", () => jsonResponse({ error: "forbidden" }, 403)],
+    ["returns nothing usable", () => jsonResponse({ data: [] })],
+  ])("falls back to new_pools when the megafilter %s, logging the kind only", async (_case, megafilter) => {
+    mockFetch((url) => (url.pathname.endsWith("/megafilter") ? megafilter() : jsonResponse(newPools)));
+    expect(await getScoutCandidates()).toEqual({ source: "new_pools", mints: [REAL_PICK] });
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("test-key-not-real");
+  });
+
+  it("throws when both endpoints fail", async () => {
+    mockFetch(() => jsonResponse({ error: "forbidden" }, 403));
+    await expect(getScoutCandidates()).rejects.toBeInstanceOf(CoinGeckoError);
   });
 });
