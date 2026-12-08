@@ -6,6 +6,12 @@ import { HERO, TELEGRAM_ALERTS_URL } from "@/lib/ui/content";
 const REPO_URL = "https://github.com/wkalidev/staysafe-token-check";
 const COINGECKO_API_URL = "https://www.coingecko.com/en/api";
 
+const FOOTER_LINKS = [
+  { label: "Data by Coingecko API", href: COINGECKO_API_URL },
+  { label: "Get scam alerts on Telegram", href: TELEGRAM_ALERTS_URL },
+  { label: "GitHub", href: REPO_URL },
+] as const;
+
 export default function Home() {
   const hero = (
     <div className="flex flex-col gap-2">
@@ -31,20 +37,34 @@ export default function Home() {
       </main>
 
       <footer className="mx-auto w-full max-w-2xl px-4 sm:px-6">
-        <div className="flex flex-col gap-3 border-t border-border py-6 text-sm text-muted md:flex-row md:items-center md:justify-between md:gap-8">
-          <span>Read only. No wallet connection, ever.</span>
-          {/* Wraps onto a second line on narrow screens instead of squeezing. */}
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-2">
-            <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-              Data by Coingecko API
-            </a>
-            <a href={TELEGRAM_ALERTS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-              Get scam alerts on Telegram
-            </a>
-            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-              GitHub
-            </a>
+        <div className="flex flex-col items-center gap-3 border-t border-border py-6 text-center text-muted">
+          {/* Row 1 ("Built with" + official logos) goes here once public/brand/ has the files. */}
+
+          {/* Row 2: one line from sm up, " · " between links. On mobile the dots drop and links wrap whole. */}
+          <nav aria-label="Footer" className="text-sm">
+            <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 sm:flex-nowrap sm:gap-x-0">
+              {FOOTER_LINKS.map((link, i) => (
+                <li key={link.href} className="flex items-center whitespace-nowrap">
+                  {i > 0 && (
+                    <span aria-hidden="true" className="hidden px-3 sm:inline">
+                      ·
+                    </span>
+                  )}
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors duration-150 hover:text-foreground"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
+
+          {/* Row 3 */}
+          <p className="whitespace-nowrap text-xs">Read only. No wallet connection, ever.</p>
         </div>
       </footer>
     </div>
