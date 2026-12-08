@@ -3,6 +3,7 @@ import {
   createSolanaRpc,
   isAddress,
   type GetAccountInfoApi,
+  type GetMultipleAccountsApi,
   type GetTokenLargestAccountsApi,
   type GetTokenSupplyApi,
   type Rpc,
@@ -13,7 +14,9 @@ import { getEnv } from "@/lib/env";
 export const RPC_TIMEOUT_MS = 8_000;
 
 /** The read-only methods this app uses. Narrow on purpose: nothing here can send transactions. */
-export type TokenCheckRpc = Rpc<GetAccountInfoApi & GetTokenLargestAccountsApi & GetTokenSupplyApi>;
+export type TokenCheckRpc = Rpc<
+  GetAccountInfoApi & GetMultipleAccountsApi & GetTokenLargestAccountsApi & GetTokenSupplyApi
+>;
 
 let cached: TokenCheckRpc | undefined;
 
