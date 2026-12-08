@@ -1,0 +1,100 @@
+// Pure display helpers for the checker UI. No React, no server-only imports: safe in the browser.
+import { VERDICT_TEXT, type Severity, type Verdict } from "@/lib/score/types";
+
+export const EMPTY = "—";
+
+export const HONESTY_NOTE =
+  "This is a quick automated check, not financial advice. A clean result does not mean a token is safe.";
+
+const usdWhole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const usdCents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usdCompact = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
+
+/** "$0.42", "$4,321", "$1.25M". Null or non-finite -> "—". */
+export function formatUsd(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return EMPTY;
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return usdCompact.format(value);
+  if (abs > 0 && abs < 1) return usdCents.format(value);
+  return usdWhole.format(value);
+}
+
+/** Pool age in whole days -> "Less than a day", "1 day", "45 days", "4 months", "2 years". */
+export function formatAge(days: number | null | undefined): string {
+  if (days === null || days === undefined || !Number.isFinite(days) || days < 0) return EMPTY;
+  const d = Math.floor(days);
+  if (d < 1) return "Less than a day";
+  if (d < 90) return d === 1 ? "1 day" : `${d} days`;
+  if (d < 730) return `${Math.floor(d / 30)} months`;
+  return `${Math.floor(d / 365)} years`;
+}
+
+/** 0..100 -> "12.5%", "100%", "<0.01%". */
+export function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return EMPTY;
+  if (value > 0 && value < 0.01) return "<0.01%";
+  return `${Number(value.toFixed(2))}%`;
+}
+
+/** "BzJg…95jMi" style: keeps both ends so an address can still be compared by eye. */
+export function truncateAddress(address: string, head = 4, tail = 4): string {
+  if (address.length <= head + tail + 1) return address;
+  return `${address.slice(0, head)}…${address.slice(-tail)}`;
+}
+
+export type Tone = "danger" | "warning" | "ok" | "neutral";
+
+export type VerdictCopy = { title: string; note: string; tone: Tone; icon: "octagon" | "triangle" | "check" | "question" };
+
+const VERDICT_STYLE: Record<Verdict, Pick<VerdictCopy, "tone" | "icon">> = {
+  high_risk: { tone: "danger", icon: "octagon" },
+  caution: { tone: "warning", icon: "triangle" },
+  looks_ok: { tone: "ok", icon: "check" },
+  unknown: { tone: "neutral", icon: "question" },
+};
+
+export function verdictCopy(verdict: Verdict): VerdictCopy {
+  return { ...VERDICT_TEXT[verdict], ...VERDICT_STYLE[verdict] };
+}
+
+const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warn: 1, info: 2 };
+
+export const SEVERITY_LABEL: Record<Severity, string> = { critical: "Critical", warn: "Warning", info: "Info" };
+
+/** Critical first, then warnings, then info. Stable within a severity. */
+export function sortSignals<T extends { severity: Severity }>(signals: readonly T[]): T[] {
+  return [...signals].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+}
+
+export type SourceErrors = { market?: string; mint?: string; holders?: string };
+
+const SOURCE_NAME: Record<keyof SourceErrors, string> = {
+  market: "Market data (Coingecko)",
+  mint: "On-chain mint data (Solana RPC)",
+  holders: "Holder data (Solana RPC)",
+};
+
+/** One line per source that failed, e.g. "Market data (Coingecko) was unavailable." */
+export function sourceDownMessages(errors: SourceErrors): string[] {
+  return (Object.keys(SOURCE_NAME) as (keyof SourceErrors)[])
+    .filter((key) => errors[key] !== undefined)
+    .map((key) => `${SOURCE_NAME[key]} was unavailable${errors[key] === "rate_limited" ? " (rate limited)" : ""}.`);
+}
+
+export function rateLimitMessage(retryAfterSeconds: number | null): string {
+  if (retryAfterSeconds === null || !Number.isFinite(retryAfterSeconds) || retryAfterSeconds <= 0) {
+    return "Too many checks. Please wait a moment and try again.";
+  }
+  const s = Math.ceil(retryAfterSeconds);
+  return `Too many checks. Try again in ${s} second${s === 1 ? "" : "s"}.`;
+}
+
+/** Authority value -> "Revoked" or the address shortened. */
+export function formatAuthority(authority: string | null): string {
+  return authority === null ? "Revoked" : truncateAddress(authority);
+}
