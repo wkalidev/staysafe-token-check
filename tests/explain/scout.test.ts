@@ -11,7 +11,14 @@ import {
 import { jsonResponse, mockFetch } from "../helpers";
 
 const TEST_GROQ_KEY = "gsk_test_key_not_real_000";
-const FACTS: ScoutFacts = { flagged: "most", findings: ["low liquidity", "very new pools", "concentrated holders"] };
+const FACTS: ScoutFacts = {
+  flagged: "most",
+  findings: [
+    { phrase: "low liquidity", share: "most" },
+    { phrase: "concentrated holders", share: "some" },
+    { phrase: "creators who can still mint", share: "few" },
+  ],
+};
 const client = () => createGroqClient({ apiKey: TEST_GROQ_KEY, model: "openai/gpt-oss-20b" });
 
 function groqAnswers(...answers: string[]) {
@@ -47,7 +54,7 @@ describe("flaggedShare", () => {
 describe("rule-based scout summary", () => {
   it("passes the same validator as AI text, whatever the facts", () => {
     for (const flagged of ["none", "few", "some", "most", "all"] as const) {
-      for (const findings of [[], ["low liquidity"], FACTS.findings]) {
+      for (const findings of [[], FACTS.findings.slice(0, 1), FACTS.findings]) {
         const text = ruleBasedScoutSummary({ flagged, findings });
         expect(validateAnswer(text), text).toBeNull();
       }
@@ -56,7 +63,7 @@ describe("rule-based scout summary", () => {
 
   it("names the two most common findings", () => {
     expect(ruleBasedScoutSummary(FACTS)).toBe(
-      "Most of today's checked new tokens raised warnings, most often for low liquidity and very new pools.",
+      "Most of today's checked new tokens raised warnings, most often for low liquidity and concentrated holders.",
     );
   });
 });
@@ -66,8 +73,10 @@ describe("AI scout summary", () => {
     const [system, user] = scoutSummaryMessages(FACTS);
     expect(system?.content).toContain("Never name a token");
     expect(system?.content).toContain("No figures at all");
-    expect(system?.content).toContain("never say every token had them");
+    expect(system?.content).toContain("never widen it");
     expect(user?.content).toContain('"share_of_checked_tokens_flagged": "most"');
+    // Each finding carries its own share, so the sentence cannot claim "all" for a "some".
+    expect(user?.content).toMatch(/"finding": "concentrated holders",\s*"share_of_checked_tokens": "some"/);
     expect(user?.content).not.toMatch(/\d/);
   });
 

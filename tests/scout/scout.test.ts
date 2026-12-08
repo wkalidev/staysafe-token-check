@@ -71,9 +71,16 @@ describe("ranking and facts", () => {
     ]);
   });
 
-  it("summarises with words and our own phrases, never names or figures", () => {
+  it("summarises with words and our own phrases, each finding with its own share, never names or figures", () => {
     const facts = scoutFacts(checks);
-    expect(facts).toEqual({ flagged: "most", findings: ["low liquidity", "very new pools", "creators who can still mint", "concentrated holders"] });
+    expect(facts).toEqual({
+      flagged: "most",
+      findings: [
+        { phrase: "low liquidity", share: "most" },
+        { phrase: "creators who can still mint", share: "few" },
+        { phrase: "concentrated holders", share: "few" },
+      ],
+    });
     expect(JSON.stringify(facts)).not.toMatch(/\d|Caution|High risk|Passed/);
   });
 });
@@ -81,7 +88,7 @@ describe("ranking and facts", () => {
 describe("formatBrief", () => {
   const evil = "SAFE 100x](https://evil.example) *buy*";
   const checks = [
-    tokenCheck(mints[0]!, "high_risk", [MINTING, THIN, YOUNG], evil),
+    tokenCheck(mints[0]!, "high_risk", [MINTING, YOUNG, THIN, HOLDERS], evil),
     tokenCheck(mints[1]!, "caution", [HOLDERS, IGNORED]),
     tokenCheck(mints[2]!, "looks_ok", [], "Deep pool", 900_000),
     tokenCheck(mints[3]!, "unknown", []),
@@ -95,7 +102,10 @@ describe("formatBrief", () => {
   it("gives each flagged token its top reasons, taken word for word from the check", () => {
     expect(brief).toContain(escapeMarkdownV2(`   • ${MINTING.label}`));
     expect(brief).toContain(escapeMarkdownV2(`   • ${THIN.label}`));
-    expect(brief).not.toContain(escapeMarkdownV2(YOUNG.label)); // only the top reasons
+    // Only the top reasons: the first token's holder finding is left out, the second token's is shown.
+    expect(brief.split(escapeMarkdownV2(HOLDERS.label))).toHaveLength(2);
+    // Every candidate's pool is under a day old, as the brief says: not a reason of its own.
+    expect(brief).not.toContain(escapeMarkdownV2(YOUNG.label));
     expect(brief).not.toContain(escapeMarkdownV2(IGNORED.label)); // info is not a reason
     expect(text(brief)).toContain("Checked 5 new tokens from Solana pools created in the last 24 hours: 2 flagged, 1 with no major red flags, 2 not fully checked.");
   });

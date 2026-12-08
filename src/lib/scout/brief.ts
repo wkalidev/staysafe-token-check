@@ -37,14 +37,18 @@ const FINDING_PHRASE: Partial<Record<SignalId, string>> = {
   transfer_fee: "transfer fees",
   transfer_fee_authority: "changeable transfer fees",
   low_liquidity: "low liquidity",
-  new_pool: "very new pools",
   high_volume_to_liquidity: "trading far above liquidity",
   holder_concentration: "concentrated holders",
   holders_unchecked: "holders that could not be checked",
 };
 
+// Every candidate comes from a pool created in the last 24 hours, as the brief says: "the oldest pool is under
+// a day old" would take a reason slot on nearly every token and tell the reader nothing.
+const IMPLIED_BY_THE_SCOUT = new Set<SignalId>(["new_pool"]);
+
 const isFlagged = (c: TokenCheck) => c.verdict === "high_risk" || c.verdict === "caution";
-const reasons = (c: TokenCheck): Signal[] => sortSignals(c.signals).filter((s) => s.severity !== "info");
+const reasons = (c: TokenCheck): Signal[] =>
+  sortSignals(c.signals).filter((s) => s.severity !== "info" && !IMPLIED_BY_THE_SCOUT.has(s.id));
 const liquidity = (c: TokenCheck) => (c.data.market?.status === "listed" ? c.data.market.totalLiquidityUsd : 0);
 const count = (c: TokenCheck, severity: Signal["severity"]) => c.signals.filter((s) => s.severity === severity).length;
 
@@ -66,7 +70,7 @@ export function rankPassed(checks: readonly TokenCheck[]): TokenCheck[] {
   return checks.filter((c) => c.verdict === "looks_ok").sort((a, b) => liquidity(b) - liquidity(a));
 }
 
-/** The summary's facts: share flagged, in words, and the most common findings among flagged tokens. */
+/** The summary's facts: share flagged and the most common findings, each with its share of the checked tokens in words. */
 export function scoutFacts(checks: readonly TokenCheck[]): ScoutFacts {
   const flagged = checks.filter(isFlagged);
   const passed = checks.filter((c) => c.verdict === "looks_ok");
@@ -74,10 +78,14 @@ export function scoutFacts(checks: readonly TokenCheck[]): ScoutFacts {
   for (const c of flagged) {
     for (const id of new Set(reasons(c).map((s) => s.id))) tally.set(id, (tally.get(id) ?? 0) + 1);
   }
+  const checked = flagged.length + passed.length;
   const findings = [...tally.entries()]
     .sort((a, b) => b[1] - a[1]) // stable: ties keep severity order (reasons() is sorted)
-    .flatMap(([id]) => (FINDING_PHRASE[id] ? [FINDING_PHRASE[id]] : []));
-  return { flagged: flaggedShare(flagged.length, flagged.length + passed.length), findings };
+    .flatMap(([id, n]) => {
+      const phrase = FINDING_PHRASE[id];
+      return phrase ? [{ phrase, share: flaggedShare(n, checked) }] : [];
+    });
+  return { flagged: flaggedShare(flagged.length, checked), findings };
 }
 
 function tokenName(c: TokenCheck): string {
