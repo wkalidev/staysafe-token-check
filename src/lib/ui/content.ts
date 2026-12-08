@@ -7,6 +7,12 @@ export const HERO = {
   subline: "Paste a mint. See what the dev can still do, and how thin the liquidity really is. Before you buy.",
 } as const;
 
+/** Animated placeholder phrases for the mint input (decorative; the label carries the meaning). */
+export const PLACEHOLDER_PHRASES = ["Paste a mint address…", "e.g. So1111…1112", "Check before you ape in"] as const;
+
+/** Decorative lines shown while a check runs. Not progress: they do not track the real request. */
+export const LOADING_LINES = ["> fetching pools…", "> reading mint account…", "> scoring…"] as const;
+
 export const TELEGRAM_ALERTS_URL = "https://t.me/wkalidev_alerts";
 
 /**

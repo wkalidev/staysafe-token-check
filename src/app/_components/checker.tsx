@@ -2,11 +2,13 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { parseMintAddress } from "@/lib/address";
 import { fetchCheck, type CheckOutcome } from "@/lib/ui/check-api";
-import { WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
+import { PLACEHOLDER_PHRASES, WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
 import { HeroFrame } from "./hero-frame";
 import { Icon } from "./icons";
+import { useTypewriter } from "./motion";
 import { ResultView } from "./result-view";
 
 type Settled = { key: string; outcome: CheckOutcome };
@@ -26,6 +28,7 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
   const [rerun, setRerun] = useState(0);
   const [settled, setSettled] = useState<Settled | null>(null);
   const [emptyHint, setEmptyHint] = useState(false);
+  const [focused, setFocused] = useState(false);
   const inputId = useId();
   const hintId = useId();
 
@@ -75,6 +78,9 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
 
   const outcome = key && settled?.key === key ? settled.outcome : null;
   const loading = key !== null && outcome === null;
+  // Typewriter runs only while the field is empty and unfocused; it stops as soon as the user focuses it.
+  const placeholder = useTypewriter(PLACEHOLDER_PHRASES, input === "" && !focused);
+  const readyToCheck = !loading && parseMintAddress(input) !== null;
 
   return (
     <>
@@ -84,25 +90,38 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
             Solana token mint address
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              id={inputId}
-              name="mint"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="e.g. So11111111111111111111111111111111111111112"
-              autoComplete="off"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              maxLength={100}
-              aria-describedby={hintId}
-              aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
-              className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-sm placeholder:text-muted/70 focus:border-accent"
-            />
+            <div className="relative flex min-w-0 flex-1 overflow-hidden rounded-lg">
+              <input
+                id={inputId}
+                name="mint"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                autoComplete="off"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={100}
+                aria-describedby={hintId}
+                aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
+                className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-sm focus:border-accent"
+              />
+              {/* Decorative animated placeholder. The <label> above is what assistive tech reads. */}
+              {input === "" && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-3 flex items-center truncate font-mono text-sm text-muted"
+                >
+                  {placeholder}
+                </span>
+              )}
+              {loading && <span aria-hidden="true" className="scan-sweep rounded-lg" />}
+            </div>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-fg hover:opacity-90 disabled:opacity-60"
+              className={`rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-fg hover:opacity-90 disabled:opacity-60 ${readyToCheck ? "pulse-lime" : ""}`}
             >
               {loading ? "Checking…" : "Check"}
             </button>
@@ -118,7 +137,7 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
                 type="button"
                 onClick={() => tryExample(example.mint)}
                 disabled={loading}
-                className="rounded-full border border-border bg-surface px-3 py-1 text-xs hover:border-ok hover:text-ok disabled:opacity-60"
+                className="rounded-full border border-border bg-surface px-3 py-1 text-xs transition-[color,border-color,transform] duration-150 hover:border-ok hover:text-ok disabled:opacity-60 motion-safe:active:scale-[0.97]"
                 aria-label={`Check ${example.label}`}
               >
                 {example.label}
