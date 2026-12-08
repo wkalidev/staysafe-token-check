@@ -78,8 +78,29 @@ export function freezeAuthorityRule(mint: MintSecurity): Signal | null {
   };
 }
 
+/**
+ * Text for the Token-2022 control extensions of a regulated stablecoin, naming only those it actually has.
+ * PYUSD has both: "Paxos (regulated issuer) holds a permanent delegate and a transfer hook: ...".
+ */
+function regulatedExtensionsDetail(issuer: string, mint: MintSecurity): string {
+  const held = [
+    mint.extensions.includes("permanentDelegate") ? "a permanent delegate" : null,
+    mint.extensions.includes("transferHook") ? "a transfer hook" : null,
+  ].filter((x): x is string => x !== null);
+  return `${issuer} (regulated issuer) holds ${held.join(" and ")}: they can move or block funds, e.g. for compliance.`;
+}
+
 export function permanentDelegateRule(mint: MintSecurity): Signal | null {
   if (!mint.isToken2022 || !mint.extensions.includes("permanentDelegate")) return null;
+  const regulated = regulatedIssuer(mint.mint);
+  if (regulated) {
+    return {
+      id: "permanent_delegate",
+      severity: "info",
+      label: `Permanent delegate held by ${regulated.issuer} (regulated issuer)`,
+      detail: regulatedExtensionsDetail(regulated.issuer, mint),
+    };
+  }
   return {
     id: "permanent_delegate",
     severity: "critical",
@@ -90,6 +111,15 @@ export function permanentDelegateRule(mint: MintSecurity): Signal | null {
 
 export function transferHookRule(mint: MintSecurity): Signal | null {
   if (!mint.isToken2022 || !mint.extensions.includes("transferHook")) return null;
+  const regulated = regulatedIssuer(mint.mint);
+  if (regulated) {
+    return {
+      id: "transfer_hook",
+      severity: "info",
+      label: `Transfer hook held by ${regulated.issuer} (regulated issuer)`,
+      detail: regulatedExtensionsDetail(regulated.issuer, mint),
+    };
+  }
   return {
     id: "transfer_hook",
     severity: "warn",

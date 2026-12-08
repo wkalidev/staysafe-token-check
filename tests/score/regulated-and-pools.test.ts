@@ -5,7 +5,9 @@ import {
   freezeAuthorityRule,
   implausiblePoolsRule,
   mintAuthorityRule,
+  permanentDelegateRule,
   poolAgeRule,
+  transferHookRule,
 } from "@/lib/score/rules";
 import type { MarketPool } from "@/lib/coingecko/market";
 import { AUTHORITY, cleanMint, healthyMarket } from "./factories";
@@ -40,6 +42,38 @@ describe("regulated stablecoins", () => {
     });
     expect(mintAuthorityRule(mint)?.severity).toBe("critical");
     expect(freezeAuthorityRule(mint)?.severity).toBe("critical");
+  });
+});
+
+describe("regulated Token-2022 stablecoins (PYUSD)", () => {
+  const PYUSD = "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo";
+  // Matches the live PYUSD mint: Token-2022 with both authorities, a permanent delegate and a transfer hook.
+  const pyusd = cleanMint({
+    mint: PYUSD,
+    tokenProgram: "spl-token-2022",
+    isToken2022: true,
+    mintAuthority: AUTHORITY,
+    freezeAuthority: AUTHORITY,
+    extensions: ["mintCloseAuthority", "permanentDelegate", "transferFeeConfig", "transferHook", "metadataPointer"],
+  });
+  const text =
+    "Paxos (regulated issuer) holds a permanent delegate and a transfer hook: they can move or block funds, e.g. for compliance.";
+
+  it("lowers permanent delegate and transfer hook to info with the issuer named", () => {
+    expect(permanentDelegateRule(pyusd)).toMatchObject({ severity: "info", detail: text });
+    expect(transferHookRule(pyusd)).toMatchObject({ severity: "info", detail: text });
+  });
+
+  it("gives PYUSD no critical or warning signal from its own controls", () => {
+    const signals = evaluateRules({ mint: pyusd, market: healthyMarket(), holders: null });
+    expect(signals.every((s) => s.severity === "info")).toBe(true);
+    expect(computeVerdict(signals)).toBe("looks_ok");
+  });
+
+  it("keeps them critical / warn for any other token", () => {
+    const other = { ...pyusd, mint: "BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi" };
+    expect(permanentDelegateRule(other)?.severity).toBe("critical");
+    expect(transferHookRule(other)?.severity).toBe("warn");
   });
 });
 
