@@ -97,7 +97,8 @@ describe("formatCheckReply", () => {
     expect(text).toContain("Liquidity: $2,465");
     expect(text).toContain("Oldest pool age: Less than a day");
     expect(text).toContain("Top 10 holders: 59\\.18% \\(13\\.8% excluding pools and programs\\)");
-    expect(text).toContain(`Full report: https://staysafe\\-token\\-check\\.vercel\\.app/?mint\\=${MINT}`);
+    expect(text).toContain(`Full report: https://check\\.wkalidev\\.com/?mint\\=${MINT}`);
+    expect(text).not.toContain("vercel");
     expect(text).toContain(`_${escapeMarkdownV2(HONESTY_NOTE)}_`);
     expect(lines.at(-1)).toBe(escapeMarkdownV2(ATTRIBUTION_LINE));
     expect(lint(text)).toEqual({ ok: true, bare: [] });

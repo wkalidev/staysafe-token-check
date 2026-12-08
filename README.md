@@ -2,6 +2,8 @@
 
 Paste a Solana token address, get a plain-language risk card in a few seconds. On the web or straight from Telegram.
 
+**Live: [check.wkalidev.com](https://check.wkalidev.com)**
+
 Built for the people who keep getting rugged by fresh memecoins: no jargon, just what looks wrong and what to do about it.
 
 > Data by Coingecko API

@@ -17,7 +17,9 @@ import {
   sourceDownMessages,
 } from "@/lib/ui/format";
 
-export const SITE_URL = "https://staysafe-token-check.vercel.app";
+import { reportUrl } from "@/lib/site";
+
+export { SITE_URL, reportUrl } from "@/lib/site";
 export const ATTRIBUTION_LINE = "Data by Coingecko API";
 /** Same honesty line as the website. */
 export const HONESTY_LINE = HONESTY_NOTE;
@@ -56,9 +58,6 @@ const VERDICT_EMOJI: Record<TokenCheck["verdict"], string> = {
 
 const SEVERITY_EMOJI: Record<Severity, string> = { critical: "🔴", warn: "🟠", info: "ℹ️" };
 
-export function reportUrl(mint: string): string {
-  return `${SITE_URL}/?mint=${encodeURIComponent(mint)}`;
-}
 
 /** The reply to a check: verdict, top 3 signals, key facts, report link, honesty line and attribution. */
 export function formatCheckReply(check: TokenCheck): string {

@@ -6,6 +6,8 @@
 //
 // The bot token and the webhook secret are never printed. Telegram's own error descriptions are.
 
+// The Vercel domain on purpose, not the custom one (src/lib/site.ts): it is never redirected, so the
+// webhook keeps working whatever happens to the custom domain's DNS.
 const DEFAULT_WEBHOOK_URL = "https://staysafe-token-check.vercel.app/api/telegram";
 
 // Telegram's rule for secret_token: 1-256 characters, A-Z, a-z, 0-9, _ and -. We also require 16+.

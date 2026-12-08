@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { SITE_URL } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/ui/theme-script";
 import "./globals.css";
 
@@ -13,11 +14,14 @@ const DESCRIPTION =
   "Read-only Solana token risk checker: mint/freeze authority, liquidity, pool age, holder concentration. Data by Coingecko API.";
 
 // Icons, the Open Graph image and the Twitter image come from the file conventions in this folder
-// (icon.svg, apple-icon.png, opengraph-image.tsx, twitter-image.tsx).
+// (icon.svg, apple-icon.png, opengraph-image.tsx, twitter-image.tsx). metadataBase makes their URLs, the
+// Open Graph URL and the canonical link absolute on the custom domain, whichever domain served the page.
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: TITLE,
   description: DESCRIPTION,
-  openGraph: { type: "website", title: TITLE, description: DESCRIPTION, siteName: "Stay Safe Token Check" },
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: "/", title: TITLE, description: DESCRIPTION, siteName: "Stay Safe Token Check" },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
