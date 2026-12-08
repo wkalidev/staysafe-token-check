@@ -7,17 +7,22 @@ import { HERO, TELEGRAM_ALERTS_URL } from "@/lib/ui/content";
 const REPO_URL = "https://github.com/wkalidev/staysafe-token-check";
 const COINGECKO_API_URL = "https://www.coingecko.com/en/api";
 
-// Official dark-background logo files, used unmodified. Width follows each file's own aspect ratio at 20px high.
+// Official dark-background logo files, used unmodified; width follows each file's aspect ratio.
+// Solana's wordmark fills its box edge to edge, so it renders smaller (16px) to match Coingecko's weight at 20px.
 const BUILT_WITH = [
-  { label: "Coingecko API", href: COINGECKO_API_URL, src: "/brand/coingecko.svg", width: (1000 / 219) * 20 },
-  { label: "Solana", href: "https://solana.com", src: "/brand/solana.svg", width: (646 / 96) * 20 },
+  { label: "Coingecko API", href: COINGECKO_API_URL, src: "/brand/coingecko.svg", ratio: 1000 / 219, height: 20 },
+  { label: "Solana", href: "https://solana.com", src: "/brand/solana.svg", ratio: 646 / 96, height: 16 },
 ] as const;
 
-const FOOTER_LINKS = [
+// icon: official file in public/brand/, decorative (the link text is the accessible name).
+// GitHub gets its icon once a white mark is available: the current file is black and would vanish on the dark page.
+const FOOTER_LINKS: { label: string; href: string; icon?: string }[] = [
   { label: "Data by Coingecko API", href: COINGECKO_API_URL },
-  { label: "Get scam alerts on Telegram", href: TELEGRAM_ALERTS_URL },
+  { label: "Get scam alerts on Telegram", href: TELEGRAM_ALERTS_URL, icon: "/brand/telegram.svg" },
   { label: "GitHub", href: REPO_URL },
-] as const;
+];
+
+const AUTHOR_URL = "https://github.com/wkalidev";
 
 export default function Home() {
   const hero = (
@@ -60,10 +65,10 @@ export default function Home() {
                 <Image
                   src={logo.src}
                   alt=""
-                  width={Math.round(logo.width)}
-                  height={20}
+                  width={Math.round(logo.ratio * logo.height)}
+                  height={logo.height}
                   unoptimized
-                  className="h-5 w-auto"
+                  style={{ height: logo.height, width: "auto" }}
                 />
               </a>
             ))}
@@ -83,8 +88,11 @@ export default function Home() {
                     href={link.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="transition-colors duration-150 hover:text-foreground"
+                    className="inline-flex items-center gap-1.5 transition-colors duration-150 hover:text-foreground"
                   >
+                    {link.icon && (
+                      <Image src={link.icon} alt="" aria-hidden="true" width={16} height={16} unoptimized className="size-4" />
+                    )}
                     {link.label}
                   </a>
                 </li>
@@ -93,7 +101,21 @@ export default function Home() {
           </nav>
 
           {/* Row 3 */}
-          <p className="whitespace-nowrap text-xs">Read only. No wallet connection, ever.</p>
+          <div className="flex flex-col items-center gap-1 text-xs">
+            <p className="whitespace-nowrap">Read only. No wallet connection, ever.</p>
+            <p className="whitespace-nowrap">
+              made by{" "}
+              <a
+                href={AUTHOR_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
+              >
+                wkalidev
+              </a>{" "}
+              · stay safe, builders
+            </p>
+          </div>
         </div>
       </footer>
     </div>
