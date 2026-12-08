@@ -17,6 +17,7 @@ import {
   sourceDownMessages,
 } from "@/lib/ui/format";
 
+import { parseMintAddress } from "@/lib/address";
 import { reportUrl } from "@/lib/site";
 
 export { SITE_URL, reportUrl } from "@/lib/site";
@@ -118,7 +119,7 @@ export const HELP_TEXT = [
   "*How to use*",
   escapeMarkdownV2("/check <mint>: check a token by its mint address"),
   escapeMarkdownV2("Or paste a mint address on its own."),
-  escapeMarkdownV2("Reply to a check to ask a question about it (within 10 minutes)."),
+  escapeMarkdownV2("Reply to a check to ask a question about it."),
   escapeMarkdownV2("/help: this message"),
   "",
   escapeMarkdownV2("Use the token's mint address, not a wallet or pool address."),
@@ -159,6 +160,18 @@ export function formatFollowUp(answer: Explanation): string {
   return lines.join("\n");
 }
 
-export const EXPIRED_FOLLOW_UP_TEXT = escapeMarkdownV2(
-  "I can only answer questions about your last check, for 10 minutes. Send the mint address again to check it.",
+export const FOLLOW_UP_NEEDS_MINT_TEXT = escapeMarkdownV2(
+  "I can't tell which token you mean. Reply to a check report (or its \"What this means\" message), or send the mint address to check it.",
 );
+
+// A whole line "Mint: <address>", as Telegram returns our report and explanation in reply_to_message.text
+// (plain text, formatting removed). Anchored to a line on purpose: a token name is shown on its own
+// "Token: ..." line with whitespace collapsed, so it can never start a line of its own.
+const MINT_LINE = /^Mint: ([1-9A-HJ-NP-Za-km-z]{32,44})$/gm;
+
+/** The mint a replied-to message of ours is about, or null when it names none or more than one. */
+export function mintFromRepliedText(text: string): string | null {
+  const found = new Set([...text.matchAll(MINT_LINE)].map((m) => m[1] ?? ""));
+  if (found.size !== 1) return null;
+  return parseMintAddress([...found][0] ?? "");
+}
