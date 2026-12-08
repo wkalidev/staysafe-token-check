@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "scan:secrets": "node scripts/scan-secrets.mjs",
+    "capture": "node --experimental-strip-types scripts/capture.ts",
     "telegram:webhook": "node --env-file=.env.local --experimental-strip-types scripts/set-webhook.ts",
     "prepare": "git config core.hooksPath .githooks || true"
   },
@@ -29,6 +30,8 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "playwright": "^1.65.2",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
