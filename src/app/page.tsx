@@ -15,11 +15,11 @@ const BUILT_WITH = [
 ] as const;
 
 // icon: official file in public/brand/, decorative (the link text is the accessible name).
-// GitHub gets its icon once a white mark is available: the current file is black and would vanish on the dark page.
-const FOOTER_LINKS: { label: string; href: string; icon?: string }[] = [
+// onDark: the file is white (made for dark backgrounds), so light theme puts it on a dark chip instead of recolouring it.
+const FOOTER_LINKS: { label: string; href: string; icon?: string; onDark?: boolean }[] = [
   { label: "Data by Coingecko API", href: COINGECKO_API_URL },
   { label: "Get scam alerts on Telegram", href: TELEGRAM_ALERTS_URL, icon: "/brand/telegram.svg" },
-  { label: "GitHub", href: REPO_URL },
+  { label: "GitHub", href: REPO_URL, icon: "/brand/github.svg", onDark: true },
 ];
 
 const AUTHOR_URL = "https://github.com/wkalidev";
@@ -91,7 +91,9 @@ export default function Home() {
                     className="inline-flex items-center gap-1.5 transition-colors duration-150 hover:text-foreground"
                   >
                     {link.icon && (
-                      <Image src={link.icon} alt="" aria-hidden="true" width={16} height={16} unoptimized className="size-4" />
+                      <span aria-hidden="true" className={link.onDark ? "icon-chip inline-flex" : "inline-flex"}>
+                        <Image src={link.icon} alt="" width={16} height={16} unoptimized className="size-4" />
+                      </span>
                     )}
                     {link.label}
                   </a>

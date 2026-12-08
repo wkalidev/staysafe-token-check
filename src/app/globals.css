@@ -115,8 +115,14 @@ body {
 .logo-chip {
   padding: 4px 6px;
 }
-[data-theme="light"] .logo-chip {
+[data-theme="light"] .logo-chip,
+[data-theme="light"] .icon-chip {
   background: #0b0d0c;
+}
+/* Small round chip for white link icons; the padding is there in both themes so nothing moves on toggle. */
+.icon-chip {
+  padding: 2px;
+  border-radius: 9999px;
 }
 
 /* Faint lime glow behind the input. Decorative: sits under content, never affects contrast of text. */
