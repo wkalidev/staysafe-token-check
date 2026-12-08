@@ -1,0 +1,144 @@
+// Rule-based explanations: plain English, no network, always available. The AI layer
+// (src/lib/explain/llm.ts) is optional on top; whenever it is off, slow or rejected, this text is used.
+// Wording rules (enforced by tests): describe what a signal means, never call a token "safe",
+// never advise buying or selling, and never state a number (the check reply already shows them).
+import type { TokenCheck } from "@/lib/score/check";
+import { regulatedIssuer } from "@/lib/score/regulated";
+import type { Signal, SignalId } from "@/lib/score/types";
+import { sortSignals } from "@/lib/ui/format";
+
+/** One explanation per signal: what it means for someone holding or buying the token. */
+export const SIGNAL_EXPLANATIONS: Record<SignalId, string> = {
+  mint_authority_active:
+    "Someone still holds the mint authority, so they can create new tokens at any time. New supply dilutes every holder and can be sold into the pool.",
+  freeze_authority_active:
+    "Someone still holds the freeze authority, so they can freeze any holder's tokens. A frozen wallet cannot sell or move them.",
+  permanent_delegate:
+    "A permanent delegate is set: that address can move or burn tokens out of any wallet without the owner's approval.",
+  transfer_hook:
+    "A transfer hook is set: a program chosen by the token's authority runs on every transfer and can block it, for example to stop sells.",
+  transfer_fee:
+    "This token charges a fee on every transfer, so part of each buy, sell or send is taken before it arrives.",
+  transfer_fee_authority:
+    "Someone can still change the transfer fee. A fee that is low today can be raised later, up to its configured maximum.",
+  low_liquidity:
+    "There is little money in the trading pools, so even a modest sale moves the price a lot, and the pools can be emptied quickly.",
+  implausible_pools:
+    "Some pools claim large reserves with almost no trading. These are usually spam pools priced against fake tokens, so we left them out of the liquidity figure.",
+  new_pool:
+    "The oldest trading pool is very new. Most rug pulls happen in the first hours or days, before a token has any history.",
+  high_volume_to_liquidity:
+    "Trading volume is very high compared with the liquidity. That can be real interest, but it is also a common sign of bots trading with themselves to look busy.",
+  holder_concentration:
+    "A few wallets hold a large part of the supply. If they sell, the price can collapse, and they can coordinate to do it.",
+  holders_unchecked:
+    "We could not see who holds this token, and its pool is brand new. New tokens are often held mostly by their creator, so check the holders on an explorer.",
+  not_listed:
+    "No trading pool was found for this token on CoinGecko, so there is no liquidity or market data to check.",
+  not_a_mint:
+    "This address is not a token mint. Paste the token's mint address, not a wallet, pool or token account.",
+  mint_data_unavailable: "The on-chain mint data could not be loaded, so the dev's permissions were not checked this time.",
+  market_data_unavailable: "Market data could not be loaded, so liquidity and pool age were not checked this time.",
+};
+
+/** For mint, freeze and extension signals on an allowlisted regulated stablecoin (reported as info). */
+export const REGULATED_ISSUER_EXPLANATION =
+  "This is a stablecoin from a regulated issuer that keeps these powers on purpose, for example to freeze funds under sanctions or court orders. You are trusting the issuer, not code.";
+
+const REGULATED_IDS: ReadonlySet<SignalId> = new Set([
+  "mint_authority_active",
+  "freeze_authority_active",
+  "permanent_delegate",
+  "transfer_hook",
+  "transfer_fee",
+  "transfer_fee_authority",
+]);
+
+export const NO_SIGNALS_EXPLANATION =
+  "None of our automated checks fired. That only means these specific risks were not found: it is not an audit, and new tokens can still fail for reasons we cannot see on-chain.";
+
+export const DISCLAIMER = "This is not financial advice.";
+
+export function explainSignal(signal: Signal, mint: string): string {
+  if (signal.severity === "info" && REGULATED_IDS.has(signal.id) && regulatedIssuer(mint)) {
+    return REGULATED_ISSUER_EXPLANATION;
+  }
+  return SIGNAL_EXPLANATIONS[signal.id];
+}
+
+/** "What this means" without AI: the top three signals, explained, most severe first. */
+export function ruleBasedExplanation(check: TokenCheck): string {
+  const top = sortSignals(check.signals).slice(0, 3);
+  if (top.length === 0) return NO_SIGNALS_EXPLANATION;
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  for (const s of top) {
+    const text = explainSignal(s, check.mint);
+    if (!seen.has(text)) parts.push(text);
+    seen.add(text);
+  }
+  return parts.join(" ");
+}
+
+/** Short definitions for follow-up questions. Keys are matched as whole words, case-insensitive. */
+export const GLOSSARY: { terms: string[]; definition: string }[] = [
+  {
+    terms: ["mint authority", "mint"],
+    definition: "Mint authority: the right to create new tokens. When it is revoked, the supply is fixed for good.",
+  },
+  {
+    terms: ["freeze authority", "freeze", "frozen"],
+    definition: "Freeze authority: the right to freeze a holder's tokens so they cannot be moved or sold.",
+  },
+  {
+    terms: ["permanent delegate", "delegate"],
+    definition: "Permanent delegate: a Token-2022 setting that lets one address move or burn tokens from any wallet.",
+  },
+  {
+    terms: ["transfer hook", "hook"],
+    definition: "Transfer hook: a Token-2022 setting that runs a program on every transfer, which can block transfers.",
+  },
+  {
+    terms: ["transfer fee", "fee", "tax"],
+    definition: "Transfer fee: a Token-2022 setting that takes a share of every transfer. Its authority can change the rate.",
+  },
+  {
+    terms: ["token-2022", "token 2022", "extension", "extensions"],
+    definition: "Token-2022: Solana's newer token program. Its extensions add powers such as fees, hooks and delegates.",
+  },
+  {
+    terms: ["liquidity", "pool", "pools", "lp"],
+    definition: "Liquidity: the money in the trading pools. The less there is, the more a sale moves the price.",
+  },
+  {
+    terms: ["spam pool", "spam pools", "ignored", "implausible"],
+    definition: "Ignored pools: pools that claim big reserves with almost no trading, usually priced against fake tokens.",
+  },
+  {
+    terms: ["holder", "holders", "concentration", "top 10", "wallet", "wallets"],
+    definition: "Holder concentration: how much of the supply the largest holders own. We leave known pools and DEX programs out when we can.",
+  },
+  {
+    terms: ["rug", "rug pull", "rugpull"],
+    definition: "Rug pull: the creators drain the liquidity or dump their supply, leaving holders with tokens nobody can buy.",
+  },
+  {
+    terms: ["verdict", "caution", "high risk", "red flags", "red flag"],
+    definition: "Verdict: high risk means a critical signal fired; caution means several warnings; no major red flags means none of our checks fired, which does not rule out risk.",
+  },
+];
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * A follow-up answer without AI: glossary entries the question mentions, else the explanation of the
+ * check it replies to.
+ */
+export function ruleBasedFollowUp(question: string, check: TokenCheck): string {
+  const q = question.toLowerCase();
+  const hits = GLOSSARY.filter((g) => g.terms.some((t) => new RegExp(`\\b${escapeRegExp(t)}\\b`, "i").test(q)));
+  if (hits.length > 0) return hits.slice(0, 2).map((g) => g.definition).join(" ");
+  return `${ruleBasedExplanation(check)} Open the full report for every detail.`;
+}
