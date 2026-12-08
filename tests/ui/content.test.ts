@@ -42,6 +42,9 @@ describe("what we check", () => {
       "Holder concentration",
     ]);
   });
+  it("gives each card its own icon", () => {
+    expect(WHAT_WE_CHECK.map((c) => c.icon)).toEqual(["key", "snowflake", "puzzle", "droplet", "clock", "people"]);
+  });
   it("keeps each line short and free of hype", () => {
     for (const { line } of WHAT_WE_CHECK) {
       expect(line.length).toBeLessThanOrEqual(80);

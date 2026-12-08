@@ -26,13 +26,19 @@ export function exampleMints(memecoin: string | null = RECENT_MEMECOIN_MINT): Ex
   return examples;
 }
 
-export const WHAT_WE_CHECK: { title: string; line: string }[] = [
-  { title: "Mint authority", line: "Whether someone can still create new supply." },
-  { title: "Freeze authority", line: "Whether someone can freeze holders' tokens." },
-  { title: "Token-2022 extensions", line: "Permanent delegates and transfer hooks that can move or block tokens." },
-  { title: "Liquidity", line: "Total USD in the top pools, and how easily a sale moves the price." },
-  { title: "Pool age", line: "How long the oldest pool has existed." },
-  { title: "Holder concentration", line: "How much of the supply the top 10 holders own." },
+export type CheckIcon = "key" | "snowflake" | "puzzle" | "droplet" | "clock" | "people";
+
+export const WHAT_WE_CHECK: { title: string; line: string; icon: CheckIcon }[] = [
+  { title: "Mint authority", line: "Whether someone can still create new supply.", icon: "key" },
+  { title: "Freeze authority", line: "Whether someone can freeze holders' tokens.", icon: "snowflake" },
+  {
+    title: "Token-2022 extensions",
+    line: "Permanent delegates and transfer hooks that can move or block tokens.",
+    icon: "puzzle",
+  },
+  { title: "Liquidity", line: "Total USD in the top pools, and how easily a sale moves the price.", icon: "droplet" },
+  { title: "Pool age", line: "How long the oldest pool has existed.", icon: "clock" },
+  { title: "Holder concentration", line: "How much of the supply the top 10 holders own.", icon: "people" },
 ];
 
 const SIGNAL_TAG: Record<Severity, string> = { critical: "CRITICAL", warn: "WARN", info: "INFO" };

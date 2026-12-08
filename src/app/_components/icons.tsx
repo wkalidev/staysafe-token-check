@@ -1,5 +1,7 @@
 // Decorative inline icons. Always paired with visible text, so they are aria-hidden.
-type IconName = "octagon" | "triangle" | "check" | "question" | "info" | "copy";
+import type { CheckIcon } from "@/lib/ui/content";
+
+type IconName = "octagon" | "triangle" | "check" | "question" | "info" | "copy" | CheckIcon;
 
 const PATHS: Record<IconName, string> = {
   octagon: "M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86L7.86 2zM12 8v4m0 4h.01",
@@ -8,6 +10,15 @@ const PATHS: Record<IconName, string> = {
   question: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3m.08 4h.01",
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4m0-4h.01",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  // "What we check" cards
+  key: "M7.5 20a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM10.7 12.3 21 2M17 6l3 3M14.5 8.5l2 2",
+  snowflake: "M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9.5 3.5 12 5l2.5-1.5M9.5 20.5 12 19l2.5 1.5M3.5 10.5 5 12l-1.5 2.5M20.5 10.5 19 12l1.5 2.5",
+  puzzle:
+    "M4 8h3.5a2 2 0 1 1 4 0H15v3.5a2 2 0 1 1 0 4V19h-3.5a2 2 0 1 0-4 0H4v-3.5a2 2 0 1 0 0-4z",
+  droplet: "M12 2.7 6.3 8.4a8 8 0 1 0 11.4 0z",
+  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
+  people:
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
 };
 
 export function Icon({ name, className = "size-5" }: { name: IconName; className?: string }) {

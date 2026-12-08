@@ -203,9 +203,12 @@ function WhatWeCheck() {
       </h2>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {WHAT_WE_CHECK.map((item) => (
-          <li key={item.title} className="rounded-lg border border-border bg-surface/80 p-3">
-            <p className="font-mono text-sm font-semibold">{item.title}</p>
-            <p className="text-sm text-muted">{item.line}</p>
+          <li key={item.title} className="flex gap-3 rounded-lg border border-border bg-surface/80 p-3">
+            <Icon name={item.icon} className="mt-0.5 size-4 text-muted" />
+            <div>
+              <p className="font-mono text-sm font-semibold">{item.title}</p>
+              <p className="text-sm text-muted">{item.line}</p>
+            </div>
           </li>
         ))}
       </ul>
