@@ -154,7 +154,7 @@ async function runCheck(address: string): Promise<TokenCheck> {
   }
 
   const signals = [
-    ...evaluateRules({ mint: mintSecurity, market, holders }),
+    ...evaluateRules({ address, mint: mintSecurity, market, holders }),
     ...[holdersUncheckedRule(market, holders !== null)].filter((s): s is Signal => s !== null),
     ...availabilitySignals(market, mintResult),
   ];

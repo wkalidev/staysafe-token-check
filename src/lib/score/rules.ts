@@ -1,5 +1,6 @@
 import type { TokenMarket, TokenMarketResult } from "@/lib/coingecko/market";
 import type { MintSecurity, TransferFee } from "@/lib/solana/mint";
+import { copiedAsset } from "./known-assets";
 import { regulatedIssuer } from "./regulated";
 import type { Severity, Signal, Verdict } from "./types";
 
@@ -327,6 +328,23 @@ export function holderConcentrationRule(holders: HolderSnapshot, mintAddress?: s
   };
 }
 
+/** The name or symbol of a well-known asset on a mint that is not one of its official ones (see known-assets.ts). */
+export function copycatNameRule(market: TokenMarket, mintAddress: string): Signal | null {
+  if (!market.token) return null;
+  const asset = copiedAsset(mintAddress, market.token);
+  if (!asset) return null;
+  const official =
+    asset.official.length === 0
+      ? `${asset.asset} has no official token on Solana, so any token using its name there is a copy.`
+      : `This address is not one of the official Solana mints of ${asset.asset}.`;
+  return {
+    id: "copycat_name",
+    severity: "warn",
+    label: "Uses the name of a known asset, but this is not its official mint",
+    detail: `${official} Copies borrow a famous name to look legitimate.`,
+  };
+}
+
 export function notListedRule(market: TokenMarketResult): Signal | null {
   if (market.status !== "not_listed") return null;
   return {
@@ -338,13 +356,16 @@ export function notListedRule(market: TokenMarketResult): Signal | null {
 }
 
 export type RuleInput = {
+  /** The mint address checked; needed by rules that compare it to known mints even when mint data is missing. */
+  address?: string;
   mint: MintSecurity | null;
   market: TokenMarketResult | null;
   holders: HolderSnapshot | null;
 };
 
 /** Runs every rule on the data that is available. Missing inputs simply skip their rules. */
-export function evaluateRules({ mint, market, holders }: RuleInput): Signal[] {
+export function evaluateRules({ address, mint, market, holders }: RuleInput): Signal[] {
+  const mintAddress = address ?? mint?.mint;
   const results: (Signal | null)[] = [];
   if (mint) {
     results.push(
@@ -360,6 +381,7 @@ export function evaluateRules({ mint, market, holders }: RuleInput): Signal[] {
     results.push(notListedRule(market));
     if (market.status === "listed") {
       results.push(liquidityRule(market), implausiblePoolsRule(market), poolAgeRule(market), volumeToLiquidityRule(market));
+      if (mintAddress) results.push(copycatNameRule(market, mintAddress));
     }
   }
   if (holders) results.push(holderConcentrationRule(holders, mint?.mint));

@@ -27,6 +27,7 @@ All of this is public onchain, but reading it takes an explorer, a market data s
 | Pool age | CoinGecko onchain | How long the oldest of the top pools has existed |
 | Volume vs liquidity | CoinGecko onchain | Trading far above liquidity, a common wash-trading sign |
 | Holder concentration | CoinGecko onchain, RPC as fallback | How much of the supply the top 10 hold, with known pools and DEX programs separated out |
+| Copycat name | CoinGecko onchain, allowlist | The name or symbol of a well-known asset (BTC, ETH, SOL, USDC, USDT, XMR, BNB, JUP, BONK) on a mint that is not one of its official ones. Official mints, bridged variants included, are listed with sources in `src/lib/score/known-assets.ts`; an asset with no Solana token, like Monero, has no official mint at all |
 
 Each finding is a signal with a severity. The verdict follows fixed rules: **High risk** when a critical signal fires, **Caution** for warnings, **No major red flags found** when nothing fires. That last one is not a clean bill of health, and the page says so every time.
 
@@ -148,7 +149,7 @@ The prompt tells the model to explain what the findings mean for someone thinkin
 - **Token accounts are not wallets.** When CoinGecko has no holder data, the RPC fallback counts token accounts. One person can own several, and pool vaults are included, so the figure is labelled "Top 10 token accounts" and can overstate or understate real concentration.
 - **Pool age is the oldest of the top pools**, the 20 most traded. A token with more pools may have an older one we did not see. The label says which case applies.
 - **Rate limits live in memory**, per server instance. They slow down a single client but are not a hard global limit.
-- **Allowlists are hand-kept.** Regulated issuers (USDC, USDT, PYUSD) and known pool and DEX programs (Raydium, Orca, Meteora, pump.fun and others) are fixed lists with sources in the code. Anything not on them is treated as unknown.
+- **Allowlists are hand-kept.** Regulated issuers (USDC, USDT, PYUSD), known pool and DEX programs (Raydium, Orca, Meteora, pump.fun and others) and the official mints of well-known assets are fixed lists with sources in the code. Anything not on them is treated as unknown, and a copycat using a name we do not list is not flagged.
 - **It cannot see intent.** Who the team is, what other programs a token interacts with, and whether large holders will sell are outside an onchain check. A clean result is not an audit.
 
 ## Telegram
@@ -204,7 +205,7 @@ Checks, the same as CI:
 npm run scan:secrets && npm run lint && npm run typecheck && npm test
 ```
 
-There are 480 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are 496 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 

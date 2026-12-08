@@ -15,6 +15,7 @@ export type SignalId =
   | "high_volume_to_liquidity"
   | "holder_concentration"
   | "holders_unchecked"
+  | "copycat_name"
   | "not_listed"
   | "not_a_mint"
   | "mint_data_unavailable"

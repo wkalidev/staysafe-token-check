@@ -40,6 +40,7 @@ const FINDING_PHRASE: Partial<Record<SignalId, string>> = {
   high_volume_to_liquidity: "trading far above liquidity",
   holder_concentration: "concentrated holders",
   holders_unchecked: "holders that could not be checked",
+  copycat_name: "names copied from well-known assets",
 };
 
 // Every candidate comes from a pool created in the last 24 hours, as the brief says: "the oldest pool is under
