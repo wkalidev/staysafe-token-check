@@ -1,12 +1,21 @@
-# Demo video script (2:30)
+# Demo video script (2:00)
 
 Screen recordings for scenes 1 to 4 are made with `npm run capture -- --clips` and saved outside the repo, in `../staysafe-demo-clips/`. Scene 5 is recorded by hand on a phone or Telegram Desktop.
 
-Voice-over is spoken to the viewer. Keep it calm and slow; every line fits in its time slot at a normal pace.
+Voice-over is spoken to the viewer. Timings below fit the recorded voice-over; each scene notes its measured voice length. Recordings run longer than their slots: trim them to fit.
+
+| Scene | Time | Length | Voice |
+| --- | --- | --- | --- |
+| 1. Home page | 0:00 to 0:12 | 12s | 9.7s |
+| 2. Wrapped SOL | 0:12 to 0:31 | 19s | 15.8s |
+| 3. USDC and the spam pools | 0:31 to 0:57 | 26s | none, captions |
+| 4. Fresh pool | 0:57 to 1:15 | 18s | 14.4s |
+| 5. Telegram bot | 1:15 to 1:48 | 33s | 10.2s |
+| 6. Closing | 1:48 to 2:00 | 12s | 8.2s |
 
 ---
 
-## Scene 1: Home page (0:00 to 0:15)
+## Scene 1: Home page (0:00 to 0:12)
 
 **Clip:** `01-home-intro.mp4`
 
@@ -14,12 +23,12 @@ Voice-over is spoken to the viewer. Keep it calm and slow; every line fits in it
 
 **Click:** nothing yet.
 
-**Voice-over:**
+**Voice-over (9.7s):**
 > Before you buy a new Solana token, paste its mint address here. In a few seconds you see what its creator can still do to you, and how much real money is behind it.
 
 ---
 
-## Scene 2: Wrapped SOL (0:15 to 0:40)
+## Scene 2: Wrapped SOL (0:12 to 0:31)
 
 **Clip:** `02-wrapped-sol.mp4`
 
@@ -27,12 +36,12 @@ Voice-over is spoken to the viewer. Keep it calm and slow; every line fits in it
 
 **Click:** the input field, then **Check**.
 
-**Voice-over:**
+**Voice-over (15.8s):**
 > Start with a token you know. Wrapped SOL: no one can mint more, no one can freeze it, and the pools are deep and old. Nothing fires. Notice the wording though: no major red flags, not "safe". This is a check, not an audit.
 
 ---
 
-## Scene 3: USDC and the spam pools (0:40 to 1:15)
+## Scene 3: USDC and the spam pools (0:31 to 0:57)
 
 **Clip:** `03-usdc.mp4`
 
@@ -40,12 +49,17 @@ Voice-over is spoken to the viewer. Keep it calm and slow; every line fits in it
 
 **Click:** the input field, then **Check**. Hold on the "pool ignored" row for two seconds.
 
-**Voice-over:**
-> USDC is where the market data gets tricky. Early on, this check showed fifty-six billion dollars of liquidity. Nineteen of the top twenty pools were spam: pairs with a fake-priced token, claiming billions with almost no trading. Leave them out and you get about three hundred million, which matches GeckoTerminal. Circle keeps mint and freeze powers on purpose, so those show as information, with the issuer named, not as a rug warning.
+**Voice-over:** none for now.
+
+**Captions** over the clip, in this order, about six seconds each:
+1. "Early on: $56.88B of liquidity"
+2. "19 of the top 20 pools were spam with fake prices"
+3. "Filtered: about $300M, matching GeckoTerminal"
+4. "Circle keeps mint and freeze on purpose: shown as info"
 
 ---
 
-## Scene 4: Fresh pool (1:15 to 1:40)
+## Scene 4: Fresh pool (0:57 to 1:15)
 
 **Clip:** `04-fresh-pool.mp4`
 
@@ -53,12 +67,12 @@ Voice-over is spoken to the viewer. Keep it calm and slow; every line fits in it
 
 **Click:** **Fresh pool**.
 
-**Voice-over:**
-> Now the kind of token people actually get hurt on. The Fresh pool button picks one from a pool created a few minutes ago. Thin liquidity, no history, and a handful of accounts holding most of the supply. Each signal says what it means for you, in plain words.
+**Voice-over (14.4s):**
+> Now the kind of token where a lot of rugs start. The Fresh pool button picks one from a pool created a few minutes ago. Thin liquidity, no history, and a handful of accounts holding most of the supply. Each signal says what it means for you, in plain words.
 
 ---
 
-## Scene 5: Telegram bot (1:40 to 2:20)
+## Scene 5: Telegram bot (1:15 to 1:48)
 
 **Clip:** record by hand in a chat with @wkalidev_tokencheck_bot.
 
@@ -67,12 +81,12 @@ Voice-over is spoken to the viewer. Keep it calm and slow; every line fits in it
 2. A second message arrives: "What this means", marked as written by AI.
 3. Long-press the report, choose **Reply**, and send: `why does revoked freeze authority matter?` The answer is about this token, marked as written by AI.
 
-**Voice-over:**
-> The same check lives in Telegram, where most of these tokens get shared. Paste an address and you get the report, then a short explanation of what it means. Reply to ask a question, and the answer is about that token. The AI never decides the verdict, never says "safe" and never quotes a number: if it tries, its answer is thrown away and a written explanation is used instead.
+**Voice-over (10.2s),** spread over the three steps, with pauses while the messages arrive:
+> In Telegram, paste an address for the report and a short AI explanation. Reply to ask about that token. The AI never decides the verdict, and never says safe.
 
 ---
 
-## Scene 6: Closing (2:20 to 2:30)
+## Scene 6: Closing (1:48 to 2:00)
 
 **On screen:** a still card with the two links and "Data by Coingecko API".
 
@@ -82,5 +96,5 @@ t.me/wkalidev_tokencheck_bot
 Data by Coingecko API
 ```
 
-**Voice-over:**
+**Voice-over (8.2s):**
 > Read-only, no wallet, ever. Check before you buy: check.wkalidev.com, or the bot on Telegram.
