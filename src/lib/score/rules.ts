@@ -1,6 +1,6 @@
 import type { TokenMarket, TokenMarketResult } from "@/lib/coingecko/market";
 import type { MintSecurity, TransferFee } from "@/lib/solana/mint";
-import { copiedAsset } from "./known-assets";
+import { bridgeOf, copiedAsset, type Bridge } from "./known-assets";
 import { regulatedIssuer } from "./regulated";
 import type { Severity, Signal, Verdict } from "./types";
 
@@ -54,6 +54,22 @@ function regulatedDetail(issuer: string): string {
   return `Mint and freeze authority held by ${issuer} (regulated issuer). They can mint, and freeze funds, e.g. for sanctions.`;
 }
 
+export function bridgeDetail(bridge: Bridge, power: "Mint" | "Freeze"): string {
+  return `${power} authority held by the ${bridge.name} bridge, which mints this token against deposits on another chain. You rely on the bridge's security.`;
+}
+
+/**
+ * The bridge of a listed bridged mint, only when the authority is exactly the bridge's own account.
+ * Anything else (a changed or unknown authority, or one the bridge does not keep) stays critical.
+ */
+function holdingBridge(mint: MintSecurity, power: "mint" | "freeze"): Bridge | null {
+  const bridge = bridgeOf(mint.mint);
+  if (!bridge) return null;
+  const expected = power === "mint" ? bridge.mintAuthority : bridge.freezeAuthority;
+  const actual = power === "mint" ? mint.mintAuthority : mint.freezeAuthority;
+  return expected !== null && actual === expected ? bridge : null;
+}
+
 export function mintAuthorityRule(mint: MintSecurity): Signal | null {
   if (mint.mintAuthority === null) return null;
   const regulated = regulatedIssuer(mint.mint);
@@ -63,6 +79,15 @@ export function mintAuthorityRule(mint: MintSecurity): Signal | null {
       severity: "info",
       label: `Mint authority held by ${regulated.issuer} (regulated issuer)`,
       detail: regulatedDetail(regulated.issuer),
+    };
+  }
+  const bridge = holdingBridge(mint, "mint");
+  if (bridge) {
+    return {
+      id: "mint_authority_active",
+      severity: "info",
+      label: `Mint authority held by the ${bridge.name} bridge`,
+      detail: bridgeDetail(bridge, "Mint"),
     };
   }
   return {
@@ -82,6 +107,15 @@ export function freezeAuthorityRule(mint: MintSecurity): Signal | null {
       severity: "info",
       label: `Freeze authority held by ${regulated.issuer} (regulated issuer)`,
       detail: regulatedDetail(regulated.issuer),
+    };
+  }
+  const bridge = holdingBridge(mint, "freeze");
+  if (bridge) {
+    return {
+      id: "freeze_authority_active",
+      severity: "info",
+      label: `Freeze authority held by the ${bridge.name} bridge`,
+      detail: bridgeDetail(bridge, "Freeze"),
     };
   }
   return {

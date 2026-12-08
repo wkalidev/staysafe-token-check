@@ -3,6 +3,7 @@
 // Wording rules (enforced by tests): describe what a signal means, never call a token "safe",
 // never advise buying or selling, and never state a number (the check reply already shows them).
 import type { TokenCheck } from "@/lib/score/check";
+import { bridgeOf } from "@/lib/score/known-assets";
 import { regulatedIssuer } from "@/lib/score/regulated";
 import type { Signal, SignalId } from "@/lib/score/types";
 import { sortSignals } from "@/lib/ui/format";
@@ -61,10 +62,20 @@ export const NO_SIGNALS_EXPLANATION =
 
 export const DISCLAIMER = "This is not financial advice.";
 
+/** For a mint or freeze authority held by the expected bridge account (reported as info). */
+export function bridgeExplanation(bridge: string): string {
+  return `This token is minted by the ${bridge} bridge against deposits on another chain, so the bridge keeps this power on purpose. You rely on the bridge's security.`;
+}
+
+const BRIDGE_IDS: ReadonlySet<SignalId> = new Set(["mint_authority_active", "freeze_authority_active"]);
+
 export function explainSignal(signal: Signal, mint: string): string {
   if (signal.severity === "info" && REGULATED_IDS.has(signal.id) && regulatedIssuer(mint)) {
     return REGULATED_ISSUER_EXPLANATION;
   }
+  // Info only when the rule matched the bridge's own authority; a critical signal keeps its usual text.
+  const bridge = bridgeOf(mint);
+  if (signal.severity === "info" && BRIDGE_IDS.has(signal.id) && bridge) return bridgeExplanation(bridge.name);
   return SIGNAL_EXPLANATIONS[signal.id];
 }
 

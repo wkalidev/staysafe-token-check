@@ -4,7 +4,41 @@
 // Only these exact mint addresses are trusted. Each has a source; CoinGecko coin pages list the asset's
 // contract on each chain.
 
-export type OfficialMint = { mint: string; label: string; source: string };
+/**
+ * A bridge that mints a token on Solana against deposits on another chain. It keeps the mint authority on
+ * purpose, so that authority is trusted only when it is exactly the bridge's own account below.
+ */
+export type Bridge = {
+  name: string;
+  /** The account that must hold the mint authority. */
+  mintAuthority: string;
+  /** The account that must hold the freeze authority, or null when the bridge keeps none. */
+  freezeAuthority: string | null;
+  sources: readonly string[];
+};
+
+// Wormhole Token Bridge: every wrapped token's mint authority is the program's "mint_signer" PDA, and no
+// freeze authority is set. Program id wormDTUJ6AWPNvk59vGQbDvGJmqbDTdgWgAqcLBCgUb ("WTT", Solana mainnet);
+// the PDA is derived from it with the seed "mint_signer" (checked in tests/score/bridges.test.ts) and was
+// read on chain on all three wrapped mints below on 2026-12-08.
+export const WORMHOLE: Bridge = {
+  name: "Wormhole",
+  mintAuthority: "BCD75RNBHrJJpW4dXVagL5mPjzRLnVZq4YirJdjEYMV7",
+  freezeAuthority: null,
+  sources: [
+    "https://wormhole.com/docs/reference/contract-addresses/",
+    "https://github.com/wormhole-foundation/wormhole/blob/main/solana/modules/token_bridge/program/src/accounts.rs",
+    "https://github.com/wormhole-foundation/wormhole/blob/main/solana/modules/token_bridge/program/src/api/create_wrapped.rs",
+  ],
+};
+
+export type OfficialMint = {
+  mint: string;
+  label: string;
+  source: string;
+  /** Set for a bridged mint: whose authority is expected on it. */
+  bridge?: Bridge;
+};
 
 export type KnownAsset = {
   /** Display name, e.g. "Bitcoin (BTC)". */
@@ -31,6 +65,7 @@ export const KNOWN_ASSETS: readonly KnownAsset[] = [
         mint: "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
         label: "Wrapped BTC (Wormhole)",
         source: "https://www.coingecko.com/en/coins/wrapped-btc-wormhole",
+        bridge: WORMHOLE,
       },
       {
         mint: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
@@ -48,6 +83,7 @@ export const KNOWN_ASSETS: readonly KnownAsset[] = [
         mint: "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
         label: "Wrapped Ether (Wormhole)",
         source: "https://www.coingecko.com/en/coins/ethereum-wormhole",
+        bridge: WORMHOLE,
       },
     ],
   },
@@ -103,6 +139,7 @@ export const KNOWN_ASSETS: readonly KnownAsset[] = [
         mint: "9gP2kCy3wA1ctvYWQk75guqXuHfrEomqydHLtcTCqiLa",
         label: "Wrapped BNB (Wormhole)",
         source: "https://www.coingecko.com/en/coins/binance-coin-wormhole",
+        bridge: WORMHOLE,
       },
     ],
   },
@@ -131,6 +168,15 @@ export const KNOWN_ASSETS: readonly KnownAsset[] = [
     ],
   },
 ];
+
+const BRIDGED: ReadonlyMap<string, Bridge> = new Map(
+  KNOWN_ASSETS.flatMap((a) => a.official.flatMap((o) => (o.bridge ? [[o.mint, o.bridge] as const] : []))),
+);
+
+/** The bridge behind a listed bridged mint, or null. Says nothing about who holds the authority now. */
+export function bridgeOf(mint: string): Bridge | null {
+  return BRIDGED.get(mint) ?? null;
+}
 
 /** Lowercase letters and digits only: "Wrapped BTC" and "wrapped-btc" compare equal. */
 function simple(text: string): string {

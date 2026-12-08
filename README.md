@@ -20,7 +20,7 @@ All of this is public onchain, but reading it takes an explorer, a market data s
 
 | Check | Source | What it tells you |
 | --- | --- | --- |
-| Mint authority | Solana RPC | Whether someone can still create new tokens |
+| Mint authority | Solana RPC | Whether someone can still create new tokens. On a listed bridged mint (Wormhole WBTC, WETH, WBNB) it is noted as info only when the authority is exactly the bridge's own account; any other authority stays critical |
 | Freeze authority | Solana RPC | Whether someone can freeze holders' tokens |
 | Token-2022 extensions | Solana RPC | Permanent delegate, transfer hook, transfer fee and who can change it |
 | Liquidity | CoinGecko onchain | Total USD in the pools, with spam pools left out |
@@ -149,7 +149,7 @@ The prompt tells the model to explain what the findings mean for someone thinkin
 - **Token accounts are not wallets.** When CoinGecko has no holder data, the RPC fallback counts token accounts. One person can own several, and pool vaults are included, so the figure is labelled "Top 10 token accounts" and can overstate or understate real concentration.
 - **Pool age is the oldest of the top pools**, the 20 most traded. A token with more pools may have an older one we did not see. The label says which case applies.
 - **Rate limits live in memory**, per server instance. They slow down a single client but are not a hard global limit.
-- **Allowlists are hand-kept.** Regulated issuers (USDC, USDT, PYUSD), known pool and DEX programs (Raydium, Orca, Meteora, pump.fun and others) and the official mints of well-known assets are fixed lists with sources in the code. Anything not on them is treated as unknown, and a copycat using a name we do not list is not flagged.
+- **Allowlists are hand-kept.** Regulated issuers (USDC, USDT, PYUSD), known pool and DEX programs (Raydium, Orca, Meteora, pump.fun and others) the official mints of well-known assets and the bridges' expected authorities are fixed lists with sources in the code. Anything not on them is treated as unknown, and a copycat using a name we do not list is not flagged.
 - **It cannot see intent.** Who the team is, what other programs a token interacts with, and whether large holders will sell are outside an onchain check. A clean result is not an audit.
 
 ## Telegram
@@ -205,7 +205,7 @@ Checks, the same as CI:
 npm run scan:secrets && npm run lint && npm run typecheck && npm test
 ```
 
-There are 496 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are 506 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 
