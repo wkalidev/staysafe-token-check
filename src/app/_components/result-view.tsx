@@ -6,6 +6,7 @@ import {
   HONESTY_NOTE,
   formatAge,
   formatPercent,
+  formatTransferFee,
   formatUsd,
   liquidityTerm,
   poolAgeTerm,
@@ -141,6 +142,8 @@ export function ResultView({ result }: { result: CheckResult }) {
           <Fact term="Freeze authority">
             {mintOk ? <Authority value={mintOk.freezeAuthority} label="freeze authority" /> : EMPTY}
           </Fact>
+          {/* Only Token-2022 mints with the transfer fee extension have this row; it spans both columns. */}
+          {mintOk?.transferFee && <Fact term="Transfer fee" value={formatTransferFee(mintOk.transferFee)} mono wide />}
         </dl>
         {!listed && market?.status === "not_listed" && (
           <p className="text-xs text-muted">No market data: Coingecko lists no pools for this token.</p>
@@ -162,15 +165,18 @@ function Fact({
   term,
   value,
   mono = false,
+  wide = false,
   children,
 }: {
   term: string;
   value?: string;
   mono?: boolean;
+  /** Spans both columns, for an odd row out. */
+  wide?: boolean;
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 bg-surface px-4 py-3">
+    <div className={`flex items-center justify-between gap-4 bg-surface px-4 py-3 ${wide ? "sm:col-span-2" : ""}`}>
       <dt className="text-sm text-muted">{term}</dt>
       <dd className={`whitespace-nowrap text-sm ${mono ? "font-mono tabular-nums" : ""}`}>{children ?? value}</dd>
     </div>

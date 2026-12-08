@@ -113,3 +113,12 @@ export function liquidityTerm(scope: "all_pools" | "top_pools" | null): string {
 export function poolAgeTerm(allPoolsSeen: boolean | null): string {
   return allPoolsSeen === false ? "Oldest of top pools" : "Oldest pool age";
 }
+
+type FeeFact = { olderBps: number; newerBps: number; configAuthority: string | null };
+
+/** "1%", "1% → 2%" when a higher fee is scheduled, plus "(changeable)" while a fee authority exists. */
+export function formatTransferFee(fee: FeeFact): string {
+  const pct = (bps: number) => `${Number((bps / 100).toFixed(2))}%`;
+  const rate = fee.newerBps !== fee.olderBps ? `${pct(fee.olderBps)} → ${pct(fee.newerBps)}` : pct(fee.newerBps);
+  return fee.configAuthority ? `${rate} (changeable)` : rate;
+}

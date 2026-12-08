@@ -31,6 +31,16 @@ const MintSchema = z.union([
     decimals: z.number(),
     supply: z.string(),
     extensions: z.array(z.string()),
+    transferFee: z
+      .object({
+        olderBps: z.number(),
+        newerBps: z.number(),
+        newerEpoch: z.number(),
+        olderMaximumFee: z.string(),
+        newerMaximumFee: z.string(),
+        configAuthority: z.string().nullable(),
+      })
+      .nullable(),
   }),
   z.object({ status: z.literal("not_found") }),
   z.object({ status: z.literal("not_a_mint"), owner: z.string() }),

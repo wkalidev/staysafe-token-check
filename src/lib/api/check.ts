@@ -106,6 +106,7 @@ function publicMint(mint: MintSecurityResult | null) {
         decimals: mint.decimals,
         supply: mint.supply,
         extensions: [...mint.extensions],
+        transferFee: mint.transferFee ? { ...mint.transferFee } : null,
       };
     case "not_a_mint":
       return { status: mint.status, owner: mint.owner };
