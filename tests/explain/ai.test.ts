@@ -17,7 +17,7 @@ import { jsonResponse, mockFetch } from "../helpers";
 
 const KEY = "gsk_test_key_not_real_000";
 const GOOD =
-  "Someone can still freeze holders' tokens, so a frozen wallet could not sell. Liquidity is thin at about $2,465, so a modest sale moves the price a lot. The pool is less than a day old.";
+  "Someone can still freeze holders' tokens, so a frozen wallet could not sell. The liquidity is thin, so even a modest sale moves the price a lot. The pool is brand new, and most rug pulls happen in the first days.";
 
 function check(name = "Test Token", symbol = "TEST"): TokenCheck {
   return {
@@ -151,13 +151,65 @@ describe("prompt injection through token metadata", () => {
 });
 
 describe("validateAnswer", () => {
-  const facts = checkFacts(check());
+  // Realistic answers in the style the prompt asks for: meaning, not figures. All must pass, so the
+  // validator does not turn every AI answer into the fallback.
+  const realistic = [
+    // BONK-like: listed, old, revoked authorities, no signals.
+    "None of our checks fired, which means the dev can no longer create new tokens or freeze anyone's wallet, so those common rug tactics are off the table. The pools have a long history and enough money in them that a single sale does not move the price much. What this check cannot see is who runs the project, the logic of other programs the token is used with, or whether large holders will sell later.",
+    // High risk: freeze authority still active.
+    "Someone still holds the freeze authority, which means they could lock any holder's tokens so they cannot be moved or sold. That power alone is enough for a high risk verdict, whatever the rest of the report shows. Anyone holding this token depends on whoever controls that authority not using it.",
+    // Regulated stablecoin.
+    "This is a stablecoin whose regulated issuer keeps mint and freeze powers on purpose, for example to block funds under sanctions. You are trusting the issuer and its legal obligations rather than the code. The check cannot tell you anything about the issuer's reserves.",
+    // New pool with unchecked holders, mentioning Token-2022 and words that contain number words.
+    "The token's pool is brand new and nobody could see who holds it yet, so someone may own most of the supply. It uses the Token-2022 program, and none of its extensions that can move or block funds are switched on. Anyone looking at it should know that early tokens often lose their liquidity within days.",
+  ];
 
-  it("accepts plain explanations using the check's own numbers, rounded or compact", () => {
-    expect(validateAnswer(GOOD, facts)).toBeNull();
-    expect(validateAnswer("The top 10 holders own about 59.18% of the supply, or 13.6% without pools.", facts)).toBeNull();
-    expect(validateAnswer("Liquidity is around $2.47K.", facts)).toBeNull();
-    expect(validateAnswer("This is a Token-2022 token.", facts)).toBeNull();
+  it.each(realistic.map((t, i) => [i + 1, t]))("passes realistic answer %s", (_i, text) => {
+    expect(validateAnswer(text as string)).toBeNull();
+  });
+
+  it("rejects the live BONK answer that spelled out a wrong liquidity figure", () => {
+    // Regression, 2026-12-08: Groq wrote this for BONK while the check said $1.3M. Figures in words
+    // slipped past the old digit-only check.
+    const bonk =
+      "BONK has about one and a half million dollars of liquidity across its pools, and its oldest pool is several years old. The dev can no longer mint or freeze tokens.";
+    expect(validateAnswer(bonk)).toBe("number");
+  });
+
+  it.each([
+    "There is one large holder.",
+    "Two of the checks fired.",
+    "Liquidity is in the thousands of dollars.",
+    "It has millions in its pools.",
+    "Half of the supply sits in a few wallets.",
+    "Holders own ninety percent.",
+    "Holders own a high Percent of supply.",
+    "Liquidity is $1.3M.",
+    "The top 10 holders own most of it.",
+    "Pool age is 2 days.",
+  ])("rejects a figure, in digits or words: %s", (text) => {
+    expect(validateAnswer(text)).toBe("number");
+  });
+
+  it("matches number words as whole words only and allows the Token-2022 name", () => {
+    for (const text of [
+      "Someone can still mint.",
+      "None of the checks fired.",
+      "Anyone can see the pools.",
+      "Everyone holding it depends on the dev.",
+      "This uses token-2022 and the Token 2022 program.",
+      "Often the tenth day is quiet.",
+    ]) {
+      expect(validateAnswer(text), text).toBeNull();
+    }
+  });
+
+  it("the prompts forbid restating figures", () => {
+    const [system, user] = explanationMessages(check());
+    expect(system?.content).toContain("Never restate or paraphrase figures");
+    expect(system?.content).toContain("what this check cannot see");
+    expect(user?.content).toContain("Do not repeat any figure");
+    expect(followUpMessages(check(), "how much liquidity?")[1]?.content).toContain("never write a figure yourself");
   });
 
   it.each([
@@ -175,7 +227,7 @@ describe("validateAnswer", () => {
     ["empty", "   "],
     ["too_long", "a".repeat(LLM.maxAnswerChars + 1)],
   ])("rejects %s: %s", (reason, text) => {
-    expect(validateAnswer(text, facts)).toBe(reason);
+    expect(validateAnswer(text)).toBe(reason);
   });
 });
 
