@@ -1,0 +1,41 @@
+{
+  "data": [
+    {
+      "id": "solana_2FWssNLwAAAGKhKsFXe75e1BgJp4hktZhUkjuZiQ3ixz",
+      "type": "pool",
+      "attributes": {
+        "address": "2FWssNLwAAAGKhKsFXe75e1BgJp4hktZhUkjuZiQ3ixz",
+        "name": "TEST / SOL",
+        "pool_created_at": "2026-12-01T00:00:00Z",
+        "reserve_in_usd": "1000"
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi", "type": "token" } },
+        "quote_token": { "data": { "id": "solana_So11111111111111111111111111111111111111112", "type": "token" } }
+      }
+    },
+    {
+      "id": "solana_CtMxt1ybZMGDj2FmwSJYUiJ1d9ZZQzwMMCTkbGR3LqJp",
+      "type": "pool",
+      "attributes": {
+        "address": "CtMxt1ybZMGDj2FmwSJYUiJ1d9ZZQzwMMCTkbGR3LqJp",
+        "name": "no relationships",
+        "reserve_in_usd": "5000"
+      }
+    },
+    {
+      "id": "solana_2gWtCfLBzW1GT2Sv9gaAKhms1DoN4ZVh9dWjbQRSqvMU",
+      "type": "pool",
+      "attributes": {
+        "address": "2gWtCfLBzW1GT2Sv9gaAKhms1DoN4ZVh9dWjbQRSqvMU",
+        "name": "garbage number",
+        "reserve_in_usd": "1,000,000",
+        "volume_usd": { "h24": "12" }
+      },
+      "relationships": {
+        "base_token": { "data": { "id": "solana_BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi", "type": "token" } },
+        "quote_token": { "data": { "id": "solana_So11111111111111111111111111111111111111112", "type": "token" } }
+      }
+    }
+  ]
+}

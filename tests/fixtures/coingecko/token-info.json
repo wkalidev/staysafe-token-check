@@ -1,0 +1,15 @@
+{
+  "data": {
+    "id": "solana_BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi",
+    "type": "token",
+    "attributes": {
+      "address": "BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi",
+      "name": "Test Token",
+      "symbol": "TEST",
+      "decimals": 6,
+      "coingecko_coin_id": null,
+      "gt_score": 41.2,
+      "description": "Unvetted text that we never keep."
+    }
+  }
+}

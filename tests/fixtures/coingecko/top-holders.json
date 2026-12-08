@@ -1,0 +1,14 @@
+{
+  "data": {
+    "id": "solana_BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi",
+    "type": "top_holder",
+    "attributes": {
+      "last_updated_at": "2026-12-07T21:15:03.120Z",
+      "holders": [
+        { "rank": 2, "address": "62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L", "label": null, "amount": "80000000.5", "percentage": "8.0000", "value": "7600.01", "explorer_url": "https://solscan.io/account/62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L" },
+        { "rank": 1, "address": "EcUJNsAgbqDogPFafwKCwcZnHyeYaEpTYSRp8QvKouzB", "label": "Raydium Vault", "amount": "310021323.445634", "percentage": "31.0021", "value": "29452.03" },
+        { "rank": 3, "address": "pCri82qTmaTkkfWsK4fNbiPpTXoomEBgSk29SBToXnA", "amount": "1500000", "percentage": "0.15", "value": null }
+      ]
+    }
+  }
+}

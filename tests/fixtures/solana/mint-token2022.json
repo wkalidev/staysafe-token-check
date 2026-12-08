@@ -1,0 +1,29 @@
+{
+  "context": { "slot": 321000000 },
+  "value": {
+    "executable": false,
+    "lamports": 4000000,
+    "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "rentEpoch": 18446744073709551615,
+    "space": 422,
+    "data": {
+      "program": "spl-token-2022",
+      "space": 422,
+      "parsed": {
+        "type": "mint",
+        "info": {
+          "decimals": 6,
+          "freezeAuthority": "EcUJNsAgbqDogPFafwKCwcZnHyeYaEpTYSRp8QvKouzB",
+          "isInitialized": true,
+          "mintAuthority": null,
+          "supply": "250000000000",
+          "extensions": [
+            { "extension": "transferFeeConfig", "state": { "withheldAmount": 0 } },
+            { "extension": "permanentDelegate", "state": { "delegate": "62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L" } },
+            { "extension": "tokenMetadata", "state": { "name": "Test 22", "symbol": "T22" } }
+          ]
+        }
+      }
+    }
+  }
+}
