@@ -147,11 +147,143 @@ body {
   outline-offset: 2px;
 }
 
+/*
+  Motion. Transform and opacity only (compositor, no layout shift).
+  Everything below is switched off by the prefers-reduced-motion block at the end of this file.
+*/
+
+/* 1. Hero photo: slow Ken Burns drift. */
+@keyframes ken-burns {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.06) translate3d(-10px, -6px, 0);
+  }
+}
+.ken-burns {
+  animation: ken-burns 30s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* 3a. Check button: soft lime pulse while the input holds a valid mint. Animates a pseudo-element's opacity. */
+@keyframes pulse-lime {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.pulse-lime {
+  position: relative;
+}
+.pulse-lime::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 4px rgb(184 244 0 / 0.25), 0 0 18px 2px rgb(184 244 0 / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  animation: pulse-lime 2.5s ease-in-out infinite;
+}
+
+/* 3b. Loading: thin lime line sweeping left to right across the input. */
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.scan-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-right: 2px solid var(--accent);
+  box-shadow: 6px 0 14px -4px var(--glow);
+  animation: sweep 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* 3c. Loading: terminal lines appear one after another. */
+.term-line {
+  animation: scan-in 220ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 450ms);
+}
+
+/* 4. Verdict card: short scale-in; high risk adds one red border flash. */
+@keyframes verdict-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.verdict-in {
+  animation: verdict-in 240ms ease-out both;
+}
+@keyframes flash-once {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.flash-danger {
+  position: relative;
+}
+.flash-danger::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--danger);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: flash-once 700ms ease-out 240ms 1 both;
+}
+
+/* 5. "What we check" cards: fade up once when scrolled into view, 60ms apart. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.reveal:not([data-revealed]) .reveal-item {
+  opacity: 0;
+}
+.reveal[data-revealed] .reveal-item {
+  animation: fade-up 420ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  /* Content that waits for a reveal is shown straight away; decorative motion-only layers are hidden. */
+  .reveal .reveal-item {
+    opacity: 1 !important;
+  }
+  .scan-sweep,
+  .pulse-lime::after,
+  .flash-danger::after {
+    display: none;
   }
 }
