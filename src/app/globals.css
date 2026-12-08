@@ -20,6 +20,8 @@
   --ok-bg: #1a2208;
   --neutral: #a3aaa6;
   --neutral-bg: #1c201e;
+  --grid-line: rgb(255 255 255 / 0.035);
+  --glow: rgb(184 244 0 / 0.12);
 }
 
 [data-theme="light"] {
@@ -41,6 +43,8 @@
   --ok-bg: #f1fbd6;
   --neutral: #59605b;
   --neutral-bg: #eef0ec;
+  --grid-line: rgb(17 20 18 / 0.05);
+  --glow: rgb(184 244 0 / 0.22);
 }
 
 @theme inline {
@@ -65,8 +69,49 @@
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  /* Subtle 32px grid, faded out towards the bottom so long results stay calm. */
+  background-image:
+    linear-gradient(to bottom, transparent, var(--background) 70%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px;
+  background-attachment: fixed;
   color: var(--foreground);
+}
+
+/* Faint lime glow behind the input. Decorative: sits under content, never affects contrast of text. */
+.glow {
+  position: relative;
+  isolation: isolate;
+}
+.glow::before {
+  content: "";
+  position: absolute;
+  inset: -40px -24px;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, var(--glow), transparent 65%);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+/* Scan-style reveal: each line fades in after the one before. Set --i on each item. */
+@keyframes scan-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.scan-line {
+  animation: scan-in 260ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 70ms);
 }
 
 :focus-visible {
