@@ -16,6 +16,7 @@ export function cleanMint(overrides: Partial<MintSecurity> = {}): MintSecurity {
     decimals: 6,
     supply: "1000000000000000",
     extensions: [],
+    transferFee: null,
     ...overrides,
   };
 }

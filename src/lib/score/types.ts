@@ -7,6 +7,8 @@ export type SignalId =
   | "freeze_authority_active"
   | "permanent_delegate"
   | "transfer_hook"
+  | "transfer_fee"
+  | "transfer_fee_authority"
   | "low_liquidity"
   | "implausible_pools"
   | "new_pool"

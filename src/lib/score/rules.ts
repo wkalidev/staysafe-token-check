@@ -1,5 +1,5 @@
 import type { TokenMarket, TokenMarketResult } from "@/lib/coingecko/market";
-import type { MintSecurity } from "@/lib/solana/mint";
+import type { MintSecurity, TransferFee } from "@/lib/solana/mint";
 import { regulatedIssuer } from "./regulated";
 import type { Severity, Signal, Verdict } from "./types";
 
@@ -13,6 +13,12 @@ export const THRESHOLDS = {
    * (seen on USDC: 198x to 63,000x); real pools measured 0.1x to ~180x, the high end being idle pools.
    */
   poolPlausibility: { minReserveUsd: 10_000, maxReserveToVolume: 100 },
+  /**
+   * Token-2022 transfer fee. Any fee -> warn; at or above `criticalBps`, or a scheduled increase -> critical.
+   * A fee config authority that is still set -> warn; critical when one transfer can also be charged at
+   * least `uncappedMaxFeePctOfSupply` percent of supply (the max fee is a token amount, so it is compared to supply).
+   */
+  transferFee: { criticalBps: 500, uncappedMaxFeePctOfSupply: 10 },
   /** Oldest pool younger than this many days -> warn. */
   minPoolAgeDays: 2,
   /** 24h volume / liquidity above this -> warn (possible wash trading). */
@@ -125,6 +131,72 @@ export function transferHookRule(mint: MintSecurity): Signal | null {
     severity: "warn",
     label: "Token-2022 transfer hook is set",
     detail: "Every transfer runs a custom program, which can be changed to block or tax sells.",
+  };
+}
+
+const bpsPct = (bps: number) => `${Number((bps / 100).toFixed(2))}%`;
+
+/** Largest per-transfer max fee as a percent of supply; Infinity when supply is 0. */
+export function maxFeePctOfSupply(fee: TransferFee, supply: string): number {
+  const maxFee = BigInt(fee.olderMaximumFee) > BigInt(fee.newerMaximumFee) ? fee.olderMaximumFee : fee.newerMaximumFee;
+  const total = BigInt(supply);
+  if (total === 0n) return BigInt(maxFee) > 0n ? Number.POSITIVE_INFINITY : 0;
+  return Number((BigInt(maxFee) * 1_000_000n) / total) / 10_000;
+}
+
+/**
+ * The fee charged on every transfer. Without the current epoch we cannot tell whether a higher "newer" fee
+ * is already live, so a rise counts as scheduled and severity uses the higher of the two.
+ */
+export function transferFeeRule(mint: MintSecurity): Signal | null {
+  const fee = mint.transferFee;
+  if (!fee) return null;
+  const highest = Math.max(fee.olderBps, fee.newerBps);
+  const rising = fee.newerBps > fee.olderBps;
+  if (highest === 0) return null;
+  const regulated = regulatedIssuer(mint.mint);
+  const label = rising
+    ? `Transfer fee: rising from ${bpsPct(fee.olderBps)} to ${bpsPct(fee.newerBps)} (from epoch ${fee.newerEpoch})`
+    : `Transfer fee: ${bpsPct(highest)} on every transfer`;
+  if (regulated) {
+    return {
+      id: "transfer_fee",
+      severity: "info",
+      label,
+      detail: `Set by ${regulated.issuer} (regulated issuer). Part of every transfer is withheld as a fee.`,
+    };
+  }
+  const critical = rising || highest >= THRESHOLDS.transferFee.criticalBps;
+  return {
+    id: "transfer_fee",
+    severity: critical ? "critical" : "warn",
+    label,
+    detail: rising
+      ? "A higher fee is scheduled: every sell and transfer will lose more to the fee."
+      : "Part of every transfer, sells included, is withheld as a fee.",
+  };
+}
+
+export function transferFeeAuthorityRule(mint: MintSecurity): Signal | null {
+  const fee = mint.transferFee;
+  if (!fee || fee.configAuthority === null) return null;
+  const regulated = regulatedIssuer(mint.mint);
+  if (regulated) {
+    return {
+      id: "transfer_fee_authority",
+      severity: "info",
+      label: `The fee can still be changed by ${regulated.issuer} (regulated issuer)`,
+      detail: `${regulated.issuer} holds the transfer fee authority and can set a fee on every transfer.`,
+    };
+  }
+  const uncapped = maxFeePctOfSupply(fee, mint.supply) >= THRESHOLDS.transferFee.uncappedMaxFeePctOfSupply;
+  return {
+    id: "transfer_fee_authority",
+    severity: uncapped ? "critical" : "warn",
+    label: `The fee can still be changed by ${fee.configAuthority}`,
+    detail: uncapped
+      ? `The maximum fee per transfer is at least ${THRESHOLDS.transferFee.uncappedMaxFeePctOfSupply}% of supply, so in practice it is uncapped: the fee could be raised to block sells.`
+      : "This account can raise the transfer fee at any time.",
   };
 }
 
@@ -244,7 +316,14 @@ export type RuleInput = {
 export function evaluateRules({ mint, market, holders }: RuleInput): Signal[] {
   const results: (Signal | null)[] = [];
   if (mint) {
-    results.push(mintAuthorityRule(mint), freezeAuthorityRule(mint), permanentDelegateRule(mint), transferHookRule(mint));
+    results.push(
+      mintAuthorityRule(mint),
+      freezeAuthorityRule(mint),
+      permanentDelegateRule(mint),
+      transferHookRule(mint),
+      transferFeeRule(mint),
+      transferFeeAuthorityRule(mint),
+    );
   }
   if (market) {
     results.push(notListedRule(market));

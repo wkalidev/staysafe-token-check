@@ -18,7 +18,16 @@
           "mintAuthority": null,
           "supply": "250000000000",
           "extensions": [
-            { "extension": "transferFeeConfig", "state": { "withheldAmount": 0 } },
+            {
+              "extension": "transferFeeConfig",
+              "state": {
+                "newerTransferFee": { "epoch": 700, "maximumFee": 5000000000, "transferFeeBasisPoints": 100 },
+                "olderTransferFee": { "epoch": 650, "maximumFee": 5000000000, "transferFeeBasisPoints": 100 },
+                "transferFeeConfigAuthority": "62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L",
+                "withdrawWithheldAuthority": "62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L",
+                "withheldAmount": 0
+              }
+            },
             { "extension": "permanentDelegate", "state": { "delegate": "62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L" } },
             { "extension": "tokenMetadata", "state": { "name": "Test 22", "symbol": "T22" } }
           ]

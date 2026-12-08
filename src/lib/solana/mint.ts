@@ -30,6 +30,22 @@ export type MintSecurity = {
   supply: string;
   /** Token-2022 extension names, e.g. "transferFeeConfig", "permanentDelegate". Empty for SPL Token. */
   extensions: string[];
+  /** Token-2022 transfer fee config, or null when the mint has no such extension. */
+  transferFee: TransferFee | null;
+};
+
+/**
+ * Token-2022 keeps two fees: `older` applies until epoch `newerEpoch`, `newer` from then on.
+ * Fees are in basis points (100 = 1%); maximum fees are per transfer, in base units (decimal strings).
+ */
+export type TransferFee = {
+  olderBps: number;
+  newerBps: number;
+  newerEpoch: number;
+  olderMaximumFee: string;
+  newerMaximumFee: string;
+  /** null = revoked: nobody can change the fee any more. */
+  configAuthority: string | null;
 };
 
 export type MintSecurityResult =
@@ -47,6 +63,23 @@ const AccountSchema = z
 // First pass: is this a parsed mint at all? (A token *account* also belongs to the token programs.)
 const ParsedTypeSchema = z.object({ parsed: z.object({ type: z.string() }) });
 
+// u64 amounts arrive as number, bigint or string depending on the RPC client; kept as decimal strings.
+const u64String = z
+  .union([z.number().int().nonnegative(), z.bigint().nonnegative(), rawAmount])
+  .transform((v) => BigInt(v).toString());
+
+const FeeSchema = z.object({
+  epoch: integerLike,
+  maximumFee: u64String,
+  transferFeeBasisPoints: integerLike.pipe(z.number().max(10_000)),
+});
+
+const TransferFeeStateSchema = z.object({
+  newerTransferFee: FeeSchema,
+  olderTransferFee: FeeSchema,
+  transferFeeConfigAuthority: solanaAddress.nullable().optional(),
+});
+
 const MintDataSchema = z.object({
   parsed: z.object({
     type: z.literal("mint"),
@@ -57,7 +90,7 @@ const MintDataSchema = z.object({
       decimals: integerLike.pipe(z.number().max(255)),
       supply: rawAmount,
       isInitialized: z.boolean(),
-      extensions: z.array(z.object({ extension: z.string() })).optional(),
+      extensions: z.array(z.object({ extension: z.string(), state: z.unknown().optional() })).optional(),
     }),
   }),
 });
@@ -98,5 +131,21 @@ export async function getMintSecurity(
     decimals: info.decimals,
     supply: info.supply,
     extensions: (info.extensions ?? []).map((e) => e.extension),
+    transferFee: isToken2022 ? readTransferFee(info.extensions ?? []) : null,
+  };
+}
+
+function readTransferFee(extensions: { extension: string; state?: unknown }[]): TransferFee | null {
+  const ext = extensions.find((e) => e.extension === "transferFeeConfig");
+  if (!ext) return null;
+  // The extension is there but unreadable: report it as a bad payload rather than "no fee".
+  const state = parseRpc("getAccountInfo", TransferFeeStateSchema, ext.state);
+  return {
+    olderBps: state.olderTransferFee.transferFeeBasisPoints,
+    newerBps: state.newerTransferFee.transferFeeBasisPoints,
+    newerEpoch: state.newerTransferFee.epoch,
+    olderMaximumFee: state.olderTransferFee.maximumFee,
+    newerMaximumFee: state.newerTransferFee.maximumFee,
+    configAuthority: state.transferFeeConfigAuthority ?? null,
   };
 }

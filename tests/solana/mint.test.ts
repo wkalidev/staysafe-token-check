@@ -30,6 +30,7 @@ describe("getMintSecurity", () => {
       decimals: 6,
       supply: "1000000000000000",
       extensions: [],
+      transferFee: null,
     });
     expect(getAccountInfo).toHaveBeenCalledWith(MINT, { encoding: "jsonParsed" });
   });
@@ -54,7 +55,37 @@ describe("getMintSecurity", () => {
       mintAuthority: null,
       freezeAuthority: "EcUJNsAgbqDogPFafwKCwcZnHyeYaEpTYSRp8QvKouzB",
       extensions: ["transferFeeConfig", "permanentDelegate", "tokenMetadata"],
+      transferFee: {
+        olderBps: 100,
+        newerBps: 100,
+        newerEpoch: 700,
+        olderMaximumFee: "5000000000",
+        newerMaximumFee: "5000000000",
+        configAuthority: "62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L",
+      },
     });
+  });
+
+  it("reads a revoked fee authority and u64 max fees given as bigint", async () => {
+    const payload = structuredClone(mintToken2022);
+    const ext = payload.value.data.parsed.info.extensions.find((e) => e.extension === "transferFeeConfig") as {
+      state: Record<string, unknown> & { newerTransferFee: { maximumFee: unknown } };
+    };
+    ext.state.transferFeeConfigAuthority = null;
+    ext.state.newerTransferFee.maximumFee = 18_446_744_073_709_551_615n;
+    const result = await getMintSecurity(MINT, rpcReturning(payload).rpc);
+    expect(result).toMatchObject({
+      transferFee: { configAuthority: null, newerMaximumFee: "18446744073709551615" },
+    });
+  });
+
+  it("rejects an unreadable transfer fee config instead of reporting no fee", async () => {
+    const payload = structuredClone(mintToken2022);
+    const ext = payload.value.data.parsed.info.extensions.find((e) => e.extension === "transferFeeConfig") as {
+      state: unknown;
+    };
+    ext.state = { withheldAmount: 0 };
+    await expect(getMintSecurity(MINT, rpcReturning(payload).rpc)).rejects.toMatchObject({ kind: "invalid_response" });
   });
 
   it("accepts bigint integers as produced by Kit's response transformer", async () => {
