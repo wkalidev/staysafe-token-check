@@ -17,7 +17,7 @@ const files = list
 
 const rules = [
   { name: "CoinGecko API key", re: /\bCG-[A-Za-z0-9]{20,}\b/ },
-  { name: "Telegram bot token", re: /\b\d{8,11}:[A-Za-z0-9_-]{35}\b/ },
+  { name: "Telegram bot token", re: /\b\d{8,11}:[A-Za-z0-9_-]{30,}/ },
   { name: "Solana secret key (base58)", re: /\b[1-9A-HJ-NP-Za-km-z]{86,88}\b/ },
   { name: "Solana secret key (byte array)", re: /\[\s*(\d{1,3}\s*,\s*){63}\d{1,3}\s*\]/ },
   { name: "Private key block", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
