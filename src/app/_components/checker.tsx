@@ -4,11 +4,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { parseMintAddress } from "@/lib/address";
 import { fetchCheck, type CheckOutcome } from "@/lib/ui/check-api";
-import { PLACEHOLDER_PHRASES, WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
+import { LOADING_LINES, PLACEHOLDER_PHRASES, WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
 import { HeroFrame } from "./hero-frame";
 import { Icon } from "./icons";
-import { useTypewriter } from "./motion";
+import { useRevealOnce, useTypewriter } from "./motion";
 import { ResultView } from "./result-view";
 
 type Settled = { key: string; outcome: CheckOutcome };
@@ -215,18 +215,25 @@ function ErrorBox({ title, children, onRetry }: { title: string; children: React
 }
 
 function WhatWeCheck() {
+  const listRef = useRevealOnce<HTMLUListElement>();
   return (
     <section aria-labelledby="what-we-check-title" className="flex flex-col gap-3">
       <h2 id="what-we-check-title" className={MONO_LABEL}>
         What we check
       </h2>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {WHAT_WE_CHECK.map((item) => (
-          <li key={item.title} className="flex gap-3 rounded-lg border border-border bg-surface/80 p-3">
-            <Icon name={item.icon} className="mt-0.5 size-4 text-muted" />
-            <div>
-              <p className="font-mono text-sm font-semibold">{item.title}</p>
-              <p className="text-sm text-muted">{item.line}</p>
+      {/* Fades up once when scrolled into view (CSS .reveal); the lift lives on the inner card so the two transforms never fight. */}
+      <ul ref={listRef} className="reveal grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {WHAT_WE_CHECK.map((item, i) => (
+          <li key={item.title} className="reveal-item" style={{ "--i": i } as React.CSSProperties}>
+            <div className="group flex h-full gap-3 rounded-lg border border-border bg-surface/80 p-3 transition-transform duration-150 motion-safe:hover:-translate-y-0.5">
+              <Icon
+                name={item.icon}
+                className="mt-0.5 size-4 text-muted transition-colors duration-150 group-hover:text-ok group-focus-within:text-ok"
+              />
+              <div>
+                <p className="font-mono text-sm font-semibold">{item.title}</p>
+                <p className="text-sm text-muted">{item.line}</p>
+              </div>
             </div>
           </li>
         ))}
@@ -237,14 +244,24 @@ function WhatWeCheck() {
 
 function Skeleton() {
   return (
-    <div className="flex animate-pulse flex-col gap-6" aria-hidden="true">
-      <div className="h-32 rounded-xl bg-surface-2" />
-      <div className="flex flex-col gap-2">
-        <div className="h-4 w-24 rounded bg-surface-2" />
-        <div className="h-16 rounded-lg bg-surface-2" />
-        <div className="h-16 rounded-lg bg-surface-2" />
+    <div className="flex flex-col gap-6" aria-hidden="true">
+      {/* Decorative terminal lines. They appear on a timer, not in step with the request: no fake progress. */}
+      <div className="flex flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-3 font-mono text-sm text-muted">
+        {LOADING_LINES.map((line, i) => (
+          <p key={line} className="term-line" style={{ "--i": i } as React.CSSProperties}>
+            {line}
+          </p>
+        ))}
       </div>
-      <div className="h-40 rounded-lg bg-surface-2" />
+      <div className="flex animate-pulse flex-col gap-6">
+        <div className="h-32 rounded-xl bg-surface-2" />
+        <div className="flex flex-col gap-2">
+          <div className="h-4 w-24 rounded bg-surface-2" />
+          <div className="h-16 rounded-lg bg-surface-2" />
+          <div className="h-16 rounded-lg bg-surface-2" />
+        </div>
+        <div className="h-40 rounded-lg bg-surface-2" />
+      </div>
     </div>
   );
 }
