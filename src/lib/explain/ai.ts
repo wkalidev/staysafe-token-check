@@ -292,9 +292,11 @@ export function createExplainer({
 
 /** The bot's explainer: AI when STAYSAFE_LLM_KEY is set, rule-based text otherwise. */
 export function explainerFromEnv(): Explainer {
+  return createExplainer({ client: llmClientFromEnv() });
+}
+
+/** The Groq client when STAYSAFE_LLM_KEY is set, else null (rule-based text only). */
+export function llmClientFromEnv(): LlmClient | null {
   const env = getEnv();
-  const client = env.STAYSAFE_LLM_KEY
-    ? createGroqClient({ apiKey: env.STAYSAFE_LLM_KEY, model: env.STAYSAFE_LLM_MODEL })
-    : null;
-  return createExplainer({ client });
+  return env.STAYSAFE_LLM_KEY ? createGroqClient({ apiKey: env.STAYSAFE_LLM_KEY, model: env.STAYSAFE_LLM_MODEL }) : null;
 }

@@ -16,6 +16,16 @@ const EnvSchema = z.object({
   // its rule-based text only. A blank value counts as unset, so an empty variable cannot break the app.
   STAYSAFE_LLM_KEY: blankAsUnset(z.string().min(10).optional()),
   STAYSAFE_LLM_MODEL: blankAsUnset(z.string().min(1).default("openai/gpt-oss-20b")),
+  // Daily new-pool scout (optional). CRON_SECRET: Vercel Cron sends it as "Authorization: Bearer <secret>";
+  // manual runs must send the same header. Without it /api/scout answers 404.
+  CRON_SECRET: blankAsUnset(z.string().min(16).optional()),
+  // The channel the brief is posted to: "@channelname" or a numeric id like -1001234567890.
+  SCOUT_CHANNEL_ID: blankAsUnset(
+    z
+      .string()
+      .regex(/^(@[A-Za-z][A-Za-z0-9_]{4,31}|-100\d{5,16})$/, "expected @channelname or -100… id")
+      .optional(),
+  ),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
