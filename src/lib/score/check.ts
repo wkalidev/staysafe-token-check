@@ -6,7 +6,7 @@ import { getTopHolders } from "@/lib/solana/holders";
 import { getMintSecurity, type MintSecurityResult } from "@/lib/solana/mint";
 import { getOwnerKinds, type OwnerKind } from "@/lib/solana/owners";
 import { SolanaDataError } from "@/lib/solana/rpc";
-import { THRESHOLDS, computeVerdict, evaluateRules, type HolderSnapshot } from "./rules";
+import { THRESHOLDS, computeVerdict, evaluateRules, holdersUncheckedRule, type HolderSnapshot } from "./rules";
 import type { Signal, Verdict } from "./types";
 
 export type SourceError = string; // error kind only, e.g. "timeout", "rate_limited"
@@ -155,6 +155,7 @@ async function runCheck(address: string): Promise<TokenCheck> {
 
   const signals = [
     ...evaluateRules({ mint: mintSecurity, market, holders }),
+    ...[holdersUncheckedRule(market, holders !== null)].filter((s): s is Signal => s !== null),
     ...availabilitySignals(market, mintResult),
   ];
   const coreDataMissing = !mintSecurity || market?.status !== "listed";

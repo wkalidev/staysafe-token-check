@@ -130,6 +130,47 @@ describe("checkToken partial failures", () => {
     expect(r.verdict).toBe("looks_ok");
   });
 
+  describe("holders unchecked on a pool less than a day old", () => {
+    // Live case 2026-12-08: a pump token minutes old, CoinGecko had no holders yet and the RPC
+    // lookup failed, and the check read "No major red flags".
+    const fresh = () => healthyMarket({ topHolders: null, oldestPoolAgeDays: 0 });
+
+    it("adds a warning and is at least caution even when it is the only warning", async () => {
+      market.mockResolvedValue(fresh());
+      holders.mockRejectedValue(new SolanaDataError("rpc", "getTokenLargestAccounts failed"));
+      const r = await checkToken(MINT);
+      const s = r.signals.find((x) => x.id === "holders_unchecked");
+      expect(s).toMatchObject({ severity: "warn", label: "Holders could not be checked on a pool less than a day old" });
+      expect(r.verdict).toBe("caution");
+    });
+
+    it("also when the RPC returns no usable supply", async () => {
+      market.mockResolvedValue(fresh());
+      holders.mockResolvedValue(rpcHolders(null));
+      expect((await checkToken(MINT)).verdict).toBe("caution");
+    });
+
+    it("not when holders were checked, nor when the pool is a day old or more", async () => {
+      market.mockResolvedValue(fresh());
+      holders.mockResolvedValue(rpcHolders(20));
+      expect(ids(await checkToken(MINT))).not.toContain("holders_unchecked");
+
+      clearTokenCheckCache();
+      market.mockResolvedValue(healthyMarket({ topHolders: null, oldestPoolAgeDays: 1 }));
+      holders.mockRejectedValue(new SolanaDataError("rpc", "getTokenLargestAccounts failed"));
+      const r = await checkToken(MINT);
+      expect(ids(r)).not.toContain("holders_unchecked");
+      expect(r.verdict).toBe("looks_ok");
+    });
+
+    it("a critical signal still wins", async () => {
+      market.mockResolvedValue(fresh());
+      holders.mockRejectedValue(new SolanaDataError("rpc", "getTokenLargestAccounts failed"));
+      mint.mockResolvedValue(cleanMint({ mintAuthority: AUTHORITY }));
+      expect((await checkToken(MINT)).verdict).toBe("high_risk");
+    });
+  });
+
   it("both sources down: unknown, never throws", async () => {
     market.mockRejectedValue(new CoinGeckoError("http", "GET /pools 500", 500));
     mint.mockRejectedValue(new SolanaDataError("rpc", "getAccountInfo failed"));

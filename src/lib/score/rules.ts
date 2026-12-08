@@ -367,6 +367,23 @@ export function evaluateRules({ mint, market, holders }: RuleInput): Signal[] {
 }
 
 /**
+ * Holders could not be checked (CoinGecko has none yet and the on-chain lookup failed) on a token whose
+ * oldest pool is less than a day old: that is exactly when a single wallet holding most of the supply is
+ * likely, so the check must not read as clear. computeVerdict makes this at least "caution".
+ */
+export function holdersUncheckedRule(market: TokenMarketResult | null, holdersChecked: boolean): Signal | null {
+  if (holdersChecked || market?.status !== "listed") return null;
+  if (market.oldestPoolAgeDays === null || market.oldestPoolAgeDays >= 1) return null;
+  return {
+    id: "holders_unchecked",
+    severity: "warn",
+    label: "Holders could not be checked on a pool less than a day old",
+    detail:
+      "We could not see who holds this token, and its pool is brand new. New tokens are often held mostly by their creator. Check the holders on an explorer before buying.",
+  };
+}
+
+/**
  * Evidence escalates, missing data never clears:
  * any critical -> high_risk; enough warnings -> caution; missing core data -> unknown; else looks_ok.
  */
@@ -374,6 +391,8 @@ export function computeVerdict(signals: Signal[], options: { coreDataMissing?: b
   if (signals.some((s) => s.severity === "critical")) return "high_risk";
   const warnings = signals.filter((s) => s.severity === "warn").length;
   if (warnings >= THRESHOLDS.warningsForCaution) return "caution";
+  // Too new to judge without its holders: never "looks_ok" (see holdersUncheckedRule).
+  if (signals.some((s) => s.id === "holders_unchecked")) return "caution";
   if (options.coreDataMissing) return "unknown";
   return "looks_ok";
 }
