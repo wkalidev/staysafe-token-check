@@ -111,6 +111,14 @@ body {
     linear-gradient(to bottom, rgb(var(--hero-tint) / var(--hero-top)), rgb(var(--hero-tint) / var(--hero-bottom)));
 }
 
+/* Footer logos: official dark-background files on the dark page as is; on a dark chip in light theme. */
+.logo-chip {
+  padding: 4px 6px;
+}
+[data-theme="light"] .logo-chip {
+  background: #0b0d0c;
+}
+
 /* Faint lime glow behind the input. Decorative: sits under content, never affects contrast of text. */
 .glow {
   position: relative;
