@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project rules (staysafe-token-check)
+
+- Read-only product: never add wallet connection, signing, private key handling or transactions.
+- Secrets only from `src/lib/env.ts` (server side). Never hardcode keys, never expose them to client components.
+- Validate every external input and API response with zod.
+- Every screen showing CoinGecko data must display "Data by Coingecko API".
+- Small, focused commits with conventional messages. No AI attribution in commits or code.
+- Before pushing: `npm run scan:secrets && npm run lint && npm run typecheck && npm test`.
