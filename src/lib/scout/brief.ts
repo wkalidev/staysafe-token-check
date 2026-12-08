@@ -1,0 +1,145 @@
+// The daily new-pool scout brief: which of today's new tokens were flagged and why, which passed, as one
+// MarkdownV2 message. Every figure in it comes from a check (signal labels are written by our rules from
+// the data), never from the model. Token names are attacker-controlled: cleaned and shown only inside an
+// inline code span, as in the bot's reports.
+import type { Explanation } from "@/lib/explain/ai";
+import { flaggedShare, type ScoutFacts } from "@/lib/explain/scout";
+import type { TokenCheck } from "@/lib/score/check";
+import type { Signal, SignalId } from "@/lib/score/types";
+import { reportUrl } from "@/lib/site";
+import { ATTRIBUTION_LINE, cleanName, escapeCode, escapeMarkdownV2 } from "@/lib/telegram/reply";
+import { sortSignals, truncateAddress } from "@/lib/ui/format";
+
+/** At most this many flagged tokens and passed tokens are listed. */
+export const BRIEF_LIMITS = { flagged: 5, passed: 3, reasonsPerToken: 2 } as const;
+
+/** Shown under an AI summary, so it is never mistaken for the checks. */
+export const SCOUT_AI_NOTE = "Summary written by AI from the checks below. It can be wrong: each check is the source.";
+
+export const BRIEF_FOOTER = "Automated checks, not an audit and not financial advice.";
+
+/** Plain-text title of the brief for a UTC day; also how a retry recognises today's post. */
+export function briefMarker(day: string): string {
+  return `New-pool scout · ${day}`;
+}
+
+/** UTC date of `now` as YYYY-MM-DD. */
+export function utcDay(now: Date): string {
+  return now.toISOString().slice(0, 10);
+}
+
+// Our own short phrases for the summary's facts. Only warning and critical findings count.
+const FINDING_PHRASE: Partial<Record<SignalId, string>> = {
+  mint_authority_active: "creators who can still mint",
+  freeze_authority_active: "freeze powers left on",
+  permanent_delegate: "permanent delegates",
+  transfer_hook: "transfer hooks",
+  transfer_fee: "transfer fees",
+  transfer_fee_authority: "changeable transfer fees",
+  low_liquidity: "low liquidity",
+  new_pool: "very new pools",
+  high_volume_to_liquidity: "trading far above liquidity",
+  holder_concentration: "concentrated holders",
+  holders_unchecked: "holders that could not be checked",
+};
+
+const isFlagged = (c: TokenCheck) => c.verdict === "high_risk" || c.verdict === "caution";
+const reasons = (c: TokenCheck): Signal[] => sortSignals(c.signals).filter((s) => s.severity !== "info");
+const liquidity = (c: TokenCheck) => (c.data.market?.status === "listed" ? c.data.market.totalLiquidityUsd : 0);
+const count = (c: TokenCheck, severity: Signal["severity"]) => c.signals.filter((s) => s.severity === severity).length;
+
+/** Flagged tokens, worst first: high risk before caution, then more critical, then more warning signals, then thinner liquidity. */
+export function rankFlagged(checks: readonly TokenCheck[]): TokenCheck[] {
+  return checks
+    .filter(isFlagged)
+    .sort(
+      (a, b) =>
+        (a.verdict === "high_risk" ? 0 : 1) - (b.verdict === "high_risk" ? 0 : 1) ||
+        count(b, "critical") - count(a, "critical") ||
+        count(b, "warn") - count(a, "warn") ||
+        liquidity(a) - liquidity(b),
+    );
+}
+
+/** Tokens where nothing fired, deepest liquidity first. */
+export function rankPassed(checks: readonly TokenCheck[]): TokenCheck[] {
+  return checks.filter((c) => c.verdict === "looks_ok").sort((a, b) => liquidity(b) - liquidity(a));
+}
+
+/** The summary's facts: share flagged, in words, and the most common findings among flagged tokens. */
+export function scoutFacts(checks: readonly TokenCheck[]): ScoutFacts {
+  const flagged = checks.filter(isFlagged);
+  const passed = checks.filter((c) => c.verdict === "looks_ok");
+  const tally = new Map<SignalId, number>();
+  for (const c of flagged) {
+    for (const id of new Set(reasons(c).map((s) => s.id))) tally.set(id, (tally.get(id) ?? 0) + 1);
+  }
+  const findings = [...tally.entries()]
+    .sort((a, b) => b[1] - a[1]) // stable: ties keep severity order (reasons() is sorted)
+    .flatMap(([id]) => (FINDING_PHRASE[id] ? [FINDING_PHRASE[id]] : []));
+  return { flagged: flaggedShare(flagged.length, flagged.length + passed.length), findings };
+}
+
+function tokenName(c: TokenCheck): string {
+  const token = c.data.market?.status === "listed" ? c.data.market.token : null;
+  const name = token ? cleanName(`${token.name} (${token.symbol})`) : "";
+  return name || truncateAddress(c.mint);
+}
+
+/** A MarkdownV2 inline link: inside (...) only ) and \ need escaping. */
+function link(text: string, url: string): string {
+  return `[${escapeMarkdownV2(text)}](${url.replace(/[)\\]/g, (ch) => `\\${ch}`)})`;
+}
+
+function tokenLine(c: TokenCheck, emoji: string): string {
+  return `${emoji} \`${escapeCode(tokenName(c))}\` · ${link("full check", reportUrl(c.mint))}`;
+}
+
+export type BriefInput = {
+  day: string;
+  /** Candidates found, including the ones that could not be checked. */
+  candidates: number;
+  checks: readonly TokenCheck[];
+  /** Candidates whose check failed outright. */
+  failed: number;
+  summary: Explanation;
+};
+
+export function formatBrief({ day, candidates, checks, failed, summary }: BriefInput): string {
+  const flagged = rankFlagged(checks);
+  const passed = rankPassed(checks);
+  const unchecked = failed + checks.filter((c) => c.verdict === "unknown").length;
+  const lines: string[] = [`*${escapeMarkdownV2(briefMarker(day))}*`];
+
+  if (candidates === 0) {
+    lines.push(escapeMarkdownV2("No Solana pool created in the last 24 hours had enough liquidity and volume to check today."));
+  } else {
+    lines.push(escapeMarkdownV2(summary.text));
+    if (summary.source === "ai") lines.push(`_${escapeMarkdownV2(SCOUT_AI_NOTE)}_`);
+    lines.push(
+      "",
+      escapeMarkdownV2(
+        `Checked ${candidates} new tokens from Solana pools created in the last 24 hours: ${flagged.length} flagged, ${passed.length} with no major red flags, ${unchecked} not fully checked.`,
+      ),
+    );
+  }
+
+  if (flagged.length > 0) {
+    lines.push("", "*Flagged*");
+    for (const c of flagged.slice(0, BRIEF_LIMITS.flagged)) {
+      lines.push(tokenLine(c, c.verdict === "high_risk" ? "🔴" : "🟠"));
+      for (const s of reasons(c).slice(0, BRIEF_LIMITS.reasonsPerToken)) lines.push(escapeMarkdownV2(`   • ${s.label}`));
+    }
+    if (flagged.length > BRIEF_LIMITS.flagged) {
+      lines.push(escapeMarkdownV2(`+${flagged.length - BRIEF_LIMITS.flagged} more flagged`));
+    }
+  }
+
+  if (passed.length > 0) {
+    lines.push("", `*${escapeMarkdownV2("No major red flags (not an audit)")}*`);
+    for (const c of passed.slice(0, BRIEF_LIMITS.passed)) lines.push(tokenLine(c, "🟢"));
+  }
+
+  lines.push("", `_${escapeMarkdownV2(BRIEF_FOOTER)}_`, escapeMarkdownV2(ATTRIBUTION_LINE));
+  return lines.join("\n");
+}
