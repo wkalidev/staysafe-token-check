@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/ui/theme-script";
 import "./globals.css";
@@ -7,9 +7,22 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
 
+const TITLE = "Stay Safe Token Check · wkalidev";
+// Same text as the GitHub repository's About section.
+const DESCRIPTION =
+  "Read-only Solana token risk checker: mint/freeze authority, liquidity, pool age, holder concentration. Data by Coingecko API.";
+
+// Icons, the Open Graph image and the Twitter image come from the file conventions in this folder
+// (icon.svg, apple-icon.png, opengraph-image.tsx, twitter-image.tsx).
 export const metadata: Metadata = {
-  title: "Stay Safe Token Check",
-  description: "Quick, read-only risk check for Solana tokens. Not financial advice.",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { type: "website", title: TITLE, description: DESCRIPTION, siteName: "Stay Safe Token Check" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b0d0c",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
