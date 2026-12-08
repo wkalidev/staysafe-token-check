@@ -26,15 +26,55 @@ export type TokenCheck = {
   checkedAt: string;
 };
 
-/**
- * Runs every check for a mint. Never throws for a source failure: a failed source is
- * reported in `data.errors`, adds an info signal and can only push the verdict to "unknown".
- * Throws TypeError for an invalid mint address.
- */
-export async function checkToken(mint: string): Promise<TokenCheck> {
-  const address = parseMintAddress(mint);
-  if (!address) throw new TypeError("checkToken: invalid mint address");
+export const CHECK_CACHE_TTL_MS = 60_000;
+const CHECK_CACHE_MAX_ENTRIES = 500;
 
+// Per server instance (each serverless instance has its own). Protects CoinGecko quota when
+// the same mint is checked repeatedly. Stores the promise so concurrent calls share one fetch.
+const cache = new Map<string, { expiresAt: number; result: Promise<TokenCheck> }>();
+
+/**
+ * Runs every check for a mint, cached for 60s per mint. Never throws for a source failure:
+ * a failed source is reported in `data.errors`, adds an info signal and can only push the
+ * verdict to "unknown". Throws TypeError for an invalid mint address.
+ */
+export function checkToken(mint: string): Promise<TokenCheck> {
+  const address = parseMintAddress(mint);
+  if (!address) return Promise.reject(new TypeError("checkToken: invalid mint address"));
+
+  const now = Date.now();
+  const hit = cache.get(address);
+  if (hit && hit.expiresAt > now) return hit.result;
+
+  const result = runCheck(address);
+  cache.delete(address); // re-insert at the end so eviction order stays oldest-first
+  cache.set(address, { expiresAt: now + CHECK_CACHE_TTL_MS, result });
+  // runCheck shouldn't reject, but never keep a rejected promise around.
+  result.catch(() => {
+    if (cache.get(address)?.result === result) cache.delete(address);
+  });
+  evict(now);
+  return result;
+}
+
+/** Test helper and manual reset. */
+export function clearTokenCheckCache(): void {
+  cache.clear();
+}
+
+function evict(now: number): void {
+  if (cache.size <= CHECK_CACHE_MAX_ENTRIES) return;
+  for (const [key, entry] of cache) {
+    if (entry.expiresAt <= now) cache.delete(key);
+  }
+  while (cache.size > CHECK_CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+}
+
+async function runCheck(address: string): Promise<TokenCheck> {
   const errors: TokenCheck["data"]["errors"] = {};
   const [marketSettled, mintSettled] = await Promise.allSettled([
     getTokenMarket(address, { includeTopHolders: true }),
