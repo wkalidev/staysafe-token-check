@@ -1,0 +1,120 @@
+import "server-only";
+import { parseMintAddress } from "@/lib/address";
+import { CoinGeckoError } from "@/lib/coingecko/client";
+import { getTokenMarket, type TokenMarketResult } from "@/lib/coingecko/market";
+import { getTopHolders } from "@/lib/solana/holders";
+import { getMintSecurity, type MintSecurityResult } from "@/lib/solana/mint";
+import { SolanaDataError } from "@/lib/solana/rpc";
+import { computeVerdict, evaluateRules, type HolderSnapshot } from "./rules";
+import type { Signal, Verdict } from "./types";
+
+export type SourceError = string; // error kind only, e.g. "timeout", "rate_limited"
+
+export type HolderRow = { address: string; label: string | null; percentage: number };
+
+export type TokenCheck = {
+  mint: string;
+  verdict: Verdict;
+  signals: Signal[];
+  data: {
+    market: TokenMarketResult | null;
+    mint: MintSecurityResult | null;
+    holders: (HolderSnapshot & { holders: HolderRow[] }) | null;
+    /** Which sources failed, by error kind. Never raw messages. */
+    errors: { market?: SourceError; mint?: SourceError; holders?: SourceError };
+  };
+  checkedAt: string;
+};
+
+/**
+ * Runs every check for a mint. Never throws for a source failure: a failed source is
+ * reported in `data.errors`, adds an info signal and can only push the verdict to "unknown".
+ * Throws TypeError for an invalid mint address.
+ */
+export async function checkToken(mint: string): Promise<TokenCheck> {
+  const address = parseMintAddress(mint);
+  if (!address) throw new TypeError("checkToken: invalid mint address");
+
+  const errors: TokenCheck["data"]["errors"] = {};
+  const [marketSettled, mintSettled] = await Promise.allSettled([
+    getTokenMarket(address, { includeTopHolders: true }),
+    getMintSecurity(address),
+  ]);
+
+  const market = marketSettled.status === "fulfilled" ? marketSettled.value : null;
+  if (marketSettled.status === "rejected") errors.market = errorKind(marketSettled.reason);
+
+  const mintResult = mintSettled.status === "fulfilled" ? mintSettled.value : null;
+  if (mintSettled.status === "rejected") errors.mint = errorKind(mintSettled.reason);
+  const mintSecurity = mintResult?.status === "ok" ? mintResult : null;
+
+  // Prefer CoinGecko owner-level holders; fall back to RPC token accounts (one extra RPC round).
+  let holders: TokenCheck["data"]["holders"] = null;
+  if (market?.status === "listed" && market.topHolders) {
+    holders = {
+      source: "coingecko",
+      top10Share: market.topHolders.top10Share,
+      holders: market.topHolders.holders.map((h) => ({ address: h.address, label: h.label, percentage: h.percentage })),
+    };
+  } else if (mintSecurity) {
+    try {
+      const rpcHolders = await getTopHolders(address);
+      if (rpcHolders.top10Share !== null) {
+        holders = {
+          source: "rpc",
+          top10Share: rpcHolders.top10Share,
+          holders: rpcHolders.holders.map((h) => ({ address: h.tokenAccount, label: null, percentage: h.percentage })),
+        };
+      }
+    } catch (err) {
+      errors.holders = errorKind(err);
+    }
+  }
+
+  const signals = [
+    ...evaluateRules({ mint: mintSecurity, market, holders }),
+    ...availabilitySignals(market, mintResult),
+  ];
+  const coreDataMissing = !mintSecurity || market?.status !== "listed";
+
+  return {
+    mint: address,
+    verdict: computeVerdict(signals, { coreDataMissing }),
+    signals,
+    data: { market, mint: mintResult, holders, errors },
+    checkedAt: new Date().toISOString(),
+  };
+}
+
+function availabilitySignals(market: TokenMarketResult | null, mint: MintSecurityResult | null): Signal[] {
+  const out: Signal[] = [];
+  if (mint === null) {
+    out.push({
+      id: "mint_data_unavailable",
+      severity: "info",
+      label: "On-chain mint data could not be loaded",
+      detail: "Mint and freeze authorities were not checked. Try again in a minute.",
+    });
+  } else if (mint.status !== "ok") {
+    out.push({
+      id: "not_a_mint",
+      severity: "info",
+      label: mint.status === "not_found" ? "No account exists at this address" : "This address is not a token mint",
+      detail: "Paste the token's mint address, not a wallet, pool or token account.",
+    });
+  }
+  if (market === null) {
+    out.push({
+      id: "market_data_unavailable",
+      severity: "info",
+      label: "Market data could not be loaded",
+      detail: "Liquidity, volume and pool age were not checked. Try again in a minute.",
+    });
+  }
+  return out;
+}
+
+function errorKind(err: unknown): SourceError {
+  if (err instanceof CoinGeckoError || err instanceof SolanaDataError) return err.kind;
+  return "unexpected";
+}
