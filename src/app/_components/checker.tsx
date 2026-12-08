@@ -179,7 +179,8 @@ function announcement(loading: boolean, outcome: CheckOutcome | null): string {
 function OutcomeView({ outcome, onRetry }: { outcome: CheckOutcome; onRetry: () => void }) {
   switch (outcome.kind) {
     case "ok":
-      return <ResultView result={outcome.result} />;
+      // Keyed per check so the verdict and numbers animate again for every new result.
+      return <ResultView key={`${outcome.result.mint}@${outcome.result.checkedAt}`} result={outcome.result} />;
     case "invalid":
       return (
         <ErrorBox title="Invalid address">

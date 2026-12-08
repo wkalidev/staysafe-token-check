@@ -1,3 +1,5 @@
+"use client";
+
 import type { CheckResult } from "@/lib/ui/check-api";
 import {
   EMPTY,
@@ -14,6 +16,7 @@ import type { Severity } from "@/lib/score/types";
 import { signalTag } from "@/lib/ui/content";
 import { CopyAddress } from "./copy-address";
 import { Icon } from "./icons";
+import { CountUp } from "./motion";
 
 const TONE_CLASS: Record<Tone, string> = {
   danger: "border-danger/60 bg-danger-bg text-danger",
@@ -34,10 +37,15 @@ export function ResultView({ result }: { result: CheckResult }) {
   const down = sourceDownMessages(errors);
   const listed = market?.status === "listed" ? market : null;
   const mintOk = mint?.status === "ok" ? mint : null;
+  // A new check replays the count-up even when the numbers are the same.
+  const runKey = `${result.mint}@${result.checkedAt}`;
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-labelledby="verdict-title" className={`rounded-xl border p-5 ${TONE_CLASS[verdict.tone]}`}>
+      <section
+        aria-labelledby="verdict-title"
+        className={`verdict-in rounded-xl border p-5 ${TONE_CLASS[verdict.tone]} ${result.verdict === "high_risk" ? "flash-danger" : ""}`}
+      >
         <div className="flex items-start gap-3">
           <Icon name={verdict.icon} className="mt-0.5 size-6" />
           <div className="flex flex-col gap-1">
@@ -115,14 +123,16 @@ export function ResultView({ result }: { result: CheckResult }) {
           Raw facts
         </h2>
         <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
-          <Fact term="Liquidity" value={listed ? formatUsd(listed.totalLiquidityUsd) : EMPTY} mono />
-          <Fact term="24h volume" value={listed ? formatUsd(listed.volume24hUsd) : EMPTY} mono />
+          <Fact term="Liquidity" mono>
+            {listed ? <CountUp key={runKey} value={listed.totalLiquidityUsd} format={formatUsd} /> : EMPTY}
+          </Fact>
+          <Fact term="24h volume" mono>
+            {listed ? <CountUp key={runKey} value={listed.volume24hUsd} format={formatUsd} /> : EMPTY}
+          </Fact>
           <Fact term="Oldest pool age" value={listed ? formatAge(listed.oldestPoolAgeDays) : EMPTY} mono />
-          <Fact
-            term={holders?.source === "rpc" ? "Top 10 token accounts" : "Top 10 holders"}
-            value={holders ? formatPercent(holders.top10Share) : EMPTY}
-            mono
-          />
+          <Fact term={holders?.source === "rpc" ? "Top 10 token accounts" : "Top 10 holders"} mono>
+            {holders ? <CountUp key={runKey} value={holders.top10Share} format={formatPercent} /> : EMPTY}
+          </Fact>
           <Fact term="Mint authority">
             {mintOk ? <Authority value={mintOk.mintAuthority} label="mint authority" /> : EMPTY}
           </Fact>
@@ -160,7 +170,7 @@ function Fact({
   return (
     <div className="flex items-center justify-between gap-4 bg-surface px-4 py-3">
       <dt className="text-sm text-muted">{term}</dt>
-      <dd className={`text-sm ${mono ? "font-mono tabular-nums" : ""}`}>{children ?? value}</dd>
+      <dd className={`whitespace-nowrap text-sm ${mono ? "font-mono tabular-nums" : ""}`}>{children ?? value}</dd>
     </div>
   );
 }
