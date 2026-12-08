@@ -159,6 +159,9 @@ async function fetchTopHolders(base: string): Promise<CoinGeckoTopHolders | null
       .sort((a, b) => a.rank - b.rank)
       .slice(0, 10)
       .map((h) => ({ rank: h.rank, address: h.address, label: h.label ?? null, percentage: h.percentage }));
+    // An empty list (seen on tokens minutes old) means CoinGecko has no data yet, not "nobody holds
+    // anything": report it as unavailable so the check falls back to on-chain token accounts.
+    if (holders.length === 0) return null;
     return {
       holders,
       top10Share: round(sum(holders.map((h) => h.percentage)), 4),

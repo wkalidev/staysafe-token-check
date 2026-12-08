@@ -122,6 +122,15 @@ describe("getTokenMarket", () => {
     expect(result.topHolders).toBeNull();
   });
 
+  it("reports topHolders as null when CoinGecko returns an empty list (token minutes old)", async () => {
+    // Real shape for a fresh pump token, 2026-12-08: no holders yet. Must not read as "top 10 hold 0%".
+    const empty = { data: { id: `solana_${MINT}`, type: "top_holder", attributes: { last_updated_at: "2026-12-08T16:02:07.940Z", holders: [] } } };
+    serve({ pools: jsonResponse(pools), top_holders: jsonResponse(empty) });
+    const result = await getTokenMarket(MINT, { includeTopHolders: true });
+    if (result.status !== "listed") throw new Error("expected listed");
+    expect(result.topHolders).toBeNull();
+  });
+
   it("rejects an invalid mint before any request", async () => {
     const fetch = serve({});
     await expect(getTokenMarket("not-a-mint")).rejects.toBeInstanceOf(TypeError);
