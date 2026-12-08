@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 /* Brand tokens. Dark is the default; [data-theme="light"] on <html> switches. */
+:root {
+  --header-h: 4.5rem;
+}
+
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
@@ -22,6 +26,11 @@
   --neutral-bg: #1c201e;
   --grid-line: rgb(255 255 255 / 0.035);
   --glow: rgb(184 244 0 / 0.12);
+  /* Hero photo overlay. Measured worst case behind hero text: muted #9aa39d at 5.1:1 (AA). */
+  --hero-tint: 0 0 0;
+  --hero-top: 0.8;
+  --hero-bottom: 0.95;
+  --hero-side: 0.4;
 }
 
 [data-theme="light"] {
@@ -45,6 +54,11 @@
   --neutral-bg: #eef0ec;
   --grid-line: rgb(17 20 18 / 0.05);
   --glow: rgb(184 244 0 / 0.22);
+  /* Lighter overlay in the page colour. Measured worst case: lime #4a6b00 at 4.6:1 (AA). */
+  --hero-tint: 247 248 246;
+  --hero-top: 0.9;
+  --hero-bottom: 0.96;
+  --hero-side: 0.4;
 }
 
 @theme inline {
@@ -81,6 +95,20 @@ body {
     32px 32px;
   background-attachment: fixed;
   color: var(--foreground);
+}
+
+/*
+  Hero photo overlay, top layer first:
+  1. fade into the page background over the bottom 30%, so there is no hard edge;
+  2. extra tint on the left, where the title sits;
+  3. base tint from --hero-top to --hero-bottom.
+  Changing these values? Re-measure hero text contrast (WCAG AA, 4.5:1) against the photo.
+*/
+.hero-overlay {
+  background:
+    linear-gradient(to bottom, transparent 70%, var(--background)),
+    linear-gradient(to right, rgb(var(--hero-tint) / var(--hero-side)), transparent 65%),
+    linear-gradient(to bottom, rgb(var(--hero-tint) / var(--hero-top)), rgb(var(--hero-tint) / var(--hero-bottom)));
 }
 
 /* Faint lime glow behind the input. Decorative: sits under content, never affects contrast of text. */

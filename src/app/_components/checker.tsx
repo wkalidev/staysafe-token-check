@@ -5,6 +5,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { fetchCheck, type CheckOutcome } from "@/lib/ui/check-api";
 import { WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
+import { HeroFrame } from "./hero-frame";
 import { Icon } from "./icons";
 import { ResultView } from "./result-view";
 
@@ -14,7 +15,7 @@ type Settled = { key: string; outcome: CheckOutcome };
  * The mint lives in ?mint=, so a shared link reopens the same check.
  * Only our own /api/check is called; nothing here talks to CoinGecko or the RPC.
  */
-export function Checker() {
+export function Checker({ hero }: { hero: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const mint = useSearchParams().get("mint")?.trim() ?? "";
@@ -73,64 +74,68 @@ export function Checker() {
   const loading = key !== null && outcome === null;
 
   return (
-    <div className="flex flex-col gap-8">
-      <form onSubmit={submit} className="glow flex flex-col gap-2" noValidate>
-        <label htmlFor={inputId} className="text-sm font-medium">
-          Solana token mint address
-        </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id={inputId}
-            name="mint"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="e.g. So11111111111111111111111111111111111111112"
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={100}
-            aria-describedby={hintId}
-            aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
-            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-sm placeholder:text-muted/70 focus:border-accent"
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-fg hover:opacity-90 disabled:opacity-60"
-          >
-            {loading ? "Checking…" : "Check"}
-          </button>
-        </div>
-        <p id={hintId} className="text-xs text-muted">
-          {emptyHint ? "Enter a mint address first." : "Paste the token's mint address, not a wallet or pool."}
-        </p>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="font-mono text-xs uppercase tracking-wider text-muted">Try one</span>
-          {exampleMints().map((example) => (
+    <>
+      <HeroFrame hero={hero}>
+        <form onSubmit={submit} className="glow flex flex-col gap-2" noValidate>
+          <label htmlFor={inputId} className="text-sm font-medium">
+            Solana token mint address
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id={inputId}
+              name="mint"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="e.g. So11111111111111111111111111111111111111112"
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={100}
+              aria-describedby={hintId}
+              aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
+              className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-sm placeholder:text-muted/70 focus:border-accent"
+            />
             <button
-              key={example.mint}
-              type="button"
-              onClick={() => tryExample(example.mint)}
+              type="submit"
               disabled={loading}
-              className="rounded-full border border-border bg-surface px-3 py-1 text-xs hover:border-ok hover:text-ok disabled:opacity-60"
-              aria-label={`Check ${example.label}`}
+              className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-fg hover:opacity-90 disabled:opacity-60"
             >
-              {example.label}
+              {loading ? "Checking…" : "Check"}
             </button>
-          ))}
-        </div>
-      </form>
+          </div>
+          <p id={hintId} className="text-xs text-muted">
+            {emptyHint ? "Enter a mint address first." : "Paste the token's mint address, not a wallet or pool."}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="font-mono text-xs uppercase tracking-wider text-muted">Try one</span>
+            {exampleMints().map((example) => (
+              <button
+                key={example.mint}
+                type="button"
+                onClick={() => tryExample(example.mint)}
+                disabled={loading}
+                className="rounded-full border border-border bg-surface px-3 py-1 text-xs hover:border-ok hover:text-ok disabled:opacity-60"
+                aria-label={`Check ${example.label}`}
+              >
+                {example.label}
+              </button>
+            ))}
+          </div>
+        </form>
+      </HeroFrame>
 
-      {/* Persistent live region: screen readers announce the verdict or error when it changes. */}
-      <p role="status" aria-live="polite" className="sr-only">
-        {announcement(loading, outcome)}
-      </p>
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pb-12 sm:px-6">
+        {/* Persistent live region: screen readers announce the verdict or error when it changes. */}
+        <p role="status" aria-live="polite" className="sr-only">
+          {announcement(loading, outcome)}
+        </p>
 
-      {key === null && <WhatWeCheck />}
-      {loading && <Skeleton />}
-      {outcome && <OutcomeView outcome={outcome} onRetry={() => setRerun((n) => n + 1)} />}
-    </div>
+        {key === null && <WhatWeCheck />}
+        {loading && <Skeleton />}
+        {outcome && <OutcomeView outcome={outcome} onRetry={() => setRerun((n) => n + 1)} />}
+      </div>
+    </>
   );
 }
 
@@ -219,12 +224,14 @@ function Skeleton() {
   );
 }
 
-/** Shown while the search params resolve on first load. */
-export function CheckerFallback() {
+/** Shown while the search params resolve on first load. Same hero, placeholder input. */
+export function CheckerFallback({ hero }: { hero: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2" aria-hidden="true">
-      <div className="h-5 w-56 rounded bg-surface-2" />
-      <div className="h-11 rounded-lg bg-surface-2" />
-    </div>
+    <HeroFrame hero={hero}>
+      <div className="flex flex-col gap-2" aria-hidden="true">
+        <div className="h-5 w-56 rounded bg-surface-2" />
+        <div className="h-11 rounded-lg bg-surface-2" />
+      </div>
+    </HeroFrame>
   );
 }
