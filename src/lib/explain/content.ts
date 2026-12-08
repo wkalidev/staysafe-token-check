@@ -137,8 +137,12 @@ function escapeRegExp(s: string): string {
  * check it replies to.
  */
 export function ruleBasedFollowUp(question: string, check: TokenCheck): string {
+  return glossaryAnswer(question) ?? `${ruleBasedExplanation(check)} Open the full report for every detail.`;
+}
+
+/** Up to two glossary definitions for the terms a question mentions, or null. Needs no check. */
+export function glossaryAnswer(question: string): string | null {
   const q = question.toLowerCase();
   const hits = GLOSSARY.filter((g) => g.terms.some((t) => new RegExp(`\\b${escapeRegExp(t)}\\b`, "i").test(q)));
-  if (hits.length > 0) return hits.slice(0, 2).map((g) => g.definition).join(" ");
-  return `${ruleBasedExplanation(check)} Open the full report for every detail.`;
+  return hits.length > 0 ? hits.slice(0, 2).map((g) => g.definition).join(" ") : null;
 }

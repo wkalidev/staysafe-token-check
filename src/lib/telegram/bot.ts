@@ -87,7 +87,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: BotFullInfo): 
     // The report first, so it never waits on the explanation.
     const reportId = await reply(ctx, formatCheckReply(check));
     const explanation = await deps.explainer.explain(check, chatId);
-    const explanationId = await reply(ctx, formatExplanation(explanation));
+    const explanationId = await reply(ctx, formatExplanation(explanation, check.mint));
     const messageIds = [reportId, explanationId].filter((id): id is number => id !== undefined);
     remember(chatId, { check, messageIds, expiresAt: now() + FOLLOW_UP_TTL_MS });
   }

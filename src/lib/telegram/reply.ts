@@ -141,10 +141,14 @@ export function rateLimitedText(retryAfterSeconds: number): string {
 /** Shown under AI-written text, so it is never mistaken for the check itself. */
 export const AI_NOTE = "Written by AI from the check above. It can be wrong: the report is the source.";
 
-/** The "What this means" message sent after each check report. */
-export function formatExplanation(explanation: Explanation): string {
+/**
+ * The "What this means" message sent after each check report. It ends with the same "Mint:" line as the
+ * report, so a reply to either message says which token the question is about.
+ */
+export function formatExplanation(explanation: Explanation, mint: string): string {
   const lines = ["*What this means*", escapeMarkdownV2(explanation.text)];
   if (explanation.source === "ai") lines.push(`_${escapeMarkdownV2(AI_NOTE)}_`);
+  lines.push(`Mint: \`${escapeCode(mint)}\``);
   return lines.join("\n");
 }
 

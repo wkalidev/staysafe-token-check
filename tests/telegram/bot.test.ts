@@ -155,7 +155,7 @@ describe("commands", () => {
     expect(report).toContain(`?mint\\=${MINT}`);
     expect(sent()[0]?.payload).toMatchObject({ parse_mode: "MarkdownV2", link_preview_options: { is_disabled: true } });
     // No key: the rule-based explanation, with no AI note.
-    expect(lastText()).toBe(formatExplanation({ text: ruleBasedExplanation(tokenCheck()), source: "rules" }));
+    expect(lastText()).toBe(formatExplanation({ text: ruleBasedExplanation(tokenCheck()), source: "rules" }, MINT));
     expect(lastText()).not.toContain("Written by AI");
   });
 
@@ -255,13 +255,15 @@ describe("AI explanation (Groq mocked)", () => {
     withGroq(AI_TEXT);
     await bot.handleUpdate(message(MINT));
     expect(sent()).toHaveLength(2);
-    expect(lastText()).toBe(`*What this means*\n${escapeMarkdownV2(AI_TEXT)}\n_${escapeMarkdownV2(AI_NOTE)}_`);
+    expect(lastText()).toBe(
+      `*What this means*\n${escapeMarkdownV2(AI_TEXT)}\n_${escapeMarkdownV2(AI_NOTE)}_\nMint: \`${MINT}\``,
+    );
   });
 
   it("on 429 the reply still arrives, with the rule-based explanation", async () => {
     withGroq(null, 429);
     await bot.handleUpdate(message(MINT));
-    expect(lastText()).toBe(formatExplanation({ text: ruleBasedExplanation(tokenCheck()), source: "rules" }));
+    expect(lastText()).toBe(formatExplanation({ text: ruleBasedExplanation(tokenCheck()), source: "rules" }, MINT));
     expect(logged).toHaveBeenCalledWith("[explain] using rule-based text", { kind: "rate_limited" });
   });
 

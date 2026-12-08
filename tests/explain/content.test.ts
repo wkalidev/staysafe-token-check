@@ -6,6 +6,7 @@ import {
   SIGNAL_EXPLANATIONS,
   explainSignal,
   ruleBasedExplanation,
+  glossaryAnswer,
   ruleBasedFollowUp,
 } from "@/lib/explain/content";
 import type { TokenCheck } from "@/lib/score/check";
@@ -109,5 +110,11 @@ describe("ruleBasedFollowUp", () => {
 
   it("treats regex characters in questions as text", () => {
     expect(() => ruleBasedFollowUp("(((", check([]))).not.toThrow();
+  });
+
+  it("glossary answers need no check, and return null when no term matches", () => {
+    expect(glossaryAnswer("what does freeze mean?")).toContain("Freeze authority:");
+    expect(glossaryAnswer("is liquidity low?")).toContain("Liquidity:");
+    expect(glossaryAnswer("hello there")).toBeNull();
   });
 });
