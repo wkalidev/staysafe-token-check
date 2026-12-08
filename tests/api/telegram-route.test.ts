@@ -15,6 +15,7 @@ const BASE: Env = {
   SOLANA_RPC_URL: "https://rpc.solana.test",
   TELEGRAM_BOT_TOKEN: "test-bot-token-not-real",
   TELEGRAM_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET,
+  STAYSAFE_LLM_MODEL: "openai/gpt-oss-20b",
 };
 const BOT = { fake: "bot" };
 const UPDATE = { update_id: 1, message: { message_id: 1, text: "/start" } };
