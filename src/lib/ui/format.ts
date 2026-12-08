@@ -64,8 +64,6 @@ export function verdictCopy(verdict: Verdict): VerdictCopy {
 
 const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warn: 1, info: 2 };
 
-export const SEVERITY_LABEL: Record<Severity, string> = { critical: "Critical", warn: "Warning", info: "Info" };
-
 /** Critical first, then warnings, then info. Stable within a severity. */
 export function sortSignals<T extends { severity: Severity }>(signals: readonly T[]): T[] {
   return [...signals].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);

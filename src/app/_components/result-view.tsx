@@ -2,7 +2,6 @@ import type { CheckResult } from "@/lib/ui/check-api";
 import {
   EMPTY,
   HONESTY_NOTE,
-  SEVERITY_LABEL,
   formatAge,
   formatPercent,
   formatUsd,
@@ -12,6 +11,7 @@ import {
   type Tone,
 } from "@/lib/ui/format";
 import type { Severity } from "@/lib/score/types";
+import { signalTag } from "@/lib/ui/content";
 import { CopyAddress } from "./copy-address";
 import { Icon } from "./icons";
 
@@ -82,19 +82,27 @@ export function ResultView({ result }: { result: CheckResult }) {
         {result.signals.length === 0 ? (
           <p className="text-sm text-muted">None of our checks fired.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {sortSignals(result.signals).map((s) => {
+          <ul className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface font-mono text-sm">
+            {sortSignals(result.signals).map((s, i) => {
               const style = SEVERITY_STYLE[s.severity];
               return (
-                <li key={s.id} className="flex gap-3 rounded-lg border border-border bg-surface p-3">
-                  <Icon name={style.icon} className={`mt-0.5 size-5 ${style.className}`} />
-                  <div className="flex flex-col gap-0.5">
-                    <p className="text-sm">
-                      <span className={`font-semibold ${style.className}`}>{SEVERITY_LABEL[s.severity]}:</span>{" "}
-                      <span className="font-medium">{s.label}</span>
-                    </p>
-                    <p className="text-sm text-muted">{s.detail}</p>
-                  </div>
+                <li
+                  key={s.id}
+                  className="scan-line flex flex-col gap-1 border-b border-border px-3 py-2.5 last:border-b-0 sm:flex-row sm:gap-3"
+                  style={{ "--i": i } as React.CSSProperties}
+                >
+                  <span className={`flex shrink-0 items-start gap-1.5 font-semibold sm:w-32 ${style.className}`}>
+                    <Icon name={style.icon} className="mt-0.5 size-4" />
+                    <span>
+                      <span aria-hidden="true">[</span>
+                      {signalTag(s.severity)}
+                      <span aria-hidden="true">]</span>
+                    </span>
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-sans font-medium">{s.label}</span>
+                    <span className="font-sans text-muted">{s.detail}</span>
+                  </span>
                 </li>
               );
             })}
