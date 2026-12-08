@@ -47,6 +47,10 @@ npm test
 
 Work in progress for the Long Tail hackathon (Superteam x CoinGecko API, December 2026).
 
+## Credits
+
+- Hero photo: Sora Shimazaki / Pexels
+
 ## License
 
 MIT, by [wkalidev](https://github.com/wkalidev)
