@@ -267,3 +267,75 @@ describe("limits", () => {
     });
   });
 });
+
+describe("advice rule: instructions to trade, not every \"you should\"", () => {
+  it('passes the live answer that was rejected for "You should remember…"', () => {
+    // Regression, 2026-12-08 20:45: live explanations for BONK were rejected as advice for this phrasing.
+    const live =
+      "The automated check did not find any obvious problems, so it did not flag a major issue. It is not a full audit. You should remember that the check can't tell you who runs the project, how it works with other programs, or whether big holders might sell later.";
+    expect(validateAnswer(live)).toBeNull();
+  });
+
+  it.each([
+    "You should buy it now.",
+    "You shouldn't sell yet.",
+    "You should not hold this token.",
+    "You need to get out before holders dump.",
+    "You must avoid this token.",
+    "You should invest carefully.",
+    "We recommend caution.",
+    "Do not buy this token.",
+  ])("still rejects trading advice: %s", (text) => {
+    expect(validateAnswer(text)).toBe("advice");
+  });
+
+  it("the prompt asks for description, not instructions", () => {
+    expect(explanationMessages(check())[0]?.content).toContain('Never tell the reader what to do (no "you should"');
+  });
+});
+
+describe("one corrective retry after a rejected answer", () => {
+  const GOOD = "The check found nothing that lets the creator change the supply or lock holders' tokens.";
+
+  /** Groq answering each request with the next item of `answers` (the last one repeats). */
+  function groqSequence(answers: (string | number)[]) {
+    const bodies: { messages: { role: string; content: string }[] }[] = [];
+    let i = 0;
+    const fetch = mockFetch((_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)) as (typeof bodies)[number]);
+      const next = answers[Math.min(i++, answers.length - 1)];
+      return typeof next === "number"
+        ? jsonResponse({ error: {} }, next)
+        : jsonResponse({ choices: [{ message: { role: "assistant", content: next } }] });
+    });
+    return { fetch, bodies };
+  }
+
+  it("a rejected answer gets one retry that names the broken rule; a valid retry is shown as AI", async () => {
+    const { fetch, bodies } = groqSequence(["You should buy it now.", GOOD]);
+    const minute = { check: vi.fn(() => ({ ok: true, remaining: 1 })), reset: () => {} };
+    const e = createExplainer({ client: createGroqClient({ apiKey: KEY, model: "m" }), perMinute: minute as never });
+    expect(await e.explain(check(), 1)).toEqual({ text: GOOD, source: "ai" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(minute.check).toHaveBeenCalledTimes(1); // the retry uses the same rate-limit slot
+    const retry = bodies[1]?.messages ?? [];
+    expect(retry.at(-2)).toEqual({ role: "assistant", content: "You should buy it now." });
+    expect(retry.at(-1)?.content).toContain("told the reader what to do or gave trading advice");
+    expect(retry[0]?.content).toBe(bodies[0]?.messages[0]?.content); // same rules, unchanged
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("a retry that breaks a rule too falls back to rule-based text, logging its reason", async () => {
+    const { fetch } = groqSequence(["You should buy it now.", "Liquidity is about two million dollars."]);
+    const c = check();
+    expect(await explainer().explain(c, 1)).toEqual({ text: ruleBasedExplanation(c), source: "rules" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(logged).toHaveBeenCalledWith("[explain] using rule-based text", { kind: "rejected", reason: "number" });
+  });
+
+  it("errors other than a rejection are not retried", async () => {
+    const { fetch } = groqSequence([429]);
+    expect((await explainer().explain(check(), 1)).source).toBe("rules");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
