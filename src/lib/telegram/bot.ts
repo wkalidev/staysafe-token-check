@@ -88,13 +88,13 @@ export function createBot(token: string, deps: BotDeps, botInfo?: BotFullInfo): 
     const mint = mintFromRepliedText(repliedText);
     if (!mint) {
       const definition = glossaryAnswer(question);
-      await reply(ctx, definition ? formatFollowUp({ text: definition, source: "rules" }) : FOLLOW_UP_NEEDS_MINT_TEXT);
+      await reply(ctx, definition ? formatFollowUp({ text: definition, source: "rules" }, { aboutCheck: false }) : FOLLOW_UP_NEEDS_MINT_TEXT);
       return;
     }
     const check = await loadCheck(ctx, chatId, mint);
     if (!check) return;
     const answer = await deps.explainer.followUp(check, question, chatId);
-    await reply(ctx, formatFollowUp(answer));
+    await reply(ctx, formatFollowUp(answer, { aboutCheck: true }));
   }
 
   bot.command("start", (ctx) => reply(ctx, START_TEXT));
@@ -118,7 +118,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: BotFullInfo): 
     }
     if (ctx.chat.type !== "private") return;
     const definition = glossaryAnswer(ctx.message.text);
-    await reply(ctx, definition ? formatFollowUp({ text: definition, source: "rules" }) : NOT_A_MINT_HINT_TEXT);
+    await reply(ctx, definition ? formatFollowUp({ text: definition, source: "rules" }, { aboutCheck: false }) : NOT_A_MINT_HINT_TEXT);
   });
 
   return bot;

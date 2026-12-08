@@ -143,20 +143,26 @@ export function rateLimitedText(retryAfterSeconds: number): string {
 export const AI_NOTE = "Written by AI from the check above. It can be wrong: the report is the source.";
 
 /**
- * The "What this means" message sent after each check report. It ends with the same "Mint:" line as the
- * report, so a reply to either message says which token the question is about.
+ * The "What this means" message sent after each check report. It carries the "Mint:" line of the report,
+ * so a reply to either message says which token the question is about, and the CoinGecko attribution,
+ * since it explains a check built on CoinGecko data.
  */
 export function formatExplanation(explanation: Explanation, mint: string): string {
   const lines = ["*What this means*", escapeMarkdownV2(explanation.text)];
   if (explanation.source === "ai") lines.push(`_${escapeMarkdownV2(AI_NOTE)}_`);
   lines.push(`Mint: \`${escapeCode(mint)}\``);
+  lines.push(escapeMarkdownV2(ATTRIBUTION_LINE));
   return lines.join("\n");
 }
 
-/** The answer to a reply-to-check question. */
-export function formatFollowUp(answer: Explanation): string {
+/**
+ * An answer to a question. `aboutCheck`: the answer is about a token's check (CoinGecko data), so it
+ * carries the attribution. A plain glossary definition uses no CoinGecko data and does not.
+ */
+export function formatFollowUp(answer: Explanation, { aboutCheck }: { aboutCheck: boolean }): string {
   const lines = [escapeMarkdownV2(answer.text)];
   if (answer.source === "ai") lines.push(`_${escapeMarkdownV2(AI_NOTE)}_`);
+  if (aboutCheck) lines.push(escapeMarkdownV2(ATTRIBUTION_LINE));
   return lines.join("\n");
 }
 

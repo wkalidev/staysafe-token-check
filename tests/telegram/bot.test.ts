@@ -9,6 +9,7 @@ import { SolanaDataError } from "@/lib/solana/rpc";
 import { CHAT_RATE_LIMIT, createBot, handleUpdateSafely, type BotDeps } from "@/lib/telegram/bot";
 import {
   AI_NOTE,
+  ATTRIBUTION_LINE,
   CHECK_USAGE_TEXT,
   ERROR_TEXT,
   FOLLOW_UP_NEEDS_MINT_TEXT,
@@ -48,6 +49,7 @@ const BOT_INFO: BotFullInfo = {
 
 type Call = { method: string; payload: Record<string, unknown> };
 // Dummy value: Groq is mocked, nothing leaves the test.
+const ATTRIBUTION = escapeMarkdownV2(ATTRIBUTION_LINE);
 const TEST_GROQ_KEY = "gsk_test_key_not_real_000";
 
 function tokenCheck(overrides: Partial<TokenCheck> = {}): TokenCheck {
@@ -271,7 +273,7 @@ describe("AI explanation (Groq mocked)", () => {
     await bot.handleUpdate(message(MINT));
     expect(sent()).toHaveLength(2);
     expect(lastText()).toBe(
-      `*What this means*\n${escapeMarkdownV2(AI_TEXT)}\n_${escapeMarkdownV2(AI_NOTE)}_\nMint: \`${MINT}\``,
+      `*What this means*\n${escapeMarkdownV2(AI_TEXT)}\n_${escapeMarkdownV2(AI_NOTE)}_\nMint: \`${MINT}\`\n${ATTRIBUTION}`,
     );
   });
 
@@ -369,7 +371,9 @@ describe("follow-up questions (stateless)", () => {
     explainer = createExplainer({ client: createGroqClient({ apiKey: TEST_GROQ_KEY, model: "m" }) });
     build();
     await bot.handleUpdate(message("is liquidity ok?", PRIVATE, { text: `Mint: ${MINT}` }));
-    expect(lastText()).toBe(`${escapeMarkdownV2("The check found no problem with liquidity.")}\n_${escapeMarkdownV2(AI_NOTE)}_`);
+    expect(lastText()).toBe(
+      `${escapeMarkdownV2("The check found no problem with liquidity.")}\n_${escapeMarkdownV2(AI_NOTE)}_\n${ATTRIBUTION}`,
+    );
   });
 
   describe("priority: AI on the replied check first, glossary only as fallback", () => {
@@ -377,7 +381,7 @@ describe("follow-up questions (stateless)", () => {
     // A live answer of this shape was rejected for "no one" and the bare definition was sent instead.
     const CONTEXTUAL =
       "For this token the freeze authority is revoked, so no one can lock holders' tokens. That removes a common way to trap buyers.";
-    const GLOSSARY_REPLY = escapeMarkdownV2(glossaryAnswer(QUESTION) ?? "");
+    const DEFINITION = escapeMarkdownV2(glossaryAnswer(QUESTION) ?? "");
 
     function withClient(respond: () => Promise<Response>) {
       const groq = mockFetch(respond);
@@ -390,7 +394,7 @@ describe("follow-up questions (stateless)", () => {
       const groq = withClient(() => Promise.resolve(jsonResponse({ choices: [{ message: { content: CONTEXTUAL } }] })));
       await bot.handleUpdate(message(QUESTION, PRIVATE, { text: `Mint: ${MINT}` }));
       expect(check).toHaveBeenCalledWith(MINT);
-      expect(lastText()).toBe(`${escapeMarkdownV2(CONTEXTUAL)}\n_${escapeMarkdownV2(AI_NOTE)}_`);
+      expect(lastText()).toBe(`${escapeMarkdownV2(CONTEXTUAL)}\n_${escapeMarkdownV2(AI_NOTE)}_\n${ATTRIBUTION}`);
       const body = JSON.parse(String(groq.mock.calls[0]?.[1]?.body)) as { messages: { content: string }[] };
       expect(body.messages[1]?.content).toContain("<check_result>");
       expect(body.messages[1]?.content).toContain(QUESTION);
@@ -405,14 +409,16 @@ describe("follow-up questions (stateless)", () => {
       if (respond) withClient(respond);
       await bot.handleUpdate(message(QUESTION, PRIVATE, { text: `Mint: ${MINT}` }));
       expect(check).toHaveBeenCalledWith(MINT);
-      expect(lastText()).toBe(GLOSSARY_REPLY);
+      // About the replied check, so it carries the attribution like every message built on CoinGecko data.
+      expect(lastText()).toBe(`${DEFINITION}\n${ATTRIBUTION}`);
       expect(lastText()).not.toContain("Written by AI");
     });
 
     it("a free-standing question with no reply gets the glossary, without the AI or a check", async () => {
       const groq = withClient(() => Promise.resolve(jsonResponse({ choices: [{ message: { content: CONTEXTUAL } }] })));
       await bot.handleUpdate(message(QUESTION));
-      expect(lastText()).toBe(GLOSSARY_REPLY);
+      // A plain definition uses no CoinGecko data: no attribution.
+      expect(lastText()).toBe(DEFINITION);
       expect(groq).not.toHaveBeenCalled();
       expect(check).not.toHaveBeenCalled();
     });

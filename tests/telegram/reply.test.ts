@@ -13,6 +13,8 @@ import {
   escapeCode,
   escapeMarkdownV2,
   formatCheckReply,
+  formatExplanation,
+  formatFollowUp,
   rateLimitedText,
 } from "@/lib/telegram/reply";
 import { MINT, cleanMint, healthyMarket } from "../score/factories";
@@ -164,5 +166,22 @@ describe("static texts", () => {
     expect(START_TEXT).toContain(escapeMarkdownV2(HONESTY_NOTE));
     expect(START_TEXT).toContain(escapeMarkdownV2(ATTRIBUTION_LINE));
     expect(rateLimitedText(1)).toContain("1 second and");
+  });
+});
+
+describe("CoinGecko attribution on AI and rule-based messages", () => {
+  const attribution = escapeMarkdownV2(ATTRIBUTION_LINE);
+
+  it("every message about a check carries it, whoever wrote the text", () => {
+    for (const source of ["ai", "rules"] as const) {
+      expect(formatExplanation({ text: "Some text.", source }, MINT).split("\n").at(-1)).toBe(attribution);
+      expect(formatFollowUp({ text: "Some text.", source }, { aboutCheck: true }).split("\n").at(-1)).toBe(attribution);
+    }
+  });
+
+  it("a plain glossary definition, which uses no CoinGecko data, does not", () => {
+    expect(formatFollowUp({ text: "Rug pull: a definition.", source: "rules" }, { aboutCheck: false })).not.toContain(
+      "Coingecko",
+    );
   });
 });
