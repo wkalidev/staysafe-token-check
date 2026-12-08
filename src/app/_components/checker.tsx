@@ -11,6 +11,9 @@ import { ResultView } from "./result-view";
 
 type Settled = { key: string; outcome: CheckOutcome };
 
+// Shared by "Try one" and "What we check" so the two labels always match. Only the hero eyebrow is lime.
+const MONO_LABEL = "font-mono text-xs font-normal uppercase tracking-wider text-muted";
+
 /**
  * The mint lives in ?mint=, so a shared link reopens the same check.
  * Only our own /api/check is called; nothing here talks to CoinGecko or the RPC.
@@ -108,7 +111,7 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
             {emptyHint ? "Enter a mint address first." : "Paste the token's mint address, not a wallet or pool."}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="font-mono text-xs uppercase tracking-wider text-muted">Try one</span>
+            <span className={MONO_LABEL}>Try one</span>
             {exampleMints().map((example) => (
               <button
                 key={example.mint}
@@ -195,7 +198,7 @@ function ErrorBox({ title, children, onRetry }: { title: string; children: React
 function WhatWeCheck() {
   return (
     <section aria-labelledby="what-we-check-title" className="flex flex-col gap-3">
-      <h2 id="what-we-check-title" className="font-mono text-xs uppercase tracking-wider text-muted">
+      <h2 id="what-we-check-title" className={MONO_LABEL}>
         What we check
       </h2>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
