@@ -7,7 +7,9 @@ import Image from "next/image";
  */
 export function HeroFrame({ hero, children }: { hero: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="relative isolate">
+    // overflow-x-clip: the input's glow reaches past the edges and made phones scroll sideways. Clip, unlike
+    // hidden, keeps the glow visible above and below.
+    <section className="relative isolate overflow-x-clip">
       <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[calc(-1*var(--header-h))] -z-10 overflow-hidden">
         {/* Ken Burns drift on a wrapper (transform only); the overlay stays still on top. */}
         <div className="ken-burns absolute inset-0">
