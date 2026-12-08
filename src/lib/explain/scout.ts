@@ -51,13 +51,14 @@ export const SCOUT_SYSTEM_PROMPT = [
   "- No figures at all: no amounts, percentages, ages or counts, neither in digits nor in words.",
   "- Never name a token. Never say or imply that any token is safe, secure, legit or guaranteed; never use the word \"safe\".",
   "- Never give buy, sell, hold or investment advice, never predict prices, never tell the reader what to do.",
+  "- The findings are the ones seen most often among flagged tokens, not shared by all of them: never say every token had them.",
   "- Base the sentence only on <scan_result>. Plain text only: no markdown, no lists, no emojis.",
 ].join("\n");
 
 export function scoutSummaryMessages(facts: ScoutFacts): ChatMessage[] {
   const scan = {
     share_of_checked_tokens_flagged: facts.flagged,
-    most_common_findings: facts.findings.slice(0, 3).map((f) => cleanUntrusted(f, 60)),
+    findings_seen_most_often_among_flagged_tokens: facts.findings.slice(0, 3).map((f) => cleanUntrusted(f, 60)),
   };
   return [
     { role: "system", content: SCOUT_SYSTEM_PROMPT },

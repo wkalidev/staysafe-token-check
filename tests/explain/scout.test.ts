@@ -66,6 +66,7 @@ describe("AI scout summary", () => {
     const [system, user] = scoutSummaryMessages(FACTS);
     expect(system?.content).toContain("Never name a token");
     expect(system?.content).toContain("No figures at all");
+    expect(system?.content).toContain("never say every token had them");
     expect(user?.content).toContain('"share_of_checked_tokens_flagged": "most"');
     expect(user?.content).not.toMatch(/\d/);
   });
