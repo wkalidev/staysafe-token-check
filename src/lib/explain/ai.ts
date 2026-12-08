@@ -227,6 +227,41 @@ function tidy(text: string): string {
 
 export type Explanation = { text: string; source: "ai" | "rules" };
 
+/**
+ * Asks the model and validates the answer. A rejected answer gets one corrective retry: the model is told
+ * which rule it broke and the new answer goes through the same validator. Rules are never relaxed for it.
+ * Throws LlmError when there is no acceptable answer.
+ */
+export async function completeValidated(client: LlmClient, messages: ChatMessage[]): Promise<string> {
+  let answer = await client.complete(messages);
+  let rejection = validateAnswer(answer);
+  if (rejection) {
+    answer = await client.complete([
+      ...messages,
+      { role: "assistant", content: answer },
+      { role: "user", content: RETRY_NOTE[rejection] },
+    ]);
+    rejection = validateAnswer(answer);
+  }
+  if (rejection) throw new LlmError("rejected", `answer rejected: ${rejection}`, rejection);
+  return tidy(answer);
+}
+
+/** completeValidated, or `fallback` (logged by kind, and rule for a rejection) when it fails. */
+export async function answerOrFallback(client: LlmClient, messages: ChatMessage[], fallback: string): Promise<Explanation> {
+  try {
+    return { text: await completeValidated(client, messages), source: "ai" };
+  } catch (err) {
+    // Kind (and, for a rejected answer, which rule it broke) only: never the key, the prompt or the model's text.
+    if (err instanceof LlmError && err.rejection) {
+      console.error("[explain] using rule-based text", { kind: err.kind, reason: err.rejection });
+    } else {
+      console.error("[explain] using rule-based text", { kind: err instanceof LlmError ? err.kind : "unexpected" });
+    }
+    return { text: fallback, source: "rules" };
+  }
+}
+
 export type Explainer = {
   explain(check: TokenCheck, chatId: number): Promise<Explanation>;
   followUp(check: TokenCheck, question: string, chatId: number): Promise<Explanation>;
@@ -245,30 +280,7 @@ export function createExplainer({
     if (!client) return { text: fallback, source: "rules" };
     const key = `chat:${chatId}`;
     if (!perMinute.check(key).ok || !perDay.check(key).ok) return { text: fallback, source: "rules" };
-    try {
-      let answer = await client.complete(messages);
-      let rejection = validateAnswer(answer);
-      if (rejection) {
-        // One corrective retry, inside the same rate-limit slot: the model is told which rule it broke and
-        // the new answer goes through the same validator. Rules are never relaxed for it.
-        answer = await client.complete([
-          ...messages,
-          { role: "assistant", content: answer },
-          { role: "user", content: RETRY_NOTE[rejection] },
-        ]);
-        rejection = validateAnswer(answer);
-      }
-      if (rejection) throw new LlmError("rejected", `answer rejected: ${rejection}`, rejection);
-      return { text: tidy(answer), source: "ai" };
-    } catch (err) {
-      // Kind (and, for a rejected answer, which rule it broke) only: never the key, the prompt or the model's text.
-      if (err instanceof LlmError && err.rejection) {
-        console.error("[explain] using rule-based text", { kind: err.kind, reason: err.rejection });
-      } else {
-        console.error("[explain] using rule-based text", { kind: err instanceof LlmError ? err.kind : "unexpected" });
-      }
-      return { text: fallback, source: "rules" };
-    }
+    return answerOrFallback(client, messages, fallback);
   }
 
   return {
