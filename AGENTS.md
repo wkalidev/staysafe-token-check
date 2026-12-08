@@ -24,3 +24,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Every screen showing CoinGecko data must display "Data by Coingecko API".
 - Small, focused commits with conventional messages. No AI attribution in commits or code.
 - Before pushing: `npm run scan:secrets && npm run lint && npm run typecheck && npm test`.
+- Every commit must pass that full gate on its own. Order changes so tests never depend on code from a later commit.
+- Never run a formatter over the whole tree; format only the files you touched.
