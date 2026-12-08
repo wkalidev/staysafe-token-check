@@ -68,7 +68,7 @@ describe("GET /api/check", () => {
   it("always carries the CoinGecko attribution", async () => {
     const body = await (await GET(request(`?mint=${MINT}`))).json();
     expect(body.attribution).toBe(ATTRIBUTION);
-    expect(ATTRIBUTION).toBe("Data by CoinGecko API");
+    expect(ATTRIBUTION).toBe("Data by Coingecko API");
   });
 
   it("trims whitespace around the mint", async () => {
