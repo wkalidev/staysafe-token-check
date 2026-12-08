@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { fetchCheck, type CheckOutcome } from "@/lib/ui/check-api";
+import { WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
 import { Icon } from "./icons";
 import { ResultView } from "./result-view";
@@ -44,9 +45,8 @@ export function Checker() {
     setInput(mint);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const value = input.trim();
+  function run(raw: string) {
+    const value = raw.trim();
     if (!value) {
       setEmptyHint(true);
       return;
@@ -59,12 +59,22 @@ export function Checker() {
     router.push(`${pathname}?mint=${encodeURIComponent(value)}`, { scroll: false });
   }
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    run(input);
+  }
+
+  function tryExample(exampleMint: string) {
+    setInput(exampleMint);
+    run(exampleMint);
+  }
+
   const outcome = key && settled?.key === key ? settled.outcome : null;
   const loading = key !== null && outcome === null;
 
   return (
     <div className="flex flex-col gap-8">
-      <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
+      <form onSubmit={submit} className="glow flex flex-col gap-2" noValidate>
         <label htmlFor={inputId} className="text-sm font-medium">
           Solana token mint address
         </label>
@@ -95,6 +105,21 @@ export function Checker() {
         <p id={hintId} className="text-xs text-muted">
           {emptyHint ? "Enter a mint address first." : "Paste the token's mint address, not a wallet or pool."}
         </p>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="font-mono text-xs uppercase tracking-wider text-muted">Try one</span>
+          {exampleMints().map((example) => (
+            <button
+              key={example.mint}
+              type="button"
+              onClick={() => tryExample(example.mint)}
+              disabled={loading}
+              className="rounded-full border border-border bg-surface px-3 py-1 text-xs hover:border-ok hover:text-ok disabled:opacity-60"
+              aria-label={`Check ${example.label}`}
+            >
+              {example.label}
+            </button>
+          ))}
+        </div>
       </form>
 
       {/* Persistent live region: screen readers announce the verdict or error when it changes. */}
@@ -102,6 +127,7 @@ export function Checker() {
         {announcement(loading, outcome)}
       </p>
 
+      {key === null && <WhatWeCheck />}
       {loading && <Skeleton />}
       {outcome && <OutcomeView outcome={outcome} onRetry={() => setRerun((n) => n + 1)} />}
     </div>
@@ -158,6 +184,24 @@ function ErrorBox({ title, children, onRetry }: { title: string; children: React
         )}
       </div>
     </div>
+  );
+}
+
+function WhatWeCheck() {
+  return (
+    <section aria-labelledby="what-we-check-title" className="flex flex-col gap-3">
+      <h2 id="what-we-check-title" className="font-mono text-xs uppercase tracking-wider text-muted">
+        What we check
+      </h2>
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {WHAT_WE_CHECK.map((item) => (
+          <li key={item.title} className="rounded-lg border border-border bg-surface/80 p-3">
+            <p className="font-mono text-sm font-semibold">{item.title}</p>
+            <p className="text-sm text-muted">{item.line}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
