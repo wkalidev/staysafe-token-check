@@ -1,0 +1,141 @@
+import "server-only";
+import { z } from "zod";
+import { parseMintAddress } from "@/lib/address";
+import { CoinGeckoError } from "@/lib/coingecko/client";
+import type { TokenMarketResult } from "@/lib/coingecko/market";
+import { createRateLimiter } from "@/lib/rate-limit";
+import type { TokenCheck } from "@/lib/score/check";
+import { SolanaDataError } from "@/lib/solana/rpc";
+import type { MintSecurityResult } from "@/lib/solana/mint";
+
+export const ATTRIBUTION = "Data by CoinGecko API";
+
+export const CHECK_RATE_LIMIT = { limit: 20, windowMs: 60_000 } as const;
+
+// Per IP, in memory: resets on cold start and counts per server instance (see createRateLimiter).
+export const checkRateLimiter = createRateLimiter(CHECK_RATE_LIMIT);
+
+const QuerySchema = z.object({
+  mint: z
+    .array(z.string())
+    .length(1)
+    .transform((values, ctx) => {
+      const address = parseMintAddress(values[0]);
+      if (!address) {
+        ctx.addIssue({ code: "custom", message: "invalid mint" });
+        return z.NEVER;
+      }
+      return address;
+    }),
+});
+
+/** Parsed mint address, or null. Never echoes the raw input. */
+export function parseCheckQuery(params: URLSearchParams): string | null {
+  const parsed = QuerySchema.safeParse({ mint: params.getAll("mint") });
+  return parsed.success ? parsed.data.mint : null;
+}
+
+/**
+ * Client IP for rate limiting. The first x-forwarded-for entry is set by the hosting proxy
+ * (Vercel overwrites it); behind an untrusted proxy it is spoofable, which only weakens this
+ * best-effort limit. All callers without an IP share one bucket.
+ */
+export function clientIp(headers: Headers): string {
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+const ERROR_KINDS = new Set([
+  "timeout",
+  "network",
+  "rate_limited",
+  "not_found",
+  "unauthorized",
+  "http",
+  "invalid_response",
+  "rpc",
+  "unexpected",
+]);
+
+/** Error kind safe to log or return. Never the message (it may quote a URL or key). */
+export function errorKind(err: unknown): string {
+  if (err instanceof CoinGeckoError || err instanceof SolanaDataError) return err.kind;
+  return "unexpected";
+}
+
+const safeKind = (kind: string | undefined) => (kind === undefined ? undefined : ERROR_KINDS.has(kind) ? kind : "unexpected");
+
+function publicMarket(market: TokenMarketResult | null) {
+  if (!market) return null;
+  if (market.status !== "listed") return { status: market.status };
+  return {
+    status: market.status,
+    token: market.token ? { name: market.token.name, symbol: market.token.symbol } : null,
+    totalLiquidityUsd: market.totalLiquidityUsd,
+    volume24hUsd: market.volume24hUsd,
+    oldestPoolAgeDays: market.oldestPoolAgeDays,
+    pools: market.pools.map((p) => ({
+      address: p.address,
+      name: p.name,
+      dexId: p.dexId,
+      baseTokenAddress: p.baseTokenAddress,
+      quoteTokenAddress: p.quoteTokenAddress,
+      liquidityUsd: p.liquidityUsd,
+      volume24hUsd: p.volume24hUsd,
+      createdAt: p.createdAt,
+    })),
+    skippedPools: market.skippedPools,
+  };
+}
+
+function publicMint(mint: MintSecurityResult | null) {
+  if (!mint) return null;
+  switch (mint.status) {
+    case "ok":
+      return {
+        status: mint.status,
+        mint: mint.mint,
+        tokenProgram: mint.tokenProgram,
+        isToken2022: mint.isToken2022,
+        mintAuthority: mint.mintAuthority,
+        freezeAuthority: mint.freezeAuthority,
+        decimals: mint.decimals,
+        supply: mint.supply,
+        extensions: [...mint.extensions],
+      };
+    case "not_a_mint":
+      return { status: mint.status, owner: mint.owner };
+    default:
+      return { status: mint.status };
+  }
+}
+
+/** Allowlist of what the API returns. Anything not named here never reaches the client. */
+export function toCheckResponse(check: TokenCheck) {
+  const { holders, errors } = check.data;
+  return {
+    mint: check.mint,
+    verdict: check.verdict,
+    signals: check.signals.map((s) => ({ id: s.id, severity: s.severity, label: s.label, detail: s.detail })),
+    data: {
+      market: publicMarket(check.data.market),
+      mint: publicMint(check.data.mint),
+      holders: holders
+        ? {
+            source: holders.source,
+            top10Share: holders.top10Share,
+            holders: holders.holders.map((h) => ({ address: h.address, label: h.label, percentage: h.percentage })),
+          }
+        : null,
+      errors: {
+        market: safeKind(errors.market),
+        mint: safeKind(errors.mint),
+        holders: safeKind(errors.holders),
+      },
+    },
+    checkedAt: check.checkedAt,
+    attribution: ATTRIBUTION,
+  };
+}
+
+export type CheckResponse = ReturnType<typeof toCheckResponse>;
