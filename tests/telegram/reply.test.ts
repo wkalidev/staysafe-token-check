@@ -115,7 +115,22 @@ describe("formatCheckReply", () => {
     expect(text.replace(tokenLine ?? "", "")).not.toMatch(/e\.vil|@me/);
   });
 
-  it("says when nothing fired, and names on-chain token accounts and missing data honestly", () => {
+  it("with no signals, leaves the signal section out: the verdict note already says nothing fired", () => {
+    const text = formatCheckReply(check({ verdict: "looks_ok", signals: [] }));
+    const lines = text.split("\n");
+    expect(lines.slice(0, 2)).toEqual([
+      "🟢 *No major red flags found*",
+      escapeMarkdownV2("None of our automated checks fired. This is not an audit and does not rule out risk."),
+    ]);
+    expect(text).not.toContain("Top signals:");
+    expect(text.match(/checks fired/g)).toHaveLength(1);
+    // The mint line is followed by one blank line, then straight to the facts.
+    expect(lines[lines.findIndex((l) => l.startsWith("Mint: ")) + 2]).toBe("Liquidity: $2,465");
+    expect(text).not.toMatch(/\n\n\n/);
+    expect(lint(text)).toEqual({ ok: true, bare: [] });
+  });
+
+  it("names on-chain token accounts and missing data honestly", () => {
     const text = formatCheckReply(
       check({
         verdict: "unknown",
@@ -128,7 +143,6 @@ describe("formatCheckReply", () => {
         },
       }),
     );
-    expect(text).toContain("None of our checks fired\\.");
     expect(text).toContain("Top 10 token accounts: 99\\.59%");
     expect(text).toContain("Liquidity: —");
     expect(text).toContain("Market data \\(Coingecko\\) was unavailable\\.");

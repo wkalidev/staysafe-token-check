@@ -75,6 +75,7 @@ export function formatCheckReply(check: TokenCheck): string {
   }
   lines.push(`Mint: \`${escapeCode(check.mint)}\``, "");
 
+  // No signals: no section. The verdict note above already says nothing fired.
   const top = sortSignals(check.signals).slice(0, 3);
   if (top.length > 0) {
     lines.push("Top signals:");
@@ -82,10 +83,8 @@ export function formatCheckReply(check: TokenCheck): string {
     if (check.signals.length > top.length) {
       lines.push(escapeMarkdownV2(`+${check.signals.length - top.length} more in the full report`));
     }
-  } else {
-    lines.push(escapeMarkdownV2("None of our checks fired."));
+    lines.push("");
   }
-  lines.push("");
 
   const holderTerm = holders?.source === "rpc" ? "Top 10 token accounts" : "Top 10 holders";
   const holderValue = holders ? formatPercent(holders.top10Share) + holderShareSuffix(holders) : formatPercent(null);
