@@ -104,3 +104,12 @@ export function rateLimitMessage(retryAfterSeconds: number | null): string {
 export function formatAuthority(authority: string | null): string {
   return authority === null ? "Revoked" : truncateAddress(authority);
 }
+
+/** Facts labels say exactly what was measured. "Top" = the 20 most traded pools CoinGecko lists. */
+export function liquidityTerm(scope: "all_pools" | "top_pools" | null): string {
+  return scope === "top_pools" ? "Liquidity (top pools)" : "Liquidity";
+}
+
+export function poolAgeTerm(allPoolsSeen: boolean | null): string {
+  return allPoolsSeen === false ? "Oldest of top pools" : "Oldest pool age";
+}

@@ -73,7 +73,10 @@ function publicMarket(market: TokenMarketResult | null) {
     token: market.token ? { name: market.token.name, symbol: market.token.symbol } : null,
     totalLiquidityUsd: market.totalLiquidityUsd,
     volume24hUsd: market.volume24hUsd,
+    liquidityScope: market.liquidityScope,
     oldestPoolAgeDays: market.oldestPoolAgeDays,
+    allPoolsSeen: market.allPoolsSeen,
+    implausiblePools: market.implausiblePools,
     pools: market.pools.map((p) => ({
       address: p.address,
       name: p.name,
@@ -83,6 +86,7 @@ function publicMarket(market: TokenMarketResult | null) {
       liquidityUsd: p.liquidityUsd,
       volume24hUsd: p.volume24hUsd,
       createdAt: p.createdAt,
+      implausibleReserve: p.implausibleReserve,
     })),
     skippedPools: market.skippedPools,
   };

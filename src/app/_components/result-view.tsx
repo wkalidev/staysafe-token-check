@@ -7,6 +7,8 @@ import {
   formatAge,
   formatPercent,
   formatUsd,
+  liquidityTerm,
+  poolAgeTerm,
   sortSignals,
   sourceDownMessages,
   verdictCopy,
@@ -123,13 +125,13 @@ export function ResultView({ result }: { result: CheckResult }) {
           Raw facts
         </h2>
         <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
-          <Fact term="Liquidity" mono>
+          <Fact term={liquidityTerm(listed?.liquidityScope ?? null)} mono>
             {listed ? <CountUp key={runKey} value={listed.totalLiquidityUsd} format={formatUsd} /> : EMPTY}
           </Fact>
           <Fact term="24h volume" mono>
             {listed ? <CountUp key={runKey} value={listed.volume24hUsd} format={formatUsd} /> : EMPTY}
           </Fact>
-          <Fact term="Oldest pool age" value={listed ? formatAge(listed.oldestPoolAgeDays) : EMPTY} mono />
+          <Fact term={poolAgeTerm(listed?.allPoolsSeen ?? null)} value={listed ? formatAge(listed.oldestPoolAgeDays) : EMPTY} mono />
           <Fact term={holders?.source === "rpc" ? "Top 10 token accounts" : "Top 10 holders"} mono>
             {holders ? <CountUp key={runKey} value={holders.top10Share} format={formatPercent} /> : EMPTY}
           </Fact>
