@@ -6,12 +6,20 @@ export const EMPTY = "—";
 export const HONESTY_NOTE =
   "This is a quick automated check, not financial advice. A clean result does not mean a token is safe.";
 
-const usdWhole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+// Fraction digits are always set explicitly: the currency defaults differ between ICU versions
+// (Node 22 renders compact $3.4B as "$3.40B", Node 24 as "$3.4B").
+const usdWhole = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
 const usdCents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const usdCompact = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   notation: "compact",
+  minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
 
