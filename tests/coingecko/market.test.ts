@@ -73,6 +73,55 @@ describe("getTokenMarket", () => {
     expect(result.token).toBeNull(); // info 404 is not fatal
   });
 
+  it("ignores a token total CoinGecko has not computed yet, instead of reporting $0 liquidity", async () => {
+    // Regression, 2026-12-08: a token hours old had one pool holding $183,450.98 while the token endpoint
+    // said total_reserve_in_usd "0.0000003600568236". Capping by it showed "Total liquidity is $0".
+    const fresh = {
+      data: [
+        {
+          id: "solana_FRESHPOOL",
+          type: "pool",
+          attributes: {
+            address: "FRESHPOOL",
+            name: "FYRO / SOL",
+            pool_created_at: "2026-12-07T20:22:14Z",
+            reserve_in_usd: "183450.9769",
+            volume_usd: { h24: "146896.48" },
+          },
+          relationships: {
+            base_token: { data: { id: `solana_${MINT}`, type: "token" } },
+            quote_token: { data: { id: "solana_So11111111111111111111111111111111111111112", type: "token" } },
+          },
+        },
+      ],
+    };
+    const notComputed = {
+      data: {
+        attributes: {
+          address: MINT,
+          name: "Fyro",
+          symbol: "FYRO",
+          total_reserve_in_usd: "0.0000003600568236",
+          volume_usd: { h24: "0.0" },
+        },
+      },
+    };
+    serve({ pools: jsonResponse(fresh), token: jsonResponse(notComputed) });
+    const result = await getTokenMarket(MINT, { now: NOW });
+    if (result.status !== "listed") throw new Error("expected listed");
+    expect(result.totalLiquidityUsd).toBeCloseTo(183450.9769, 4);
+    expect(result.volume24hUsd).toBeCloseTo(146896.48, 2);
+    expect(result.liquidityScope).toBe("all_pools"); // every pool was seen
+  });
+
+  it("still lets a computed CoinGecko total lower our figure when every pool was seen", async () => {
+    const lower = { data: { attributes: { address: MINT, name: "T", symbol: "T", total_reserve_in_usd: "1000" } } };
+    serve({ pools: jsonResponse(pools), token: jsonResponse(lower) });
+    const result = await getTokenMarket(MINT, { now: NOW });
+    if (result.status !== "listed") throw new Error("expected listed");
+    expect(result.totalLiquidityUsd).toBe(1000);
+  });
+
   it("throws invalid_response when no pool passes validation", async () => {
     serve({ pools: jsonResponse({ data: [{ id: "x" }, { nope: true }] }) });
     await expect(getTokenMarket(MINT)).rejects.toMatchObject({ kind: "invalid_response" });

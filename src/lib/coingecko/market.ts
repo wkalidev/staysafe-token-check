@@ -65,6 +65,17 @@ export type GetTokenMarketOptions = {
 };
 
 /**
+ * Below this, CoinGecko's token-level total is treated as not computed yet. For tokens a few hours old it
+ * returns figures like $0.00000036 while their only pool holds six figures; capping our sum by that
+ * showed "Total liquidity is $0" for every new token.
+ */
+export const CG_TOTAL_MIN_USD = 1;
+
+function computedTotal(value: number | null | undefined): number | null {
+  return value === null || value === undefined || value < CG_TOTAL_MIN_USD ? null : value;
+}
+
+/**
  * Market data for a Solana mint from CoinGecko onchain.
  *
  * Pools are ranked by 24h volume, not by CoinGecko's default (volume x liquidity): spam pools that pair a
@@ -120,8 +131,8 @@ export async function getTokenMarket(
   const ownVolume = sum(plausible.map((p) => p.volume24hUsd));
 
   const attrs = info?.data.attributes;
-  const cgLiquidity = attrs?.total_reserve_in_usd ?? null;
-  const cgVolume = attrs?.volume_usd?.h24 ?? null;
+  const cgLiquidity = computedTotal(attrs?.total_reserve_in_usd);
+  const cgVolume = computedTotal(attrs?.volume_usd?.h24);
 
   let totalLiquidityUsd: number;
   let volume24hUsd: number;
