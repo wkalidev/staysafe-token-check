@@ -90,8 +90,7 @@ export function scoutFacts(checks: readonly TokenCheck[]): ScoutFacts {
 
 function tokenName(c: TokenCheck): string {
   const token = c.data.market?.status === "listed" ? c.data.market.token : null;
-  const name = token ? cleanName(`${token.name} (${token.symbol})`) : "";
-  return name || truncateAddress(c.mint);
+  return token ? cleanName(`${token.name} (${token.symbol})`) : "";
 }
 
 /** A MarkdownV2 inline link: inside (...) only ) and \ need escaping. */
@@ -99,8 +98,11 @@ function link(text: string, url: string): string {
   return `[${escapeMarkdownV2(text)}](${url.replace(/[)\\]/g, (ch) => `\\${ch}`)})`;
 }
 
+// The short mint tells apart tokens with the same name (copycats often launch several at once).
 function tokenLine(c: TokenCheck, emoji: string): string {
-  return `${emoji} \`${escapeCode(tokenName(c))}\` · ${link("full check", reportUrl(c.mint))}`;
+  const name = tokenName(c);
+  const short = `\`${truncateAddress(c.mint)}\``;
+  return `${emoji} ${name ? `\`${escapeCode(name)}\` ${short}` : short} · ${link("full check", reportUrl(c.mint))}`;
 }
 
 export type BriefInput = {

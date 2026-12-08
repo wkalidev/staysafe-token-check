@@ -121,7 +121,7 @@ describe("formatBrief", () => {
 
   it("shows a hostile token name only inside a code span, where it cannot format or link", () => {
     const line = brief.split("\n").find((l) => l.startsWith("🔴")) ?? "";
-    expect(line).toMatch(/^🔴 `SAFE 100x\]\(https:\/\/evil\.example\) [^`]*` · \[full check\]\(https:\/\/check\.wkalidev\.com\//);
+    expect(line).toMatch(/^🔴 `SAFE 100x\]\(https:\/\/evil\.example\) [^`]*` `So11…111A` · \[full check\]\(https:\/\/check\.wkalidev\.com\//);
     // Outside code spans, only our three "full check" links are links.
     const outsideCode = brief.replace(/`[^`]*`/g, "");
     expect(outsideCode.match(/\]\(https?:/g)).toHaveLength(3);
@@ -140,6 +140,25 @@ describe("formatBrief", () => {
     const ai = formatBrief({ day: DAY, candidates: 1, checks, failed: 0, summary: { text: "A short line.", source: "ai" } });
     expect(ai).toContain(`_${escapeMarkdownV2(SCOUT_AI_NOTE)}_`);
     expect(brief).not.toContain(escapeMarkdownV2(SCOUT_AI_NOTE));
+  });
+
+  it("shows a short mint next to each name, so tokens with the same name are told apart", () => {
+    const twins = [
+      tokenCheck("5rMsN4ndKBjfpid5cd3K5UMZWPNFq8wYras5bKua51Yk", "high_risk", [MINTING], "XMR"),
+      tokenCheck("4kHFyxj9zXRVz3wNVVBnFvYLpfJEpZEAUwrSAm214RW2", "high_risk", [MINTING], "XMR"),
+    ];
+    const lines = formatBrief({ day: DAY, candidates: 2, checks: twins, failed: 0, summary: RULES })
+      .split("\n")
+      .filter((l) => l.startsWith("🔴"));
+    expect(lines[0]).toMatch(/^🔴 `XMR \(TST\)` `5rMs…51Yk` · \[full check\]/);
+    expect(lines[1]).toMatch(/^🔴 `XMR \(TST\)` `4kHF…4RW2` · \[full check\]/);
+  });
+
+  it("shows the short mint once for a token with no name", () => {
+    const unnamed = tokenCheck(mints[0]!, "high_risk", [MINTING]);
+    unnamed.data.market = healthyMarket({ token: null });
+    const brief = formatBrief({ day: DAY, candidates: 1, checks: [unnamed], failed: 0, summary: RULES });
+    expect(brief.split("\n").find((l) => l.startsWith("🔴"))).toMatch(/^🔴 `So11…111A` · \[full check\]/);
   });
 
   it("caps the flagged list", () => {
