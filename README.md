@@ -4,6 +4,7 @@ Paste a Solana token's mint address and see, in a few seconds, what its creator 
 
 - **Web:** [check.wkalidev.com](https://check.wkalidev.com)
 - **Telegram:** [@wkalidev_tokencheck_bot](https://t.me/wkalidev_tokencheck_bot)
+- **Demo video (2 min):** [youtu.be/_kqTK9ckdGI](https://youtu.be/_kqTK9ckdGI)
 
 > Data by Coingecko API
 
@@ -50,7 +51,7 @@ These are numbers we measured on the live site during development, not estimates
 
 ![USDC result, with the spam pool listed as ignored](docs/images/usdc-desktop.png)
 
-## How the CoinGecko API is used
+## How Coingecko API is used
 
 All calls are server-side, from `src/lib/coingecko/`, and every response is validated with zod before use.
 
@@ -59,9 +60,47 @@ All calls are server-side, from `src/lib/coingecko/`, and every response is vali
 | `GET /onchain/networks/solana/tokens/{mint}` | Name, symbol and CoinGecko's token-level liquidity total across all pools |
 | `GET /onchain/networks/solana/tokens/{mint}/pools` | Pools sorted by 24h volume: liquidity, volume, pool creation dates and spam pool detection |
 | `GET /onchain/networks/solana/tokens/{mint}/top_holders` | Top holders by owner wallet, for holder concentration |
-| `GET /onchain/networks/solana/new_pools` | The "Fresh pool" button: picks a token from a pool created in the last few minutes |
+| `GET /onchain/networks/solana/new_pools` | The "Fresh pool" button: picks a token from a pool created in the last few minutes. Also the scout's fallback source |
+| `GET /onchain/pools/megafilter` | The daily scout: Solana pools created in the last 24 hours with at least $2,000 of liquidity and $1,000 of 24h volume, most traded first |
 
-The Solana RPC (Helius in production) is used for what the market data cannot show: `getAccountInfo` for the mint's authorities and Token-2022 extensions, `getTokenLargestAccounts` as the holder fallback, and `getMultipleAccounts` to recognize pool and DEX program accounts among the top holders.
+Every screen and message built on this data says "Data by Coingecko API": the web page, each bot report, explanation and follow-up about a token, and the scout's daily brief.
+
+## How Solana is used
+
+CoinGecko shows the market. The chain shows what the token's creator can still do, so the mint itself is read from a Solana RPC (Helius in production), read-only:
+
+| RPC method | Used for |
+| --- | --- |
+| `getAccountInfo` | The mint account: mint and freeze authorities, supply, and Token-2022 extensions (permanent delegate, transfer hook, transfer fee and who can change it) |
+| `getTokenLargestAccounts` | The 20 largest token accounts, as the holder fallback when CoinGecko has no holder data |
+| `getMultipleAccounts` | The owners of those accounts, to recognize pool and DEX program accounts among the top holders |
+
+The raw account data is decoded and validated with zod; nothing is signed or sent.
+
+## Autonomous agent
+
+The **new-pool scout** runs on its own once a day and posts a short brief to a Telegram channel: which of the day's new Solana tokens the check flags and why, and which raise no major red flag.
+
+1. **Find.** Vercel Cron calls `/api/scout` at 12:00 UTC. The scout asks CoinGecko's megafilter for Solana pools created in the last 24 hours with real liquidity and trading (falling back to `new_pools`), skips the quote side (SOL, USDC, USDT) and keeps the first 20 base tokens.
+2. **Check.** Each token goes through the same `checkToken` as the site and the bot, three at a time, sharing its cache. A check that fails is counted and logged by error kind, and the run goes on.
+3. **Rank.** High risk first, then the tokens with more critical and warning findings, then thinner liquidity. Tokens where nothing fired are listed by liquidity.
+4. **Post.** One message: the five worst flagged tokens with their top two reasons, up to three with "No major red flags (not an audit)", each linked to its full check on [check.wkalidev.com](https://check.wkalidev.com), and "Data by Coingecko API" at the end.
+
+It is built to be trusted without anyone watching:
+
+- **Every figure comes from the checks.** Reasons are the check's own findings, word for word ("Mint authority is active", "Total liquidity is $4,662", "Top 10 token accounts hold 88.18% of supply"). The optional one-line AI summary sees only words of ours: the share of tokens flagged and the commonest findings, each with its own share ("most", "some"), and never a token name or a number. It goes through the same validator as the bot, with one corrective retry, and falls back to a rule-based sentence. It is labelled as written by AI.
+- **Once a day, even if retried.** Each brief is pinned in the channel, and a run first reads the pinned message: if today's brief is there, it stops before spending any API call. The same instance also remembers the last day it posted, and concurrent triggers share one run.
+- **Never public.** `/api/scout` answers only with `Authorization: Bearer <CRON_SECRET>`, compared in constant time. Without `CRON_SECRET` the route does not exist (404).
+- **Untrusted names stay inert.** Token names only appear inside code spans, so a name like `SAFE 100x](https://…)` can neither format the message nor create a link.
+- **Never "safe", never advice.** The brief says "No major red flags (not an audit)" and ends with "Automated checks, not an audit and not financial advice."
+
+A manual run, for example after changing the channel:
+
+```bash
+curl -X POST https://check.wkalidev.com/api/scout -H "Authorization: Bearer $CRON_SECRET"
+```
+
+It answers with what it did (`posted`, with counts, or `already_posted`).
 
 ## Architecture
 
@@ -74,7 +113,12 @@ flowchart LR
   CHK --> CG[CoinGecko onchain API]
   CHK --> RPC[Solana RPC]
   CHK --> RULES[Scoring rules]
+  CRON[Vercel Cron, daily] -->|Bearer secret| SC[New-pool scout]
+  SC -->|megafilter, new_pools| CG
+  SC --> CHK
+  SC -->|one brief, pinned| CH[Telegram channel]
   BOT --> AI[Groq, optional]
+  SC --> AI
   AI -. rejected, slow or off .-> RB[Rule-based text]
 ```
 
@@ -151,6 +195,8 @@ npm run dev
 | `TELEGRAM_WEBHOOK_SECRET` | for the bot | Checked on every webhook call |
 | `STAYSAFE_LLM_KEY` | no | Groq API key for AI explanations |
 | `STAYSAFE_LLM_MODEL` | no | Groq model (default `openai/gpt-oss-20b`) |
+| `CRON_SECRET` | for the scout | At least 16 characters. Vercel Cron sends it; manual runs must too |
+| `SCOUT_CHANNEL_ID` | for the scout | `@channelname` or `-100…` id of the channel the bot posts the brief to |
 
 Checks, the same as CI:
 
@@ -158,7 +204,7 @@ Checks, the same as CI:
 npm run scan:secrets && npm run lint && npm run typecheck && npm test
 ```
 
-There are 423 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are 480 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 
