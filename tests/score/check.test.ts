@@ -10,6 +10,8 @@ import { AUTHORITY, MINT, cleanMint, healthyMarket } from "./factories";
 vi.mock("@/lib/coingecko/market", () => ({ getTokenMarket: vi.fn() }));
 vi.mock("@/lib/solana/mint", () => ({ getMintSecurity: vi.fn() }));
 vi.mock("@/lib/solana/holders", () => ({ getTopHolders: vi.fn() }));
+// Owner lookup for CoinGecko holders: everyone is a plain wallet unless a test says otherwise.
+vi.mock("@/lib/solana/owners", () => ({ getOwnerKinds: vi.fn(async () => new Map()) }));
 
 const market = vi.mocked(getTokenMarket);
 const mint = vi.mocked(getMintSecurity);
@@ -64,7 +66,7 @@ describe("checkToken", () => {
     const r = await checkToken(MINT);
     expect(holders).toHaveBeenCalledWith(MINT);
     expect(r.data.holders).toMatchObject({ source: "rpc", top10Share: 90 });
-    expect(r.data.holders?.holders[0]).toEqual({ address: AUTHORITY, label: null, percentage: 90 });
+    expect(r.data.holders?.holders[0]).toEqual({ address: AUTHORITY, label: null, percentage: 90, infrastructure: false });
     expect(ids(r)).toContain("holder_concentration");
   });
 

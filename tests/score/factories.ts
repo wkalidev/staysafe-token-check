@@ -1,4 +1,5 @@
 import type { TokenMarket } from "@/lib/coingecko/market";
+import type { HolderSnapshot } from "@/lib/score/rules";
 import type { MintSecurity } from "@/lib/solana/mint";
 
 export const MINT = "BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi";
@@ -36,4 +37,14 @@ export function healthyMarket(overrides: Partial<TokenMarket> = {}): TokenMarket
     skippedPools: 0,
     ...overrides,
   };
+}
+
+/** CoinGecko owner-level holders. `otherShare` defaults to the full share (nothing excluded). */
+export function cgHolders(top10Share: number, overrides: Partial<HolderSnapshot> = {}): HolderSnapshot {
+  return { source: "coingecko", top10Share, otherShare: top10Share, ownersChecked: true, ...overrides };
+}
+
+/** RPC token accounts: no labels, nothing excluded. */
+export function rpcSnapshot(top10Share: number): HolderSnapshot {
+  return { source: "rpc", top10Share, otherShare: null, ownersChecked: false };
 }

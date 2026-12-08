@@ -28,7 +28,13 @@ function tokenCheck(overrides: Partial<TokenCheck> = {}): TokenCheck {
     data: {
       market: healthyMarket(),
       mint: cleanMint(),
-      holders: { source: "coingecko", top10Share: 20, holders: [{ address: AUTHORITY, label: null, percentage: 20 }] },
+      holders: {
+        source: "coingecko",
+        top10Share: 20,
+        otherShare: 20,
+        ownersChecked: true,
+        holders: [{ address: AUTHORITY, label: null, percentage: 20, infrastructure: false }],
+      },
       errors: {},
     },
     checkedAt: "2026-12-08T12:00:00.000Z",

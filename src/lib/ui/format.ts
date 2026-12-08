@@ -122,3 +122,13 @@ export function formatTransferFee(fee: FeeFact): string {
   const rate = fee.newerBps !== fee.olderBps ? `${pct(fee.olderBps)} → ${pct(fee.newerBps)}` : pct(fee.newerBps);
   return fee.configAuthority ? `${rate} (changeable)` : rate;
 }
+
+/**
+ * Second figure for the top holders fact, e.g. " (13.8% excluding pools and programs)".
+ * Empty when nothing was excluded or for the RPC source (token accounts, no labels).
+ */
+export function holderShareSuffix(h: { top10Share: number; otherShare: number | null; ownersChecked: boolean }): string {
+  if (h.otherShare === null || Math.abs(h.otherShare - h.top10Share) < 0.005) return "";
+  const what = h.ownersChecked ? "pools and programs" : "labelled pools";
+  return ` (${formatPercent(h.otherShare)} excluding ${what})`;
+}

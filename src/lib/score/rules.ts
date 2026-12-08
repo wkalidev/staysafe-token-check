@@ -35,6 +35,13 @@ export type HolderSnapshot = {
   /** "coingecko" = owner wallets; "rpc" = raw token accounts (LP vaults and exchanges included). */
   source: "coingecko" | "rpc";
   top10Share: number;
+  /**
+   * CoinGecko only: top 10 share without infrastructure (holders labelled "LP" and, when `ownersChecked`,
+   * addresses owned by a program). Unlabelled wallets always count. null for the RPC source.
+   */
+  otherShare: number | null;
+  /** True when on-chain ownership was checked; false = only CoinGecko's "LP" labels were used. */
+  ownersChecked: boolean;
 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -271,20 +278,43 @@ export function volumeToLiquidityRule(market: TokenMarket): Signal | null {
   };
 }
 
-export function holderConcentrationRule(holders: HolderSnapshot): Signal | null {
+/**
+ * CoinGecko source: measured on the top 10 minus infrastructure (pools and program-owned accounts),
+ * so an unlabelled dev wallet always counts. For allowlisted regulated issuers the signal is capped at
+ * warn: their top wallets are often the issuer's treasury, which we cannot verify, so we never say so.
+ */
+export function holderConcentrationRule(holders: HolderSnapshot, mintAddress?: string): Signal | null {
   const { warn, critical } = THRESHOLDS.top10SharePct;
-  const share = holders.top10Share;
-  if (share <= warn) return null;
-  const base: Severity = share > critical ? "critical" : "warn";
 
   if (holders.source === "coingecko") {
+    const share = holders.otherShare ?? holders.top10Share;
+    if (share <= warn) return null;
+    const excluded = holders.ownersChecked ? "pools and programs" : "labelled pools";
+    const regulated = mintAddress ? regulatedIssuer(mintAddress) : null;
+    if (regulated) {
+      return {
+        id: "holder_concentration",
+        severity: "warn",
+        label: `Top wallets hold ${pct(share)} of supply`,
+        detail: `Top wallets hold ${pct(share)}. For a regulated stablecoin this is often the issuer's treasury, but we can't verify who holds these wallets.`,
+      };
+    }
+    const base: Severity = share > critical ? "critical" : "warn";
     return {
       id: "holder_concentration",
       severity: base,
-      label: `Top 10 wallets hold ${pct(share)} of supply`,
-      detail: `Above ${base === "critical" ? critical : warn}%. A few wallets can move the price a lot by selling.`,
+      label: `Top 10 holders own ${pct(share)} of supply, excluding ${excluded}`,
+      detail:
+        `Above ${base === "critical" ? critical : warn}%. A few wallets can move the price a lot by selling.` +
+        (holders.ownersChecked
+          ? ""
+          : " On-chain ownership could not be checked, so only pools labelled by Coingecko were left out."),
     };
   }
+
+  const share = holders.top10Share;
+  if (share <= warn) return null;
+  const base: Severity = share > critical ? "critical" : "warn";
   // Token accounts, not owners: LP vaults, exchanges and burn accounts inflate the number,
   // so the evidence is weaker and severity drops one step.
   return {
@@ -331,7 +361,7 @@ export function evaluateRules({ mint, market, holders }: RuleInput): Signal[] {
       results.push(liquidityRule(market), implausiblePoolsRule(market), poolAgeRule(market), volumeToLiquidityRule(market));
     }
   }
-  if (holders) results.push(holderConcentrationRule(holders));
+  if (holders) results.push(holderConcentrationRule(holders, mint?.mint));
   return results.filter((s): s is Signal => s !== null);
 }
 

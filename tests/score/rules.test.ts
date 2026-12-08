@@ -14,7 +14,7 @@ import {
   volumeToLiquidityRule,
 } from "@/lib/score/rules";
 import { VERDICT_TEXT, type Signal } from "@/lib/score/types";
-import { AUTHORITY, cleanMint, healthyMarket } from "./factories";
+import { AUTHORITY, cgHolders, cleanMint, healthyMarket, rpcSnapshot } from "./factories";
 
 const severityOf = (s: Signal | null) => s?.severity ?? null;
 
@@ -121,7 +121,7 @@ describe("holderConcentrationRule", () => {
     [critical + 0.01, "critical"],
     [100, "critical"],
   ])("CoinGecko owners %d%% -> %s", (share, expected) => {
-    expect(severityOf(holderConcentrationRule({ source: "coingecko", top10Share: share }))).toBe(expected);
+    expect(severityOf(holderConcentrationRule(cgHolders(share)))).toBe(expected);
   });
 
   it.each([
@@ -130,11 +130,11 @@ describe("holderConcentrationRule", () => {
     [critical, "info"],
     [critical + 0.01, "warn"],
   ])("RPC token accounts %d%% -> %s (one step lower)", (share, expected) => {
-    expect(severityOf(holderConcentrationRule({ source: "rpc", top10Share: share }))).toBe(expected);
+    expect(severityOf(holderConcentrationRule(rpcSnapshot(share)))).toBe(expected);
   });
 
   it("says when the figure is per token account and may include LP accounts", () => {
-    const s = holderConcentrationRule({ source: "rpc", top10Share: 90 });
+    const s = holderConcentrationRule(rpcSnapshot(90));
     expect(s?.label).toBe("Top 10 token accounts hold 90% of supply");
     expect(s?.detail).toMatch(/Liquidity pool/);
   });
@@ -152,7 +152,7 @@ describe("notListedRule", () => {
 describe("evaluateRules", () => {
   it("returns nothing for a clean, liquid, old token", () => {
     expect(
-      evaluateRules({ mint: cleanMint(), market: healthyMarket(), holders: { source: "coingecko", top10Share: 20 } }),
+      evaluateRules({ mint: cleanMint(), market: healthyMarket(), holders: cgHolders(20) }),
     ).toEqual([]);
   });
 
@@ -209,9 +209,9 @@ describe("wording", () => {
       ...evaluateRules({
         mint: t22,
         market: healthyMarket({ totalLiquidityUsd: 500, volume24hUsd: 50_000, oldestPoolAgeDays: 0 }),
-        holders: { source: "coingecko", top10Share: 95 },
+        holders: cgHolders(95),
       }),
-      ...evaluateRules({ mint: null, market: { status: "not_listed" }, holders: { source: "rpc", top10Share: 95 } }),
+      ...evaluateRules({ mint: null, market: { status: "not_listed" }, holders: rpcSnapshot(95) }),
     ];
     expect(signals.length).toBeGreaterThanOrEqual(9);
     for (const s of signals) {

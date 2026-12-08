@@ -1,0 +1,89 @@
+{
+ "data": {
+  "attributes": {
+   "last_updated_at": "2026-12-08T15:24:49.391Z",
+   "holders": [
+    {
+     "rank": 1,
+     "address": "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1",
+     "label": "LP",
+     "amount": "4218264.801271774",
+     "percentage": "30.4452",
+     "value": "247987047.94"
+    },
+    {
+     "rank": 2,
+     "address": "AVzP2GeRmqGphJsMxWoqjpUifPpCret7LqWhD8NWQK49",
+     "label": null,
+     "amount": "1277423.696905399",
+     "percentage": "9.2198",
+     "value": "75098303.8"
+    },
+    {
+     "rank": 3,
+     "address": "GpMZbSM2GgvTKHJirzeGfMFoaZ8UR2X7F4v8vHTvxFbL",
+     "label": null,
+     "amount": "504368.254360181",
+     "percentage": "3.6403",
+     "value": "29651242.96"
+    },
+    {
+     "rank": 4,
+     "address": "GugU1tP7doLeTw9hQP51xRJyS8Da1fWxuiy2rVrnMD2m",
+     "label": null,
+     "amount": "468906.57688245",
+     "percentage": "3.3843",
+     "value": "27566490.78"
+    },
+    {
+     "rank": 5,
+     "address": "7s1da8DduuBFqGra5bJBjpnvL5E9mGzCuMk1Qkh4or2Z",
+     "label": null,
+     "amount": "362640.394181708",
+     "percentage": "2.6173",
+     "value": "21319221.3"
+    },
+    {
+     "rank": 6,
+     "address": "9DrvZvyWh1HuAoZxvYWMvkf2XCzryCpGgHqrMjyDWpmo",
+     "label": null,
+     "amount": "354659.095452382",
+     "percentage": "2.5597",
+     "value": "20850009.72"
+    },
+    {
+     "rank": 7,
+     "address": "HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC",
+     "label": null,
+     "amount": "285177.428844367",
+     "percentage": "2.0583",
+     "value": "16765260.61"
+    },
+    {
+     "rank": 8,
+     "address": "8qbsG9r3iHAVe5bJWaLqfhEYV3PZi3zqyJBdcgKTndTe",
+     "label": null,
+     "amount": "275067.578269203",
+     "percentage": "1.9853",
+     "value": "16170913.86"
+    },
+    {
+     "rank": 9,
+     "address": "FERjPVNEa7Udq8CEv68h6tPL46Tq7ieE49HrE2wea3XT",
+     "label": null,
+     "amount": "243641.894249188",
+     "percentage": "1.7585",
+     "value": "14323433.2"
+    },
+    {
+     "rank": 10,
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "label": "LP",
+     "amount": "208824.440712509",
+     "percentage": "1.5072",
+     "value": "12276554.23"
+    }
+   ]
+  }
+ }
+}

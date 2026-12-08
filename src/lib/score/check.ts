@@ -4,13 +4,20 @@ import { CoinGeckoError } from "@/lib/coingecko/client";
 import { getTokenMarket, type TokenMarketResult } from "@/lib/coingecko/market";
 import { getTopHolders } from "@/lib/solana/holders";
 import { getMintSecurity, type MintSecurityResult } from "@/lib/solana/mint";
+import { getOwnerKinds, type OwnerKind } from "@/lib/solana/owners";
 import { SolanaDataError } from "@/lib/solana/rpc";
 import { THRESHOLDS, computeVerdict, evaluateRules, type HolderSnapshot } from "./rules";
 import type { Signal, Verdict } from "./types";
 
 export type SourceError = string; // error kind only, e.g. "timeout", "rate_limited"
 
-export type HolderRow = { address: string; label: string | null; percentage: number };
+export type HolderRow = {
+  address: string;
+  label: string | null;
+  percentage: number;
+  /** Labelled "LP" by CoinGecko or owned by a program: left out of the concentration figure. */
+  infrastructure: boolean;
+};
 
 export type TokenCheck = {
   mint: string;
@@ -102,10 +109,26 @@ async function runCheck(address: string): Promise<TokenCheck> {
   // Prefer CoinGecko owner-level holders; fall back to RPC token accounts (one extra RPC round).
   let holders: TokenCheck["data"]["holders"] = null;
   if (market?.status === "listed" && market.topHolders) {
+    const top = market.topHolders.holders;
+    // One extra RPC call (8s timeout). If it fails, fall back to CoinGecko's "LP" labels only.
+    let kinds: Map<string, OwnerKind> | null = null;
+    try {
+      kinds = await getOwnerKinds(top.map((h) => h.address));
+    } catch {
+      kinds = null;
+    }
+    const rows: HolderRow[] = top.map((h) => ({
+      address: h.address,
+      label: h.label,
+      percentage: h.percentage,
+      infrastructure: isLpLabel(h.label) || kinds?.get(h.address) === "program",
+    }));
     holders = {
       source: "coingecko",
       top10Share: market.topHolders.top10Share,
-      holders: market.topHolders.holders.map((h) => ({ address: h.address, label: h.label, percentage: h.percentage })),
+      otherShare: round4(rows.filter((r) => !r.infrastructure).reduce((acc, r) => acc + r.percentage, 0)),
+      ownersChecked: kinds !== null,
+      holders: rows,
     };
   } else if (mintSecurity) {
     try {
@@ -114,7 +137,14 @@ async function runCheck(address: string): Promise<TokenCheck> {
         holders = {
           source: "rpc",
           top10Share: rpcHolders.top10Share,
-          holders: rpcHolders.holders.map((h) => ({ address: h.tokenAccount, label: null, percentage: h.percentage })),
+          otherShare: null,
+          ownersChecked: false,
+          holders: rpcHolders.holders.map((h) => ({
+            address: h.tokenAccount,
+            label: null,
+            percentage: h.percentage,
+            infrastructure: false,
+          })),
         };
       }
     } catch (err) {
@@ -163,6 +193,15 @@ function availabilitySignals(market: TokenMarketResult | null, mint: MintSecurit
     });
   }
   return out;
+}
+
+/** CoinGecko labels liquidity pool holders "LP" (the only infrastructure label seen in real responses). */
+function isLpLabel(label: string | null): boolean {
+  return label?.trim().toUpperCase() === "LP";
+}
+
+function round4(n: number): number {
+  return Math.round(n * 10_000) / 10_000;
 }
 
 function errorKind(err: unknown): SourceError {
