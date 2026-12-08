@@ -129,7 +129,14 @@ export function toCheckResponse(check: TokenCheck) {
         ? {
             source: holders.source,
             top10Share: holders.top10Share,
-            holders: holders.holders.map((h) => ({ address: h.address, label: h.label, percentage: h.percentage })),
+            otherShare: holders.otherShare,
+            ownersChecked: holders.ownersChecked,
+            holders: holders.holders.map((h) => ({
+              address: h.address,
+              label: h.label,
+              percentage: h.percentage,
+              infrastructure: h.infrastructure,
+            })),
           }
         : null,
       errors: {

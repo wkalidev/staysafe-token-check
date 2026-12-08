@@ -57,7 +57,16 @@ export const CheckResponseSchema = z.object({
       .object({
         source: z.enum(["coingecko", "rpc"]),
         top10Share: z.number(),
-        holders: z.array(z.object({ address: z.string(), label: z.string().nullable(), percentage: z.number() })),
+        otherShare: z.number().nullable(),
+        ownersChecked: z.boolean(),
+        holders: z.array(
+          z.object({
+            address: z.string(),
+            label: z.string().nullable(),
+            percentage: z.number(),
+            infrastructure: z.boolean(),
+          }),
+        ),
       })
       .nullable(),
     errors: z.object({ market: z.string().optional(), mint: z.string().optional(), holders: z.string().optional() }),

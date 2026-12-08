@@ -8,6 +8,7 @@ import {
   formatPercent,
   formatTransferFee,
   formatUsd,
+  holderShareSuffix,
   liquidityTerm,
   poolAgeTerm,
   sortSignals,
@@ -133,8 +134,19 @@ export function ResultView({ result }: { result: CheckResult }) {
             {listed ? <CountUp key={runKey} value={listed.volume24hUsd} format={formatUsd} /> : EMPTY}
           </Fact>
           <Fact term={poolAgeTerm(listed?.allPoolsSeen ?? null)} value={listed ? formatAge(listed.oldestPoolAgeDays) : EMPTY} mono />
-          <Fact term={holders?.source === "rpc" ? "Top 10 token accounts" : "Top 10 holders"} mono>
-            {holders ? <CountUp key={runKey} value={holders.top10Share} format={formatPercent} /> : EMPTY}
+          <Fact
+            term={holders?.source === "rpc" ? "Top 10 token accounts" : "Top 10 holders"}
+            mono
+            wide={holders !== null && holderShareSuffix(holders) !== ""}
+          >
+            {holders ? (
+              <>
+                <CountUp key={runKey} value={holders.top10Share} format={formatPercent} />
+                {holderShareSuffix(holders)}
+              </>
+            ) : (
+              EMPTY
+            )}
           </Fact>
           <Fact term="Mint authority">
             {mintOk ? <Authority value={mintOk.mintAuthority} label="mint authority" /> : EMPTY}
