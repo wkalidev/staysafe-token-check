@@ -109,7 +109,6 @@ The prompt tells the model to explain what the findings mean for someone thinkin
 
 ## Telegram
 
-<!-- Screenshots to add: docs/images/bot-check.png, docs/images/bot-explain.png, docs/images/bot-followup.png -->
 <table>
   <tr>
     <td><img src="docs/images/bot-check.png" alt="Bot reply to a check" width="260" /></td>
@@ -159,7 +158,7 @@ Checks, the same as CI:
 npm run scan:secrets && npm run lint && npm run typecheck && npm test
 ```
 
-There are 410 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are 423 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 
