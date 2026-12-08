@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import type { TokenCheck } from "@/lib/score/check";
+import { HONESTY_NOTE } from "@/lib/ui/format";
+import {
+  ATTRIBUTION_LINE,
+  CHECK_USAGE_TEXT,
+  ERROR_TEXT,
+  HELP_TEXT,
+  INVALID_MINT_TEXT,
+  NOT_A_MINT_HINT_TEXT,
+  START_TEXT,
+  cleanName,
+  escapeCode,
+  escapeMarkdownV2,
+  formatCheckReply,
+  rateLimitedText,
+} from "@/lib/telegram/reply";
+import { MINT, cleanMint, healthyMarket } from "../score/factories";
+
+const SPECIAL = new Set("_*[]()~`>#+-=|{}.!\\");
+
+/**
+ * Minimal MarkdownV2 validator for the subset we emit: outside code spans every special character
+ * must be escaped except the * and _ pairs we place ourselves; code spans must close.
+ * Returns the unescaped characters found outside code, so a test can assert none came from data.
+ */
+function lint(text: string): { ok: boolean; bare: string[] } {
+  const bare: string[] = [];
+  let inCode = false;
+  let bold = 0;
+  let italic = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i] ?? "";
+    if (c === "\\") {
+      i++;
+      continue;
+    }
+    if (inCode) {
+      if (c === "`") inCode = false;
+      continue;
+    }
+    if (c === "`") inCode = true;
+    else if (c === "*") bold++;
+    else if (c === "_") italic++;
+    else if (SPECIAL.has(c)) bare.push(c);
+  }
+  return { ok: !inCode && bold % 2 === 0 && italic % 2 === 0 && bare.length === 0, bare };
+}
+
+function check(overrides: Partial<TokenCheck> = {}, name = "Test Token", symbol = "TEST"): TokenCheck {
+  return {
+    mint: MINT,
+    verdict: "caution",
+    signals: [
+      { id: "new_pool", severity: "warn", label: "Oldest pool was created less than a day ago", detail: "" },
+      { id: "freeze_authority_active", severity: "critical", label: "Freeze authority is still active", detail: "" },
+      { id: "low_liquidity", severity: "warn", label: "Total liquidity is $2,465", detail: "" },
+      { id: "implausible_pools", severity: "info", label: "1 pool ignored: $742,523 claimed on little trading", detail: "" },
+    ],
+    data: {
+      market: { ...healthyMarket({ totalLiquidityUsd: 2465.4, oldestPoolAgeDays: 0 }), token: { name, symbol } },
+      mint: cleanMint(),
+      holders: { source: "coingecko", top10Share: 59.18, otherShare: 13.8, ownersChecked: true, holders: [] },
+      errors: {},
+    },
+    checkedAt: "2026-12-08T12:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("escaping", () => {
+  it("escapes every MarkdownV2 special character", () => {
+    expect(escapeMarkdownV2("_*[]()~`>#+-=|{}.!\\")).toBe("\\_\\*\\[\\]\\(\\)\\~\\`\\>\\#\\+\\-\\=\\|\\{\\}\\.\\!\\\\");
+    expect(escapeCode("a`b\\c*d")).toBe("a\\`b\\\\c*d");
+  });
+
+  it("cleans control and bidi characters, collapses whitespace and caps length", () => {
+    expect(cleanName("A\u202Egnp.exe\u0000\nB")).toBe("Agnp.exe B");
+    expect([...cleanName("x".repeat(100))]).toHaveLength(40);
+  });
+});
+
+describe("formatCheckReply", () => {
+  it("has the verdict, the top 3 signals by severity, the facts, the link, honesty and attribution", () => {
+    const text = formatCheckReply(check());
+    const lines = text.split("\n");
+    expect(lines[0]).toBe("🟠 *Caution*");
+    expect(text).toContain("Token: `Test Token (TEST)`");
+    expect(text).toContain(`Mint: \`${MINT}\``);
+    const signals = lines.slice(lines.indexOf("Top signals:") + 1, lines.indexOf("Top signals:") + 4);
+    expect(signals).toEqual([
+      "🔴 Freeze authority is still active",
+      "🟠 Oldest pool was created less than a day ago",
+      "🟠 Total liquidity is $2,465",
+    ]);
+    expect(text).toContain("\\+1 more in the full report");
+    expect(text).toContain("Liquidity: $2,465");
+    expect(text).toContain("Oldest pool age: Less than a day");
+    expect(text).toContain("Top 10 holders: 59\\.18% \\(13\\.8% excluding pools and programs\\)");
+    expect(text).toContain(`Full report: https://staysafe\\-token\\-check\\.vercel\\.app/?mint\\=${MINT}`);
+    expect(text).toContain(`_${escapeMarkdownV2(HONESTY_NOTE)}_`);
+    expect(lines.at(-1)).toBe(escapeMarkdownV2(ATTRIBUTION_LINE));
+    expect(lint(text)).toEqual({ ok: true, bare: [] });
+  });
+
+  it("keeps a malicious token name inert: inside a code span, escaped, no links or formatting", () => {
+    // Markdown, a link, backticks, a backslash and a mention, plus a right-to-left override.
+    const evil = "*x*[a](https://e.vil)`b`\\_@me‮";
+    const text = formatCheckReply(check({}, evil, "S`"));
+    const tokenLine = text.split("\n").find((l) => l.startsWith("Token: "));
+    // The only unescaped backticks on the line are the span's own; the name's backticks and backslash are escaped.
+    expect(tokenLine).toBe("Token: `*x*[a](https://e.vil)\\`b\\`\\\\_@me (S\\`)`");
+    expect(lint(text)).toEqual({ ok: true, bare: [] });
+    // Nothing of the name leaks outside the code span.
+    expect(text.replace(tokenLine ?? "", "")).not.toMatch(/e\.vil|@me/);
+  });
+
+  it("says when nothing fired, and names on-chain token accounts and missing data honestly", () => {
+    const text = formatCheckReply(
+      check({
+        verdict: "unknown",
+        signals: [],
+        data: {
+          market: null,
+          mint: null,
+          holders: { source: "rpc", top10Share: 99.59, otherShare: null, ownersChecked: false, holders: [] },
+          errors: { market: "timeout", mint: "rpc" },
+        },
+      }),
+    );
+    expect(text).toContain("None of our checks fired\\.");
+    expect(text).toContain("Top 10 token accounts: 99\\.59%");
+    expect(text).toContain("Liquidity: —");
+    expect(text).toContain("Market data \\(Coingecko\\) was unavailable\\.");
+    expect(text).not.toContain("Token:");
+    expect(lint(text)).toEqual({ ok: true, bare: [] });
+  });
+});
+
+describe("static texts", () => {
+  it("are valid MarkdownV2", () => {
+    for (const t of [START_TEXT, HELP_TEXT, CHECK_USAGE_TEXT, INVALID_MINT_TEXT, NOT_A_MINT_HINT_TEXT, ERROR_TEXT, rateLimitedText(1), rateLimitedText(42)]) {
+      expect(lint(t)).toEqual({ ok: true, bare: [] });
+    }
+  });
+
+  it("/start carries the read-only promise, the honesty line and the attribution", () => {
+    expect(START_TEXT).toContain("never ask for a wallet, a signature or a key");
+    expect(START_TEXT).toContain(escapeMarkdownV2(HONESTY_NOTE));
+    expect(START_TEXT).toContain(escapeMarkdownV2(ATTRIBUTION_LINE));
+    expect(rateLimitedText(1)).toContain("1 second and");
+  });
+});

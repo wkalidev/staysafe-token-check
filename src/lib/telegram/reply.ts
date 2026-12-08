@@ -1,0 +1,139 @@
+// Telegram reply text, as MarkdownV2. Every dynamic value is escaped here; nothing else may build replies.
+// Token names come from CoinGecko and are attacker-controlled: they are cleaned and shown only inside an
+// inline code span, where Telegram applies no formatting and does not auto-link URLs or @mentions.
+import type { TokenCheck } from "@/lib/score/check";
+import type { Severity } from "@/lib/score/types";
+import { VERDICT_TEXT } from "@/lib/score/types";
+import {
+  HONESTY_NOTE,
+  formatAge,
+  formatPercent,
+  formatUsd,
+  holderShareSuffix,
+  liquidityTerm,
+  poolAgeTerm,
+  sortSignals,
+  sourceDownMessages,
+} from "@/lib/ui/format";
+
+export const SITE_URL = "https://staysafe-token-check.vercel.app";
+export const ATTRIBUTION_LINE = "Data by Coingecko API";
+/** Same honesty line as the website. */
+export const HONESTY_LINE = HONESTY_NOTE;
+
+const MAX_NAME_LENGTH = 40;
+
+/** Escapes text for MarkdownV2 outside of code spans (Telegram Bot API, "Formatting options"). */
+export function escapeMarkdownV2(text: string): string {
+  return text.replace(/[_*[\]()~`>#+\-=|{}.!\\]/g, (c) => `\\${c}`);
+}
+
+/** Escapes text for inside an inline code span: only ` and \ are special there. */
+export function escapeCode(text: string): string {
+  return text.replace(/[`\\]/g, (c) => `\\${c}`);
+}
+
+/**
+ * Makes an untrusted name safe to show: drops control and bidirectional-override characters (which can
+ * reverse or hide text), collapses whitespace and caps the length.
+ */
+export function cleanName(name: string): string {
+  const cleaned = name
+    .replace(/\s+/g, " ")
+    .replace(/[\p{Cc}\p{Cf}]/gu, "")
+    .trim();
+  const chars = [...cleaned];
+  return chars.length > MAX_NAME_LENGTH ? `${chars.slice(0, MAX_NAME_LENGTH - 1).join("")}…` : cleaned;
+}
+
+const VERDICT_EMOJI: Record<TokenCheck["verdict"], string> = {
+  high_risk: "🔴",
+  caution: "🟠",
+  looks_ok: "🟢",
+  unknown: "⚪",
+};
+
+const SEVERITY_EMOJI: Record<Severity, string> = { critical: "🔴", warn: "🟠", info: "ℹ️" };
+
+export function reportUrl(mint: string): string {
+  return `${SITE_URL}/?mint=${encodeURIComponent(mint)}`;
+}
+
+/** The reply to a check: verdict, top 3 signals, key facts, report link, honesty line and attribution. */
+export function formatCheckReply(check: TokenCheck): string {
+  const { market, holders, errors } = check.data;
+  const verdict = VERDICT_TEXT[check.verdict];
+  const listed = market?.status === "listed" ? market : null;
+  const lines: string[] = [];
+
+  lines.push(`${VERDICT_EMOJI[check.verdict]} *${escapeMarkdownV2(verdict.title)}*`);
+  lines.push(escapeMarkdownV2(verdict.note), "");
+
+  if (listed?.token) {
+    const name = cleanName(`${listed.token.name} (${listed.token.symbol})`);
+    if (name) lines.push(`Token: \`${escapeCode(name)}\``);
+  }
+  lines.push(`Mint: \`${escapeCode(check.mint)}\``, "");
+
+  const top = sortSignals(check.signals).slice(0, 3);
+  if (top.length > 0) {
+    lines.push("Top signals:");
+    for (const s of top) lines.push(`${SEVERITY_EMOJI[s.severity]} ${escapeMarkdownV2(s.label)}`);
+    if (check.signals.length > top.length) {
+      lines.push(escapeMarkdownV2(`+${check.signals.length - top.length} more in the full report`));
+    }
+  } else {
+    lines.push(escapeMarkdownV2("None of our checks fired."));
+  }
+  lines.push("");
+
+  const holderTerm = holders?.source === "rpc" ? "Top 10 token accounts" : "Top 10 holders";
+  const holderValue = holders ? formatPercent(holders.top10Share) + holderShareSuffix(holders) : formatPercent(null);
+  const facts = [
+    `${listed ? liquidityTerm(listed.liquidityScope) : "Liquidity"}: ${formatUsd(listed?.totalLiquidityUsd)}`,
+    `${listed ? poolAgeTerm(listed.allPoolsSeen) : "Pool age"}: ${formatAge(listed?.oldestPoolAgeDays)}`,
+    `${holderTerm}: ${holderValue}`,
+  ];
+  for (const f of facts) lines.push(escapeMarkdownV2(f));
+  for (const m of sourceDownMessages(errors)) lines.push(escapeMarkdownV2(m));
+  lines.push("");
+
+  lines.push(escapeMarkdownV2(`Full report: ${reportUrl(check.mint)}`));
+  lines.push(`_${escapeMarkdownV2(HONESTY_LINE)}_`);
+  lines.push(escapeMarkdownV2(ATTRIBUTION_LINE));
+  return lines.join("\n");
+}
+
+export const START_TEXT = [
+  "*Stay Safe Token Check*",
+  escapeMarkdownV2(
+    "Send me a Solana token mint address and I check what the dev can still do (mint, freeze, Token-2022 extensions), how deep the liquidity is, how old the pools are and how concentrated the holders are.",
+  ),
+  "",
+  escapeMarkdownV2("Read-only: I never ask for a wallet, a signature or a key."),
+  `_${escapeMarkdownV2(HONESTY_LINE)}_`,
+  escapeMarkdownV2(ATTRIBUTION_LINE),
+].join("\n");
+
+export const HELP_TEXT = [
+  "*How to use*",
+  escapeMarkdownV2("/check <mint>: check a token by its mint address"),
+  escapeMarkdownV2("Or paste a mint address on its own."),
+  escapeMarkdownV2("/help: this message"),
+  "",
+  escapeMarkdownV2("Use the token's mint address, not a wallet or pool address."),
+  `_${escapeMarkdownV2(HONESTY_LINE)}_`,
+].join("\n");
+
+export const CHECK_USAGE_TEXT = escapeMarkdownV2("Send /check followed by a mint address, e.g. /check So11111111111111111111111111111111111111112");
+export const INVALID_MINT_TEXT = escapeMarkdownV2(
+  "That is not a valid Solana mint address. Check that you copied the whole address.",
+);
+export const NOT_A_MINT_HINT_TEXT = escapeMarkdownV2("Send a token mint address, or /help to see what I can do.");
+export const ERROR_TEXT = escapeMarkdownV2("Something went wrong on our side. Try again in a moment.");
+
+export function rateLimitedText(retryAfterSeconds: number): string {
+  return escapeMarkdownV2(
+    `You are checking quickly. Please wait ${retryAfterSeconds} second${retryAfterSeconds === 1 ? "" : "s"} and try again.`,
+  );
+}
