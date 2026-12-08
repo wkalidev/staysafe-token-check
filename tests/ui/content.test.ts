@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseMintAddress } from "@/lib/address";
-import { HERO, TELEGRAM_ALERTS_URL, WHAT_WE_CHECK, exampleMints, signalTag } from "@/lib/ui/content";
+import { FRESH_POOL_LABEL, HERO, TELEGRAM_ALERTS_URL, WHAT_WE_CHECK, exampleMints, signalTag } from "@/lib/ui/content";
 
 // Same spirit as the rule wording test: copy states what we look at, never that a token is fine.
 const HYPE = /\b(safe(ty)?|secure|guarantee[sd]?|trust(ed|worthy)?|legit|scam[- ]?free|risk[- ]?free|100%|best|instantly)\b/i;
@@ -17,17 +17,13 @@ describe("hero copy", () => {
 
 describe("example mints", () => {
   it("are valid mint addresses", () => {
-    for (const { mint } of exampleMints("BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi")) {
+    for (const { mint } of exampleMints()) {
       expect(parseMintAddress(mint)).toBe(mint);
     }
   });
-  it("hide the memecoin chip until a mint is set", () => {
-    expect(exampleMints(null).map((e) => e.label)).toEqual(["Wrapped SOL", "USDC"]);
-    expect(exampleMints("BzJgkLj8p4fr2yun5fW7tfXm9Dig78NQmWCZTwm95jMi").map((e) => e.label)).toEqual([
-      "Wrapped SOL",
-      "USDC",
-      "Recent memecoin",
-    ]);
+  it("are fixed well-known tokens; no memecoin is hardcoded (the Fresh pool chip picks one live)", () => {
+    expect(exampleMints().map((e) => e.label)).toEqual(["Wrapped SOL", "USDC"]);
+    expect(FRESH_POOL_LABEL).toBe("Fresh pool");
   });
 });
 

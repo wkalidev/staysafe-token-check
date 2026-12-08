@@ -3,8 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { parseMintAddress } from "@/lib/address";
-import { fetchCheck, type CheckOutcome } from "@/lib/ui/check-api";
-import { LOADING_LINES, PLACEHOLDER_PHRASES, WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
+import { fetchCheck, fetchFreshPool, type CheckOutcome } from "@/lib/ui/check-api";
+import { FRESH_POOL_LABEL, LOADING_LINES, PLACEHOLDER_PHRASES, WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
 import { HeroFrame } from "./hero-frame";
 import { Icon } from "./icons";
@@ -18,7 +18,7 @@ const MONO_LABEL = "font-mono text-xs font-normal uppercase tracking-wider text-
 
 /**
  * The mint lives in ?mint=, so a shared link reopens the same check.
- * Only our own /api/check is called; nothing here talks to CoinGecko or the RPC.
+ * Only our own /api/check and /api/fresh-pool are called; nothing here talks to CoinGecko or the RPC.
  */
 export function Checker({ hero }: { hero: React.ReactNode }) {
   const router = useRouter();
@@ -29,6 +29,10 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
   const [settled, setSettled] = useState<Settled | null>(null);
   const [emptyHint, setEmptyHint] = useState(false);
   const [focused, setFocused] = useState(false);
+  // "Fresh pool" chip: hidden for the rest of the visit once the server has no suitable pool.
+  const [freshHidden, setFreshHidden] = useState(false);
+  const [freshBusy, setFreshBusy] = useState(false);
+  const [freshNote, setFreshNote] = useState<string | null>(null);
   const inputId = useId();
   const hintId = useId();
 
@@ -72,8 +76,30 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
   }
 
   function tryExample(exampleMint: string) {
+    setFreshNote(null);
     setInput(exampleMint);
     run(exampleMint);
+  }
+
+  async function tryFreshPool() {
+    setFreshBusy(true);
+    setFreshNote(null);
+    const outcome = await fetchFreshPool();
+    setFreshBusy(false);
+    switch (outcome.kind) {
+      case "ok":
+        tryExample(outcome.mint);
+        return;
+      case "none":
+        setFreshHidden(true);
+        return;
+      case "rate_limited":
+        setFreshNote(rateLimitMessage(outcome.retryAfterSeconds));
+        return;
+      case "error":
+        setFreshNote("Could not find a fresh pool. Try again in a moment.");
+        return;
+    }
   }
 
   const outcome = key && settled?.key === key ? settled.outcome : null;
@@ -127,7 +153,9 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
             </button>
           </div>
           <p id={hintId} className="text-xs text-muted">
-            {emptyHint ? "Enter a mint address first." : "Paste the token's mint address, not a wallet or pool."}
+            {emptyHint
+              ? "Enter a mint address first."
+              : (freshNote ?? "Paste the token's mint address, not a wallet or pool.")}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className={MONO_LABEL}>Try one</span>
@@ -143,6 +171,18 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
                 {example.label}
               </button>
             ))}
+            {!freshHidden && (
+              // Picks a token from a pool created minutes ago, server-side. Its name is never shown here.
+              <button
+                type="button"
+                onClick={tryFreshPool}
+                disabled={loading || freshBusy}
+                className="rounded-full border border-border bg-surface px-3 py-1 text-xs transition-[color,border-color,transform] duration-150 hover:border-ok hover:text-ok disabled:opacity-60 motion-safe:active:scale-[0.97]"
+                aria-label="Check a token from a pool created in the last few minutes"
+              >
+                {freshBusy ? "Finding…" : FRESH_POOL_LABEL}
+              </button>
+            )}
           </div>
         </form>
       </HeroFrame>

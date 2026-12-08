@@ -15,20 +15,16 @@ export const LOADING_LINES = ["> fetching pools…", "> reading mint account…"
 
 export const TELEGRAM_ALERTS_URL = "https://t.me/wkalidev_alerts";
 
-/**
- * A recent memecoin mint for the "Try one" chips. Set this to a mint address to show the chip;
- * left null, the chip is hidden.
- */
-export const RECENT_MEMECOIN_MINT: string | null = null;
-
 export type Example = { label: string; mint: string };
 
-export function exampleMints(memecoin: string | null = RECENT_MEMECOIN_MINT): Example[] {
+/** Label of the chip that checks a token from a fresh pool (picked server-side; its name is never shown). */
+export const FRESH_POOL_LABEL = "Fresh pool";
+
+export function exampleMints(): Example[] {
   const examples: Example[] = [
     { label: "Wrapped SOL", mint: "So11111111111111111111111111111111111111112" },
     { label: "USDC", mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" },
   ];
-  if (memecoin) examples.push({ label: "Recent memecoin", mint: memecoin });
   return examples;
 }
 

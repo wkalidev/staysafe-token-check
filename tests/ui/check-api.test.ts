@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchCheck } from "@/lib/ui/check-api";
+import { fetchCheck, fetchFreshPool } from "@/lib/ui/check-api";
 import { jsonResponse } from "../helpers";
 import { MINT } from "../score/factories";
 
@@ -54,5 +54,31 @@ describe("fetchCheck", () => {
       throw new TypeError("Failed to fetch");
     });
     expect(await fetchCheck(MINT)).toEqual({ kind: "error" });
+  });
+});
+
+describe("fetchFreshPool", () => {
+  const A = "DdM3tRNwKHCH9nUDyMkPvRu6Fpktuy3tDt1Rw2Lhpump";
+
+  it("returns the mint from our own route", async () => {
+    const fn = mockFetch(() => jsonResponse({ mint: A, attribution: "Data by Coingecko API" }));
+    expect(await fetchFreshPool()).toEqual({ kind: "ok", mint: A });
+    expect(fn.mock.calls[0]?.[0]).toBe("/api/fresh-pool");
+  });
+
+  it("maps 404 to none (the chip hides), 429 to rate_limited, anything else to error", async () => {
+    mockFetch(() => jsonResponse({ error: "No fresh pool right now." }, 404));
+    expect(await fetchFreshPool()).toEqual({ kind: "none" });
+    mockFetch(() => jsonResponse({ error: "slow" }, 429, { "Retry-After": "12" }));
+    expect(await fetchFreshPool()).toEqual({ kind: "rate_limited", retryAfterSeconds: 12 });
+    mockFetch(() => jsonResponse({ error: "x" }, 500));
+    expect(await fetchFreshPool()).toEqual({ kind: "error" });
+  });
+
+  it("rejects a response that is not a valid mint", async () => {
+    mockFetch(() => jsonResponse({ mint: "not-a-mint" }));
+    expect(await fetchFreshPool()).toEqual({ kind: "error" });
+    mockFetch(() => Promise.reject(new Error("offline")) as unknown as Response);
+    expect(await fetchFreshPool()).toEqual({ kind: "error" });
   });
 });

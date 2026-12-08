@@ -1,5 +1,6 @@
-// Browser-side client for our own /api/check. Never talks to CoinGecko or the RPC directly.
+// Browser-side client for our own /api/check and /api/fresh-pool. Never talks to CoinGecko or the RPC directly.
 import { z } from "zod";
+import { parseMintAddress } from "@/lib/address";
 
 const SeveritySchema = z.enum(["critical", "warn", "info"]);
 const VerdictSchema = z.enum(["high_risk", "caution", "looks_ok", "unknown"]);
@@ -102,6 +103,40 @@ export async function fetchCheck(mint: string, signal?: AbortSignal): Promise<Ch
   try {
     const parsed = CheckResponseSchema.safeParse(await res.json());
     return parsed.success ? { kind: "ok", result: parsed.data } : { kind: "error" };
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return { kind: "error" };
+  }
+}
+
+const FreshPoolSchema = z.object({ mint: z.string().refine((m) => parseMintAddress(m) === m, "invalid mint") });
+
+export type FreshPoolOutcome =
+  | { kind: "ok"; mint: string }
+  | { kind: "none" }
+  | { kind: "rate_limited"; retryAfterSeconds: number | null }
+  | { kind: "error" };
+
+/** Asks our server for the token of a recent pool with some liquidity and volume. */
+export async function fetchFreshPool(signal?: AbortSignal): Promise<FreshPoolOutcome> {
+  let res: Response;
+  try {
+    res = await fetch("/api/fresh-pool", { signal, headers: { accept: "application/json" } });
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return { kind: "error" };
+  }
+
+  if (res.status === 404) return { kind: "none" };
+  if (res.status === 429) {
+    const retry = Number(res.headers.get("Retry-After"));
+    return { kind: "rate_limited", retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : null };
+  }
+  if (!res.ok) return { kind: "error" };
+
+  try {
+    const parsed = FreshPoolSchema.safeParse(await res.json());
+    return parsed.success ? { kind: "ok", mint: parsed.data.mint } : { kind: "error" };
   } catch (err) {
     if (signal?.aborted) throw err;
     return { kind: "error" };
