@@ -30,17 +30,22 @@ export default function Home() {
         </Suspense>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-2xl flex-col gap-2 border-t border-border px-4 py-6 sm:px-6 text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-          Data by Coingecko API
-        </a>
-        <span>Read only. No wallet connection, ever.</span>
-        <a href={TELEGRAM_ALERTS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-          Get scam alerts on Telegram
-        </a>
-        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-          GitHub
-        </a>
+      <footer className="mx-auto w-full max-w-2xl px-4 sm:px-6">
+        <div className="flex flex-col gap-3 border-t border-border py-6 text-sm text-muted md:flex-row md:items-center md:justify-between md:gap-8">
+          <span>Read only. No wallet connection, ever.</span>
+          {/* Wraps onto a second line on narrow screens instead of squeezing. */}
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-2">
+            <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+              Data by Coingecko API
+            </a>
+            <a href={TELEGRAM_ALERTS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+              Get scam alerts on Telegram
+            </a>
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+              GitHub
+            </a>
+          </nav>
+        </div>
       </footer>
     </div>
   );
