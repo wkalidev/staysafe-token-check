@@ -1,0 +1,186 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { fetchCheck, type CheckOutcome } from "@/lib/ui/check-api";
+import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
+import { Icon } from "./icons";
+import { ResultView } from "./result-view";
+
+type Settled = { key: string; outcome: CheckOutcome };
+
+/**
+ * The mint lives in ?mint=, so a shared link reopens the same check.
+ * Only our own /api/check is called; nothing here talks to CoinGecko or the RPC.
+ */
+export function Checker() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const mint = useSearchParams().get("mint")?.trim() ?? "";
+  const [input, setInput] = useState(mint);
+  const [rerun, setRerun] = useState(0);
+  const [settled, setSettled] = useState<Settled | null>(null);
+  const [emptyHint, setEmptyHint] = useState(false);
+  const inputId = useId();
+  const hintId = useId();
+
+  // A new key starts a request; the view is "loading" until a result for that key lands.
+  const key = mint ? `${mint}#${rerun}` : null;
+
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    fetchCheck(mint, controller.signal).then(
+      (outcome) => setSettled({ key, outcome }),
+      () => {}, // aborted: a newer request replaced this one
+    );
+    return () => controller.abort();
+  }, [key, mint]);
+
+  // Keep the field in sync when the URL changes (back/forward, opened link).
+  const [lastMint, setLastMint] = useState(mint);
+  if (mint !== lastMint) {
+    setLastMint(mint);
+    setInput(mint);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = input.trim();
+    if (!value) {
+      setEmptyHint(true);
+      return;
+    }
+    setEmptyHint(false);
+    if (value === mint) {
+      setRerun((n) => n + 1);
+      return;
+    }
+    router.push(`${pathname}?mint=${encodeURIComponent(value)}`, { scroll: false });
+  }
+
+  const outcome = key && settled?.key === key ? settled.outcome : null;
+  const loading = key !== null && outcome === null;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
+        <label htmlFor={inputId} className="text-sm font-medium">
+          Solana token mint address
+        </label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id={inputId}
+            name="mint"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="e.g. So11111111111111111111111111111111111111112"
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={100}
+            aria-describedby={hintId}
+            aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-sm placeholder:text-muted/70 focus:border-accent"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-fg hover:opacity-90 disabled:opacity-60"
+          >
+            {loading ? "Checking…" : "Check"}
+          </button>
+        </div>
+        <p id={hintId} className="text-xs text-muted">
+          {emptyHint ? "Enter a mint address first." : "Paste the token's mint address, not a wallet or pool."}
+        </p>
+      </form>
+
+      {/* Persistent live region: screen readers announce the verdict or error when it changes. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement(loading, outcome)}
+      </p>
+
+      {loading && <Skeleton />}
+      {outcome && <OutcomeView outcome={outcome} onRetry={() => setRerun((n) => n + 1)} />}
+    </div>
+  );
+}
+
+function announcement(loading: boolean, outcome: CheckOutcome | null): string {
+  if (loading) return "Checking token…";
+  if (!outcome) return "";
+  switch (outcome.kind) {
+    case "ok":
+      return `Verdict: ${verdictCopy(outcome.result.verdict).title}.`;
+    case "invalid":
+      return "That is not a valid Solana mint address.";
+    case "rate_limited":
+      return rateLimitMessage(outcome.retryAfterSeconds);
+    case "error":
+      return "Something went wrong. Try again later.";
+  }
+}
+
+function OutcomeView({ outcome, onRetry }: { outcome: CheckOutcome; onRetry: () => void }) {
+  switch (outcome.kind) {
+    case "ok":
+      return <ResultView result={outcome.result} />;
+    case "invalid":
+      return (
+        <ErrorBox title="Invalid address">
+          That is not a valid Solana mint address. Check that you copied the whole address.
+        </ErrorBox>
+      );
+    case "rate_limited":
+      return <ErrorBox title="Slow down">{rateLimitMessage(outcome.retryAfterSeconds)}</ErrorBox>;
+    case "error":
+      return (
+        <ErrorBox title="Check failed" onRetry={onRetry}>
+          Something went wrong on our side. Try again in a moment.
+        </ErrorBox>
+      );
+  }
+}
+
+function ErrorBox({ title, children, onRetry }: { title: string; children: React.ReactNode; onRetry?: () => void }) {
+  return (
+    <div className="flex gap-3 rounded-xl border border-danger/50 bg-danger-bg p-4 text-sm">
+      <Icon name="octagon" className="mt-0.5 size-5 text-danger" />
+      <div className="flex flex-col gap-2">
+        <p className="font-semibold text-danger">{title}</p>
+        <p className="text-foreground">{children}</p>
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="self-start text-sm font-medium underline underline-offset-4">
+            Try again
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Skeleton() {
+  return (
+    <div className="flex animate-pulse flex-col gap-6" aria-hidden="true">
+      <div className="h-32 rounded-xl bg-surface-2" />
+      <div className="flex flex-col gap-2">
+        <div className="h-4 w-24 rounded bg-surface-2" />
+        <div className="h-16 rounded-lg bg-surface-2" />
+        <div className="h-16 rounded-lg bg-surface-2" />
+      </div>
+      <div className="h-40 rounded-lg bg-surface-2" />
+    </div>
+  );
+}
+
+/** Shown while the search params resolve on first load. */
+export function CheckerFallback() {
+  return (
+    <div className="flex flex-col gap-2" aria-hidden="true">
+      <div className="h-5 w-56 rounded bg-surface-2" />
+      <div className="h-11 rounded-lg bg-surface-2" />
+    </div>
+  );
+}
