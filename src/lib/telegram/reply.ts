@@ -1,6 +1,7 @@
 // Telegram reply text, as MarkdownV2. Every dynamic value is escaped here; nothing else may build replies.
 // Token names come from CoinGecko and are attacker-controlled: they are cleaned and shown only inside an
 // inline code span, where Telegram applies no formatting and does not auto-link URLs or @mentions.
+import type { Explanation } from "@/lib/explain/ai";
 import type { TokenCheck } from "@/lib/score/check";
 import type { Severity } from "@/lib/score/types";
 import { VERDICT_TEXT } from "@/lib/score/types";
@@ -118,6 +119,7 @@ export const HELP_TEXT = [
   "*How to use*",
   escapeMarkdownV2("/check <mint>: check a token by its mint address"),
   escapeMarkdownV2("Or paste a mint address on its own."),
+  escapeMarkdownV2("Reply to a check to ask a question about it (within 10 minutes)."),
   escapeMarkdownV2("/help: this message"),
   "",
   escapeMarkdownV2("Use the token's mint address, not a wallet or pool address."),
@@ -136,3 +138,24 @@ export function rateLimitedText(retryAfterSeconds: number): string {
     `You are checking quickly. Please wait ${retryAfterSeconds} second${retryAfterSeconds === 1 ? "" : "s"} and try again.`,
   );
 }
+
+/** Shown under AI-written text, so it is never mistaken for the check itself. */
+export const AI_NOTE = "Written by AI from the check above. It can be wrong: the report is the source.";
+
+/** The "What this means" message sent after each check report. */
+export function formatExplanation(explanation: Explanation): string {
+  const lines = ["*What this means*", escapeMarkdownV2(explanation.text)];
+  if (explanation.source === "ai") lines.push(`_${escapeMarkdownV2(AI_NOTE)}_`);
+  return lines.join("\n");
+}
+
+/** The answer to a reply-to-check question. */
+export function formatFollowUp(answer: Explanation): string {
+  const lines = [escapeMarkdownV2(answer.text)];
+  if (answer.source === "ai") lines.push(`_${escapeMarkdownV2(AI_NOTE)}_`);
+  return lines.join("\n");
+}
+
+export const EXPIRED_FOLLOW_UP_TEXT = escapeMarkdownV2(
+  "I can only answer questions about your last check, for 10 minutes. Send the mint address again to check it.",
+);
