@@ -1,0 +1,664 @@
+{
+ "data": [
+  {
+   "id": "solana_37q6HQX3fQ5Ee27iPoDWEjRTver1JSNiW4mt3cN1yh8i",
+   "type": "pool",
+   "attributes": {
+    "address": "37q6HQX3fQ5Ee27iPoDWEjRTver1JSNiW4mt3cN1yh8i",
+    "name": "wApe / SOL",
+    "pool_created_at": "2026-12-08T15:51:46Z",
+    "reserve_in_usd": "1095.0987",
+    "volume_usd": {
+     "h24": "23.2342128226"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_EEaCDdbCAjcnS5hd7P9w2Wyr46CbbhMdsasVNchRpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_BRd6YzbhuVpU2EFuV8UBpuCusYNwbVRxGW3CibaTHaUc",
+   "type": "pool",
+   "attributes": {
+    "address": "BRd6YzbhuVpU2EFuV8UBpuCusYNwbVRxGW3CibaTHaUc",
+    "name": "$LA BEAST / SOL",
+    "pool_created_at": "2026-12-08T15:51:46Z",
+    "reserve_in_usd": "2084.1062",
+    "volume_usd": {
+     "h24": "29.0049196766"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_Hd7zo5rMWG8pSxUmkSddajqUvsLN5FHkL63RYEUypump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_9mugU9SCPu1Jm3VqY6TqSAUffoqQuwVuJLAZJ2BSEYiL",
+   "type": "pool",
+   "attributes": {
+    "address": "9mugU9SCPu1Jm3VqY6TqSAUffoqQuwVuJLAZJ2BSEYiL",
+    "name": "å¾·å¾· / SOL",
+    "pool_created_at": "2026-12-08T15:51:38Z",
+    "reserve_in_usd": "1313.353",
+    "volume_usd": {
+     "h24": "21.6472815433"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_2pKNJ3r8i3UXVgAqzTAKQeLRX3xfyngvGMbaE4oYpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_3q1mtz6KXPufWKFpzrFbeKMdz98ixMnvJxa4Jw1NsSwn",
+   "type": "pool",
+   "attributes": {
+    "address": "3q1mtz6KXPufWKFpzrFbeKMdz98ixMnvJxa4Jw1NsSwn",
+    "name": "SOOTS / SOL",
+    "pool_created_at": "2026-12-08T15:51:36Z",
+    "reserve_in_usd": "3690.0187",
+    "volume_usd": {
+     "h24": "354.7221476198"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_Ho5KA3tUNuWJ3pF8UZAh95ssACHfTeWhPNQD1U9Lpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_AfTE4Qzwxdbk53NTxVAJ1L2wsCs9jQsgUWLLKmrS2ydK",
+   "type": "pool",
+   "attributes": {
+    "address": "AfTE4Qzwxdbk53NTxVAJ1L2wsCs9jQsgUWLLKmrS2ydK",
+    "name": "DOGGO / SOL",
+    "pool_created_at": "2026-12-08T15:51:36Z",
+    "reserve_in_usd": "1408.1936",
+    "volume_usd": {
+     "h24": "300.6851207864"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_Aj3GzJmMx8QQS6a8L18v3RcRv8QzjHGM5oSYPUbdpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_6hggor5sfVEox5RAS3NWs3Ug1Xa4Q3aTnmgUW5p21fcB",
+   "type": "pool",
+   "attributes": {
+    "address": "6hggor5sfVEox5RAS3NWs3Ug1Xa4Q3aTnmgUW5p21fcB",
+    "name": "zCOIN / hSOL",
+    "pool_created_at": "2026-12-08T15:51:35Z",
+    "reserve_in_usd": "1977.8771",
+    "volume_usd": {
+     "h24": "469.7827801524"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_DVdp3Yx1SM4xz4DLZt4NzHy9uRrLdnVqrC9PY5yrGAvd",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-launchlab",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_2uvXuNonqbBy5ru5i8jbcLPKNn1ehukj2LGMqU8bDLEE",
+   "type": "pool",
+   "attributes": {
+    "address": "2uvXuNonqbBy5ru5i8jbcLPKNn1ehukj2LGMqU8bDLEE",
+    "name": "CHEESE / WBTC",
+    "pool_created_at": "2026-12-08T15:51:34Z",
+    "reserve_in_usd": "2018.9915",
+    "volume_usd": {
+     "h24": "225.1668817195"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_5krR2xtLMLN7Nf6wSL1dGnqYXXx2rMxuD85kFcHzzPAK",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora-dbc",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_2sNHaoVW62CafknAWApv75qVid4EPBHSs4XBS87eCsq9",
+   "type": "pool",
+   "attributes": {
+    "address": "2sNHaoVW62CafknAWApv75qVid4EPBHSs4XBS87eCsq9",
+    "name": "HABIBO / SOL",
+    "pool_created_at": "2026-12-08T15:51:33Z",
+    "reserve_in_usd": "1888.8166",
+    "volume_usd": {
+     "h24": "275.4995315055"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_8o8DYVxjHyb6YHuteFGAEVVe5bCfqmRuQbm9M3k1pump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_9uj32XUmDLjs5uJSBz6ST6nWd4dgckJwSP95CAoVtzRW",
+   "type": "pool",
+   "attributes": {
+    "address": "9uj32XUmDLjs5uJSBz6ST6nWd4dgckJwSP95CAoVtzRW",
+    "name": "GigaMindy / SOL",
+    "pool_created_at": "2026-12-08T15:51:31Z",
+    "reserve_in_usd": "1860.2274",
+    "volume_usd": {
+     "h24": "3445.882449735"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_7upoDcyKJ9EWnZ1C9a6PokRD5PBcD2tbTwLb9LoUpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_5kwHsJcZJJBBje4wtGiQzk9ev9m2poh2pPZmU4eJJNAE",
+   "type": "pool",
+   "attributes": {
+    "address": "5kwHsJcZJJBBje4wtGiQzk9ev9m2poh2pPZmU4eJJNAE",
+    "name": "CUM / SOL",
+    "pool_created_at": "2026-12-08T15:51:30Z",
+    "reserve_in_usd": "739.9512",
+    "volume_usd": {
+     "h24": "26.2767178263"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_HmbAq9x2iuR5iX5nrJPs8WCuV8ZakL1h5CvAnh2Kpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_DobBo1ZkB6Ef9XSbTKbiaM2mzXWmQxFyEyPMnT2TDhGG",
+   "type": "pool",
+   "attributes": {
+    "address": "DobBo1ZkB6Ef9XSbTKbiaM2mzXWmQxFyEyPMnT2TDhGG",
+    "name": "DERP / SOL",
+    "pool_created_at": "2026-12-08T15:51:22Z",
+    "reserve_in_usd": "2002.4078",
+    "volume_usd": {
+     "h24": "180.7169929643"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_3MeaVRYvizC82k8SokUNA56VKze9u6uUpuNv6yShpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_AG5NCG35CaJzBcYVh1ruLUVQ8fTLRpgZKbP7XdgJPsJd",
+   "type": "pool",
+   "attributes": {
+    "address": "AG5NCG35CaJzBcYVh1ruLUVQ8fTLRpgZKbP7XdgJPsJd",
+    "name": "Btc / USDC",
+    "pool_created_at": "2026-12-08T15:51:21Z",
+    "reserve_in_usd": "4841.339",
+    "volume_usd": {
+     "h24": "169.777330572"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_AT2w9Uyqb65eD19ou8CDZz27x4Cx6jipeQ9Xakhmpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_FmAZt9qZP9JgPEfVX8DZVJak9Ef32ebLNxkrWXN6tyFp",
+   "type": "pool",
+   "attributes": {
+    "address": "FmAZt9qZP9JgPEfVX8DZVJak9Ef32ebLNxkrWXN6tyFp",
+    "name": "POOL / PUMP",
+    "pool_created_at": "2026-12-08T15:51:19Z",
+    "reserve_in_usd": "2488.0677",
+    "volume_usd": {
+     "h24": "1532.5163462768"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_DdM3tRNwKHCH9nUDyMkPvRu6Fpktuy3tDt1Rw2Lhpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_6jzjc3xVjQJ49JY6gM8JyUyTmhqjBwwnevM4CxXrVPgV",
+   "type": "pool",
+   "attributes": {
+    "address": "6jzjc3xVjQJ49JY6gM8JyUyTmhqjBwwnevM4CxXrVPgV",
+    "name": "Shitcoin / SOL",
+    "pool_created_at": "2026-12-08T15:51:18Z",
+    "reserve_in_usd": "23753.1655",
+    "volume_usd": {
+     "h24": "622.7593489643"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_4PGC7ygT3TAMPEJLEcBUEMCH4SsM3sjS3NYAQdrbmGmW",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora-dbc",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_DXVdBswKJ5GZGCoW3sQX64BudTpJ9xj3c2NUqfcU7Q8W",
+   "type": "pool",
+   "attributes": {
+    "address": "DXVdBswKJ5GZGCoW3sQX64BudTpJ9xj3c2NUqfcU7Q8W",
+    "name": "wind / SOL",
+    "pool_created_at": "2026-12-08T15:51:16Z",
+    "reserve_in_usd": "1143.8802",
+    "volume_usd": {
+     "h24": "449.7045189543"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_HREG3ZgevzVRPVXtuiMnYMTehPK52K9E3TwbQgDEpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_4Yqa3HyMDJkXU7wMVrConxUjH1PH6RUApQK7JvT8tR8r",
+   "type": "pool",
+   "attributes": {
+    "address": "4Yqa3HyMDJkXU7wMVrConxUjH1PH6RUApQK7JvT8tR8r",
+    "name": "QUAGRO / SOL",
+    "pool_created_at": "2026-12-08T15:51:14Z",
+    "reserve_in_usd": "774.1823",
+    "volume_usd": {
+     "h24": "11.7683303444"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_gtQjsm9eixAbhGhFSB4o2mzbx2ZZGh4kv74hAzdREg9",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_HDnjujNVEYHcmRMvyvE5Nz3xoJQpqHSzxbrEGvCSg9tv",
+   "type": "pool",
+   "attributes": {
+    "address": "HDnjujNVEYHcmRMvyvE5Nz3xoJQpqHSzxbrEGvCSg9tv",
+    "name": "QUAJAC / SOL",
+    "pool_created_at": "2026-12-08T15:51:14Z",
+    "reserve_in_usd": "1503.1073",
+    "volume_usd": {
+     "h24": "15.22639206"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_5ezW1JWN73YVP15usyZoavTR3LgJQvECGRqYVe6Kx94c",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_3VY9x2QhdpUAeL3y5bAj6PGpbMEEgbz1tYgPw81apQfE",
+   "type": "pool",
+   "attributes": {
+    "address": "3VY9x2QhdpUAeL3y5bAj6PGpbMEEgbz1tYgPw81apQfE",
+    "name": "JADPUF / SOL",
+    "pool_created_at": "2026-12-08T15:51:14Z",
+    "reserve_in_usd": "1085.6745",
+    "volume_usd": {
+     "h24": "10.2652398215"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_7RdCSH4eEJx7npTPkQfSBixxnXtic2gKH6ht7ghKM16u",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_Hg8eF3zCc983Co1GAaMEHSypsqJ5Qv8R15syF4TUMbHt",
+   "type": "pool",
+   "attributes": {
+    "address": "Hg8eF3zCc983Co1GAaMEHSypsqJ5Qv8R15syF4TUMbHt",
+    "name": "LUNBAD / SOL",
+    "pool_created_at": "2026-12-08T15:51:14Z",
+    "reserve_in_usd": "767.1271",
+    "volume_usd": {
+     "h24": "87.7643066225"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_DfRcYWULyLNPuswpaNf8fnBFgYxPdZtJFcCzAmohisvN",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_3KwKGMo6a3WhcgKZJN3drfTMJWzUUK9x9SknheQa84ag",
+   "type": "pool",
+   "attributes": {
+    "address": "3KwKGMo6a3WhcgKZJN3drfTMJWzUUK9x9SknheQa84ag",
+    "name": "ARCH / SOL",
+    "pool_created_at": "2026-12-08T15:51:14Z",
+    "reserve_in_usd": "1041.4731",
+    "volume_usd": {
+     "h24": "144.0496640653"
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_qFuyQ7BZTqr79k9155iR9FKNqUyVpSXpUdp1WSSpump",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ]
+}
