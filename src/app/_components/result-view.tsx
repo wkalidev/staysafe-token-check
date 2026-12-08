@@ -189,8 +189,11 @@ function Fact({
 }) {
   return (
     <div className={`flex items-center justify-between gap-4 bg-surface px-4 py-3 ${wide ? "sm:col-span-2" : ""}`}>
-      <dt className="text-sm text-muted">{term}</dt>
-      <dd className={`whitespace-nowrap text-sm ${mono ? "font-mono tabular-nums" : ""}`}>{children ?? value}</dd>
+      <dt className="shrink-0 text-sm text-muted">{term}</dt>
+      {/* Wraps on narrow screens: "59.29% (18.23% excluding pools and programs)" overflowed a 390px phone. */}
+      <dd className={`min-w-0 text-right text-sm sm:whitespace-nowrap ${mono ? "font-mono tabular-nums" : ""}`}>
+        {children ?? value}
+      </dd>
     </div>
   );
 }
