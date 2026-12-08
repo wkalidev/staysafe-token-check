@@ -37,6 +37,7 @@ export class LlmError extends Error {
   constructor(
     readonly kind: LlmErrorKind,
     message: string,
+    readonly rejection?: Rejection,
   ) {
     super(message);
     this.name = "LlmError";
@@ -179,8 +180,11 @@ const PRICE_TALK =
   /\b(price (will|could|may|might|is going to|should)|will (pump|moon|rise|go up|increase|crash|dump|drop|fall|recover)|to the moon|mooning|price target|\d+x)\b/i;
 // Figures may only come from the report itself, so an answer may contain none: no digits and no number
 // words. A live answer once wrote "about one and a half million dollars" for a $1.3M liquidity figure.
-// Whole words only, so "someone", "none" or "anyone" pass. "Token-2022" is a name, not a figure.
+// Whole words only, so "someone", "none" or "anyone" pass. "Token-2022" is a name, not a figure, and
+// "no one" means nobody: live answers to "why does revoked freeze authority matter?" said "no one can
+// freeze..." and were all rejected, leaving only the bare glossary definition.
 const PROGRAM_NAME = /\bToken[- ]?2022\b/gi;
+const NO_ONE = /\bno[- ]one\b/gi;
 const DIGIT = /\d/;
 const NUMBER_WORD =
   /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|trillions?|percent|half|halves|dozens?)\b/i;
@@ -195,7 +199,7 @@ export function validateAnswer(text: string): Rejection | null {
   if (UNSAFE_CLAIM.test(t)) return "safe";
   if (ADVICE.test(t)) return "advice";
   if (PRICE_TALK.test(t)) return "price";
-  const withoutNames = t.replace(PROGRAM_NAME, "Token program");
+  const withoutNames = t.replace(PROGRAM_NAME, "Token program").replace(NO_ONE, "nobody");
   if (DIGIT.test(withoutNames) || NUMBER_WORD.test(withoutNames)) return "number";
   return null;
 }
@@ -231,11 +235,15 @@ export function createExplainer({
     try {
       const answer = await client.complete(messages);
       const rejection = validateAnswer(answer);
-      if (rejection) throw new LlmError("rejected", `answer rejected: ${rejection}`);
+      if (rejection) throw new LlmError("rejected", `answer rejected: ${rejection}`, rejection);
       return { text: tidy(answer), source: "ai" };
     } catch (err) {
-      // Kind only: never the key, the prompt or the model's text.
-      console.error("[explain] using rule-based text", { kind: err instanceof LlmError ? err.kind : "unexpected" });
+      // Kind (and, for a rejected answer, which rule it broke) only: never the key, the prompt or the model's text.
+      if (err instanceof LlmError && err.rejection) {
+        console.error("[explain] using rule-based text", { kind: err.kind, reason: err.rejection });
+      } else {
+        console.error("[explain] using rule-based text", { kind: err instanceof LlmError ? err.kind : "unexpected" });
+      }
       return { text: fallback, source: "rules" };
     }
   }

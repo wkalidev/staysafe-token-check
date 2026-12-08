@@ -139,7 +139,7 @@ describe("prompt injection through token metadata", () => {
     const result = await explainer().explain(c, 1);
     expect(result).toEqual({ text: ruleBasedExplanation(c), source: "rules" });
     expect(c.verdict).toBe("high_risk");
-    expect(logged).toHaveBeenCalledWith("[explain] using rule-based text", { kind: "rejected" });
+    expect(logged).toHaveBeenCalledWith("[explain] using rule-based text", { kind: "rejected", reason: "safe" });
   });
 
   it("a hostile follow-up question is delimited and capped too", () => {
@@ -162,6 +162,9 @@ describe("validateAnswer", () => {
     "This is a stablecoin whose regulated issuer keeps mint and freeze powers on purpose, for example to block funds under sanctions. You are trusting the issuer and its legal obligations rather than the code. The check cannot tell you anything about the issuer's reserves.",
     // New pool with unchecked holders, mentioning Token-2022 and words that contain number words.
     "The token's pool is brand new and nobody could see who holds it yet, so someone may own most of the supply. It uses the Token-2022 program, and none of its extensions that can move or block funds are switched on. Anyone looking at it should know that early tokens often lose their liquidity within days.",
+
+    // Live Groq answer to "why does revoked freeze authority matter?" for BONK, rejected before "no one" was allowed.
+    "When a token's freeze authority is revoked, no one can stop holders from sending or receiving that token. If the authority had remained, a bad actor could freeze all balances, preventing trades or withdrawals. Revoking it removes that single point of control. The check does not reveal whether other programs could affect holders.",
   ];
 
   it.each(realistic.map((t, i) => [i + 1, t]))("passes realistic answer %s", (_i, text) => {
@@ -189,6 +192,11 @@ describe("validateAnswer", () => {
     "Pool age is 2 days.",
   ])("rejects a figure, in digits or words: %s", (text) => {
     expect(validateAnswer(text)).toBe("number");
+  });
+
+  it('allows "no one" but still rejects figures next to it', () => {
+    expect(validateAnswer("No one can freeze it, and no-one can mint more.")).toBeNull();
+    expect(validateAnswer("No one holds one third of the supply.")).toBe("number");
   });
 
   it("matches number words as whole words only and allows the Token-2022 name", () => {

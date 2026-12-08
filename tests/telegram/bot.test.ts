@@ -2,7 +2,7 @@ import type { Bot } from "grammy";
 import type { BotFullInfo, Update } from "grammy/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createExplainer, createGroqClient, type Explainer } from "@/lib/explain/ai";
-import { ruleBasedExplanation } from "@/lib/explain/content";
+import { glossaryAnswer, ruleBasedExplanation } from "@/lib/explain/content";
 import { createRateLimiter } from "@/lib/rate-limit";
 import type { TokenCheck } from "@/lib/score/check";
 import { SolanaDataError } from "@/lib/solana/rpc";
@@ -370,6 +370,52 @@ describe("follow-up questions (stateless)", () => {
     build();
     await bot.handleUpdate(message("is liquidity ok?", PRIVATE, { text: `Mint: ${MINT}` }));
     expect(lastText()).toBe(`${escapeMarkdownV2("The check found no problem with liquidity.")}\n_${escapeMarkdownV2(AI_NOTE)}_`);
+  });
+
+  describe("priority: AI on the replied check first, glossary only as fallback", () => {
+    const QUESTION = "why does revoked freeze authority matter?";
+    // A live answer of this shape was rejected for "no one" and the bare definition was sent instead.
+    const CONTEXTUAL =
+      "For this token the freeze authority is revoked, so no one can lock holders' tokens. That removes a common way to trap buyers.";
+    const GLOSSARY_REPLY = escapeMarkdownV2(glossaryAnswer(QUESTION) ?? "");
+
+    function withClient(respond: () => Promise<Response>) {
+      const groq = mockFetch(respond);
+      explainer = createExplainer({ client: createGroqClient({ apiKey: TEST_GROQ_KEY, model: "m" }) });
+      build();
+      return groq;
+    }
+
+    it("a glossary-style question on a check with a mint gets the AI answer about that check", async () => {
+      const groq = withClient(() => Promise.resolve(jsonResponse({ choices: [{ message: { content: CONTEXTUAL } }] })));
+      await bot.handleUpdate(message(QUESTION, PRIVATE, { text: `Mint: ${MINT}` }));
+      expect(check).toHaveBeenCalledWith(MINT);
+      expect(lastText()).toBe(`${escapeMarkdownV2(CONTEXTUAL)}\n_${escapeMarkdownV2(AI_NOTE)}_`);
+      const body = JSON.parse(String(groq.mock.calls[0]?.[1]?.body)) as { messages: { content: string }[] };
+      expect(body.messages[1]?.content).toContain("<check_result>");
+      expect(body.messages[1]?.content).toContain(QUESTION);
+    });
+
+    it.each([
+      ["no key", null],
+      ["429", () => Promise.resolve(jsonResponse({ error: {} }, 429))],
+      ["timeout", () => Promise.reject(Object.assign(new Error("timed out"), { name: "TimeoutError" }))],
+      ["rejected answer", () => Promise.resolve(jsonResponse({ choices: [{ message: { content: "It is safe now." } }] }))],
+    ] as const)("falls back to the glossary definition on %s", async (_case, respond) => {
+      if (respond) withClient(respond);
+      await bot.handleUpdate(message(QUESTION, PRIVATE, { text: `Mint: ${MINT}` }));
+      expect(check).toHaveBeenCalledWith(MINT);
+      expect(lastText()).toBe(GLOSSARY_REPLY);
+      expect(lastText()).not.toContain("Written by AI");
+    });
+
+    it("a free-standing question with no reply gets the glossary, without the AI or a check", async () => {
+      const groq = withClient(() => Promise.resolve(jsonResponse({ choices: [{ message: { content: CONTEXTUAL } }] })));
+      await bot.handleUpdate(message(QUESTION));
+      expect(lastText()).toBe(GLOSSARY_REPLY);
+      expect(groq).not.toHaveBeenCalled();
+      expect(check).not.toHaveBeenCalled();
+    });
   });
 
   it("text in the replied message cannot inject instructions or switch the token", async () => {
