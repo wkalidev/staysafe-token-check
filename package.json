@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "scan:secrets": "node scripts/scan-secrets.mjs",
+    "telegram:webhook": "node --env-file=.env.local --experimental-strip-types scripts/set-webhook.ts",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
