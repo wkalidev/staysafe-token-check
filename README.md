@@ -44,7 +44,7 @@ Each finding is a signal with a severity. The verdict follows fixed rules: **Hig
 
 These are numbers we measured on the live site during development, not estimates.
 
-- **USDC showed $56.88B of liquidity.** 19 of its 20 most traded pools were spam pools: pairs with a fake-priced token that claim billions in reserves with almost no trading. After leaving out pools whose reserves are far above their 24h volume, USDC showed $297.7M, which matched GeckoTerminal. Those pools are now listed as ignored, with the amount they claimed, instead of silently dropped.
+- **USDC showed $56.88B of liquidity.** 19 of its 20 most traded pools were spam pools: pairs with a fake-priced token that claim billions in reserves with almost no trading. After leaving out pools whose reserves are far above their 24h volume, USDC showed $297.7M, which matched [GeckoTerminal's USDC page](https://www.geckoterminal.com/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v). To compare today's figures yourself, open it next to [our USDC check](https://check.wkalidev.com/?mint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v); both move with the market. Those pools are now listed as ignored, with the amount they claimed, instead of silently dropped.
 - **A fresh token showed 0% holder concentration instead of 99.88%.** Its holders were missing from the market data, and the empty list was read as "nobody holds much". Missing holder data is now treated as unknown, the RPC fallback fills it in, and a brand-new pool with unknown holders gets its own warning.
 - **Regulated stablecoins are handled honestly.** USDC (Circle), USDT (Tether) and PYUSD (Paxos) keep mint and freeze authority on purpose, for sanctions and court orders. For those exact mint addresses the signals are shown as information that names the issuer, not hidden and not flagged as a rug risk. A token that copies the name or symbol gets no such treatment.
 
@@ -159,7 +159,7 @@ Checks, the same as CI:
 npm run scan:secrets && npm run lint && npm run typecheck && npm test
 ```
 
-There are 408 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are 410 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 
