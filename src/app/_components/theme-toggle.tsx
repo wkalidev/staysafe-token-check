@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
+import { THEME_STORAGE_KEY } from "@/lib/ui/theme-script";
 
 type Theme = "dark" | "light";
-const STORAGE_KEY = "theme";
 const EVENT = "themechange";
 
 function readTheme(): Theme {
@@ -20,17 +20,9 @@ function applyTheme(theme: Theme) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** Dark by default. A saved choice is applied after hydration (no inline script). */
+/** Dark by default. A saved choice is applied before paint by THEME_SCRIPT in the root layout. */
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, readTheme, () => "dark" as Theme);
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(STORAGE_KEY) === "light") applyTheme("light");
-    } catch {
-      // Storage blocked: keep the default.
-    }
-  }, []);
 
   const next: Theme = theme === "dark" ? "light" : "dark";
 
@@ -40,7 +32,7 @@ export function ThemeToggle() {
       onClick={() => {
         applyTheme(next);
         try {
-          localStorage.setItem(STORAGE_KEY, next);
+          localStorage.setItem(THEME_STORAGE_KEY, next);
         } catch {
           // Storage blocked: the choice lasts for this page only.
         }
