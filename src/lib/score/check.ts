@@ -5,7 +5,7 @@ import { getTokenMarket, type TokenMarketResult } from "@/lib/coingecko/market";
 import { getTopHolders } from "@/lib/solana/holders";
 import { getMintSecurity, type MintSecurityResult } from "@/lib/solana/mint";
 import { SolanaDataError } from "@/lib/solana/rpc";
-import { computeVerdict, evaluateRules, type HolderSnapshot } from "./rules";
+import { THRESHOLDS, computeVerdict, evaluateRules, type HolderSnapshot } from "./rules";
 import type { Signal, Verdict } from "./types";
 
 export type SourceError = string; // error kind only, e.g. "timeout", "rate_limited"
@@ -26,15 +26,16 @@ export type TokenCheck = {
   checkedAt: string;
 };
 
-export const CHECK_CACHE_TTL_MS = 60_000;
 const CHECK_CACHE_MAX_ENTRIES = 500;
 
 // Per server instance (each serverless instance has its own). Protects CoinGecko quota when
 // the same mint is checked repeatedly. Stores the promise so concurrent calls share one fetch.
+// TTLs count from when the check started: THRESHOLDS.cacheTtlMs.full for a complete result,
+// shortened to .partial once the result shows a failed source, so recovery is picked up sooner.
 const cache = new Map<string, { expiresAt: number; result: Promise<TokenCheck> }>();
 
 /**
- * Runs every check for a mint, cached for 60s per mint. Never throws for a source failure:
+ * Runs every check for a mint, cached per mint (60s, or 15s when a source failed). Never throws for a source failure:
  * a failed source is reported in `data.errors`, adds an info signal and can only push the
  * verdict to "unknown". Throws TypeError for an invalid mint address.
  */
@@ -48,13 +49,23 @@ export function checkToken(mint: string): Promise<TokenCheck> {
 
   const result = runCheck(address);
   cache.delete(address); // re-insert at the end so eviction order stays oldest-first
-  cache.set(address, { expiresAt: now + CHECK_CACHE_TTL_MS, result });
-  // runCheck shouldn't reject, but never keep a rejected promise around.
-  result.catch(() => {
-    if (cache.get(address)?.result === result) cache.delete(address);
-  });
+  cache.set(address, { expiresAt: now + THRESHOLDS.cacheTtlMs.full, result });
+  result.then(
+    (check) => {
+      const entry = cache.get(address);
+      if (entry?.result === result && hasSourceError(check)) entry.expiresAt = now + THRESHOLDS.cacheTtlMs.partial;
+    },
+    // runCheck shouldn't reject, but never keep a rejected promise around.
+    () => {
+      if (cache.get(address)?.result === result) cache.delete(address);
+    },
+  );
   evict(now);
   return result;
+}
+
+function hasSourceError(check: TokenCheck): boolean {
+  return Object.keys(check.data.errors).length > 0;
 }
 
 /** Test helper and manual reset. */

@@ -14,6 +14,8 @@ export const THRESHOLDS = {
   top10SharePct: { warn: 50, critical: 80 },
   /** Warnings needed (without any critical) for a "caution" verdict. */
   warningsForCaution: 2,
+  /** How long checkToken caches a result per mint, in ms. `partial` applies when any source failed. */
+  cacheTtlMs: { full: 60_000, partial: 15_000 },
 } as const;
 
 export type HolderSnapshot = {
