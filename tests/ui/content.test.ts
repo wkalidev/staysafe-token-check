@@ -76,3 +76,13 @@ describe("links", () => {
     expect(TELEGRAM_ALERTS_URL).toBe("https://t.me/wkalidev_alerts");
   });
 });
+
+describe("input placeholder", () => {
+  it("fits the field on every width: a short set below 640px, a longer one above", async () => {
+    const c = await import("@/lib/ui/content");
+    for (const phrase of c.PLACEHOLDER_PHRASES) expect([...phrase].length).toBeLessThanOrEqual(c.PLACEHOLDER_MAX_CHARS);
+    for (const phrase of c.PLACEHOLDER_PHRASES_SHORT) {
+      expect([...phrase].length).toBeLessThanOrEqual(c.PLACEHOLDER_SHORT_MAX_CHARS);
+    }
+  });
+});

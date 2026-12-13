@@ -4,7 +4,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { parseMintAddress } from "@/lib/address";
 import { fetchCheck, fetchFreshPool, type CheckOutcome } from "@/lib/ui/check-api";
-import { FRESH_POOL_LABEL, LOADING_LINES, PLACEHOLDER_PHRASES, WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
+import {
+  FRESH_POOL_LABEL,
+  LOADING_LINES,
+  PLACEHOLDER_PHRASES,
+  PLACEHOLDER_PHRASES_SHORT,
+  WHAT_WE_CHECK,
+  exampleMints,
+} from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
 import { SearchCard } from "./search-card";
 import { Icon } from "./icons";
@@ -118,6 +125,7 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
   const loading = key !== null && outcome === null;
   // Typewriter runs only while the field is empty and unfocused; it stops as soon as the user focuses it.
   const placeholder = useTypewriter(PLACEHOLDER_PHRASES, input === "" && !focused);
+  const placeholderShort = useTypewriter(PLACEHOLDER_PHRASES_SHORT, input === "" && !focused);
   const readyToCheck = !loading && parseMintAddress(input) !== null;
 
   return (
@@ -153,16 +161,24 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
                 aria-label="Paste mint address from clipboard"
               >
                 <Icon name="clipboard" className="size-3.5" />
-                Paste
+                <span className="hidden sm:inline">Paste</span>
               </button>
               {/* Decorative animated placeholder. The <label> above is what assistive tech reads. */}
               {input === "" && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-20 left-3 flex items-center truncate font-mono text-sm text-muted"
-                >
-                  {placeholder}
-                </span>
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-12 left-3 flex items-center overflow-hidden font-mono text-sm whitespace-nowrap text-muted sm:hidden"
+                  >
+                    {placeholderShort}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-20 left-3 hidden items-center overflow-hidden font-mono text-sm whitespace-nowrap text-muted sm:flex"
+                  >
+                    {placeholder}
+                  </span>
+                </>
               )}
               {loading && <span aria-hidden="true" className="scan-sweep rounded-lg" />}
             </div>

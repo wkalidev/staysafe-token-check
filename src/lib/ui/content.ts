@@ -8,7 +8,14 @@ export const HERO = {
 } as const;
 
 /** Animated placeholder phrases for the mint input (decorative; the label carries the meaning). */
-export const PLACEHOLDER_PHRASES = ["Paste a mint address…", "e.g. So1111…1112", "Check before you ape in"] as const;
+/**
+ * The input's animated placeholder. Each set must fit its field without being cut: PLACEHOLDER_MAX_CHARS for
+ * widths from 640px, PLACEHOLDER_SHORT_MAX_CHARS below (a 360px phone). tests/ui/content.test.ts checks both.
+ */
+export const PLACEHOLDER_PHRASES = ["Paste a mint address…", "e.g. So1111…1112", "Look before you ape in"] as const;
+export const PLACEHOLDER_PHRASES_SHORT = ["Paste a mint…", "So1111…1112", "Look first"] as const;
+export const PLACEHOLDER_MAX_CHARS = 24;
+export const PLACEHOLDER_SHORT_MAX_CHARS = 14;
 
 /** Decorative lines shown while a check runs. Not progress: they do not track the real request. */
 export const LOADING_LINES = ["> fetching pools…", "> reading mint account…", "> scoring…"] as const;
