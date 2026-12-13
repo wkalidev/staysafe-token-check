@@ -86,14 +86,14 @@ describe("formatCheckReply", () => {
   it("has the verdict, the top 3 signals by severity, the facts, the link, honesty and attribution", () => {
     const text = formatCheckReply(check());
     const lines = text.split("\n");
-    expect(lines[0]).toBe("🟠 *Caution*");
+    expect(lines[0]).toBe("🟡 *Caution*");
     expect(text).toContain("Token: `Test Token (TEST)`");
     expect(text).toContain(`Mint: \`${MINT}\``);
     const signals = lines.slice(lines.indexOf("Top signals:") + 1, lines.indexOf("Top signals:") + 4);
     expect(signals).toEqual([
       "🔴 Freeze authority is still active",
-      "🟠 Oldest pool was created less than a day ago",
-      "🟠 Total liquidity is $2,465",
+      "🟡 Oldest pool was created less than a day ago",
+      "🟡 Total liquidity is $2,465",
     ]);
     expect(text).toContain("\\+1 more in the full report");
     expect(text).toContain("Liquidity: $2,465");

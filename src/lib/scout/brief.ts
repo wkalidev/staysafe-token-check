@@ -3,6 +3,7 @@
 // the data), never from the model. Token names are attacker-controlled: cleaned and shown only inside an
 // inline code span, as in the bot's reports.
 import type { Explanation } from "@/lib/explain/ai";
+import { EMOJI_LEGEND, VERDICT_EMOJI } from "@/lib/telegram/legend";
 import { flaggedShare, type ScoutFacts } from "@/lib/explain/scout";
 import type { TokenCheck } from "@/lib/score/check";
 import type { Signal, SignalId } from "@/lib/score/types";
@@ -178,7 +179,7 @@ function render(
   if (flagged.length > 0) {
     lines.push("", "*Flagged*");
     for (const c of flagged.slice(0, limits.flagged)) {
-      lines.push(tokenLine(c, c.verdict === "high_risk" ? "🔴" : "🟠"));
+      lines.push(tokenLine(c, VERDICT_EMOJI[c.verdict]));
       for (const s of reasons(c).slice(0, limits.reasonsPerToken)) lines.push(escapeMarkdownV2(`   • ${s.label}`));
     }
     if (flagged.length > limits.flagged) {
@@ -188,9 +189,9 @@ function render(
 
   if (passed.length > 0 && limits.passed > 0) {
     lines.push("", `*${escapeMarkdownV2("No major red flags found (not a guarantee)")}*`);
-    for (const c of passed.slice(0, limits.passed)) lines.push(tokenLine(c, "🟢"));
+    for (const c of passed.slice(0, limits.passed)) lines.push(tokenLine(c, VERDICT_EMOJI.looks_ok));
   }
 
-  lines.push("", `_${escapeMarkdownV2(BRIEF_FOOTER)}_`, escapeMarkdownV2(ATTRIBUTION_LINE));
+  lines.push("", escapeMarkdownV2(EMOJI_LEGEND), `_${escapeMarkdownV2(BRIEF_FOOTER)}_`, escapeMarkdownV2(ATTRIBUTION_LINE));
   return lines.join("\n");
 }

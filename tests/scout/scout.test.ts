@@ -165,7 +165,7 @@ describe("formatBrief", () => {
   it("caps the flagged list", () => {
     const many = mints.map((m) => tokenCheck(m, "caution", [THIN]));
     const capped = formatBrief({ day: DAY, candidates: many.length, checks: many, failed: 0, summary: RULES });
-    expect(capped.split("\n").filter((l) => l.startsWith("🟠"))).toHaveLength(BRIEF_LIMITS.flagged);
+    expect(capped.split("\n").filter((l) => l.startsWith("🟡"))).toHaveLength(BRIEF_LIMITS.flagged);
     expect(text(capped)).toContain(`+${mints.length - BRIEF_LIMITS.flagged} more flagged`);
   });
 

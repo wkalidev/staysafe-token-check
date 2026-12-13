@@ -2,6 +2,7 @@
 // No React and no server-only imports: safe in the browser.
 import { NO_SIGNALS_EXPLANATION, SIGNAL_EXPLANATIONS, explainSignal } from "@/lib/explain/content";
 import { reportUrl } from "@/lib/site";
+import { VERDICT_EMOJI } from "@/lib/telegram/legend";
 import type { Severity, SignalId, Verdict } from "@/lib/score/types";
 import { sortSignals, truncateAddress } from "./format";
 
@@ -74,10 +75,10 @@ export function holderBars(
 }
 
 const SHARE_VERDICT: Record<Verdict, string> = {
-  high_risk: "🔴 High risk",
-  caution: "🟡 Caution",
-  looks_ok: "🟢 No major red flags (not a guarantee)",
-  unknown: "⚪ Not enough data",
+  high_risk: `${VERDICT_EMOJI.high_risk} High risk`,
+  caution: `${VERDICT_EMOJI.caution} Caution`,
+  looks_ok: `${VERDICT_EMOJI.looks_ok} No major red flags (not a guarantee)`,
+  unknown: `${VERDICT_EMOJI.unknown} Not enough data`,
 };
 
 /** Text for X and Telegram. Never includes the token name: names are attacker-chosen and could carry a scam link. */

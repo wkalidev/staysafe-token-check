@@ -2,8 +2,8 @@
 // Token names come from CoinGecko and are attacker-controlled: they are cleaned and shown only inside an
 // inline code span, where Telegram applies no formatting and does not auto-link URLs or @mentions.
 import type { Explanation } from "@/lib/explain/ai";
+import { EMOJI_LEGEND, SEVERITY_EMOJI, VERDICT_EMOJI } from "./legend";
 import type { TokenCheck } from "@/lib/score/check";
-import type { Severity } from "@/lib/score/types";
 import { VERDICT_TEXT } from "@/lib/score/types";
 import {
   HONESTY_NOTE,
@@ -50,14 +50,6 @@ export function cleanName(name: string): string {
   return chars.length > MAX_NAME_LENGTH ? `${chars.slice(0, MAX_NAME_LENGTH - 1).join("")}…` : cleaned;
 }
 
-const VERDICT_EMOJI: Record<TokenCheck["verdict"], string> = {
-  high_risk: "🔴",
-  caution: "🟠",
-  looks_ok: "🟢",
-  unknown: "⚪",
-};
-
-const SEVERITY_EMOJI: Record<Severity, string> = { critical: "🔴", warn: "🟠", info: "ℹ️" };
 
 
 /** The reply to a check: verdict, top 3 signals, key facts, report link, honesty line and attribution. */
@@ -111,6 +103,7 @@ export const START_TEXT = [
   ),
   "",
   escapeMarkdownV2("Read-only: I never ask for a wallet, a signature or a key."),
+  escapeMarkdownV2(EMOJI_LEGEND),
   `_${escapeMarkdownV2(HONESTY_LINE)}_`,
   escapeMarkdownV2(ATTRIBUTION_LINE),
 ].join("\n");
@@ -123,6 +116,7 @@ export const HELP_TEXT = [
   escapeMarkdownV2("/help: this message"),
   "",
   escapeMarkdownV2("Use the token's mint address, not a wallet or pool address."),
+  escapeMarkdownV2(EMOJI_LEGEND),
   `_${escapeMarkdownV2(HONESTY_LINE)}_`,
 ].join("\n");
 
