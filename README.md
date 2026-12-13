@@ -28,6 +28,15 @@ A shared report link previews as a watch report: the verdict stamp, the token, t
 drawn by `/api/report-image` from the feed record. That route never runs a check or calls an outside service; a token
 not in the feed gets the generic card. Details in [AUDIT.md](AUDIT.md#4c-report-share-image-apireport-image-added-with-the-redesign).
 
+## The watchtower
+
+On a desktop the hero is a small 3D scene: a lighthouse whose searchlight sweeps a shoreline of floating blocks.
+Run a check and the beam spins up, locks onto a block, and the block lights up in the verdict's color. It is built
+with three.js from code primitives (no downloaded models or textures), fetched only after the page is usable, paused
+when off screen, and never loaded on phones, under reduced motion or without WebGL: those get the SVG radar.
+
+![The 3D hero reacting to a check](docs/images/hero-3d.gif)
+
 ## The problem
 
 Most people who lose money on new Solana tokens never had a chance to see it coming. A creator who keeps the mint authority can print new supply and sell it into the pool. A creator who keeps the freeze authority can lock your tokens so you can never sell. And a token can look liquid when the "liquidity" is a spam pool priced against a fake coin, so the first real sale finds almost nothing on the other side.

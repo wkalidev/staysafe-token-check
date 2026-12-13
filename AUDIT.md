@@ -130,6 +130,19 @@ A report link (`/?mint=`) carries its own Open Graph and Twitter image, drawn by
   the feed gets its own image soon.
 - **Attribution.** The image carries "Data by CoinGecko API".
 
+## 4d. 3D hero (three.js), added with the interactive pass
+
+- **CSP unchanged.** three.js, @react-three/fiber and the one drei helper used (Sparkles) do not evaluate code from
+  strings; the scene ran with zero CSP violations under the production policy. The lazy chunk is loaded by Next's
+  runtime, which `'strict-dynamic'` already trusts. No directive was relaxed.
+- **No downloads.** Every shape is built from code primitives; no model, texture, font or HDR file is fetched, and
+  `connect-src` stays `'self'`.
+- **No data.** The scene receives only the checker's phase and verdict (`src/lib/ui/hero-signal.ts`), never token
+  names or any other token text.
+- **Who gets it.** Only a desktop with a mouse, 1024px or wider, without reduced motion or Save-Data, and with WebGL
+  (`src/lib/ui/scene-gate.ts`, tested). Everyone else keeps the server-rendered SVG radar and never downloads the
+  3D code. Dependencies are pinned to exact versions and covered by `npm audit` in CI.
+
 ## 5. Red-team log
 
 Run on 2026-12-13 after the fixes, against a local production build (`next build && next start`) with the
