@@ -83,18 +83,34 @@ describe("createFeedRecorder", () => {
     return store;
   }
 
-  it("dedupes by mint and batches writes to one per interval", async () => {
+  it("dedupes by mint and batches writes: one deferred write per interval, never a lost item", async () => {
     let t = 0;
+    const waits: number[] = [];
+    let wake: () => void = () => {};
+    const sleep = (ms: number) => {
+      waits.push(ms);
+      return new Promise<void>((resolve) => {
+        wake = () => {
+          t += ms;
+          resolve();
+        };
+      });
+    };
     const store = counting();
-    const rec = createFeedRecorder(store, { now: () => t, minWriteIntervalMs: 30_000, mintCooldownMs: 0, readCacheMs: 0 });
-    await rec.record([item(MINT_A)]);
+    const rec = createFeedRecorder(store, { now: () => t, minWriteIntervalMs: 10_000, mintCooldownMs: 0, readCacheMs: 0, sleep });
+
+    await rec.record([item(MINT_A)]); // first write of the instance: straight away
     expect(store.writes).toBe(1);
+
     t = 1_000;
-    await rec.record([item(MINT_B, "2026-12-13T10:01:00.000Z")]);
-    expect(store.writes).toBe(1); // too soon: waits in memory, but is already readable here
-    expect((await rec.read()).map((i) => i.mint)).toEqual([MINT_B, MINT_A]);
-    t = 31_000;
-    await rec.record([item(MINT_A, "2026-12-13T10:02:00.000Z")]);
+    const second = rec.record([item(MINT_B, "2026-12-13T10:01:00.000Z")]);
+    const third = rec.record([item(MINT_A, "2026-12-13T10:02:00.000Z")]); // joins the scheduled write
+    expect(waits).toEqual([9_000]); // the rest of the interval, scheduled once
+    expect((await rec.read()).map((i) => i.mint)).toEqual([MINT_A, MINT_B]); // readable while waiting
+    expect(store.writes).toBe(1);
+
+    wake();
+    await Promise.all([second, third]);
     expect(store.writes).toBe(2);
     const stored = await store.read();
     expect(stored.map((i) => i.mint)).toEqual([MINT_A, MINT_B]);

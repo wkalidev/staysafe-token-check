@@ -85,20 +85,26 @@ export type FeedRecorder = {
 
 export type RecorderOptions = {
   now?: () => number;
-  /** Writes at most this often per instance; items in between wait in memory for the next one. */
+  /**
+   * Writes at most this often per instance. Items recorded in between wait for one scheduled write at the end of the
+   * interval; record() resolves only after it, so the caller's after() keeps the function alive until they are stored.
+   */
   minWriteIntervalMs?: number;
+  /** Waits for the scheduled write. Tests replace it to skip real time. */
+  sleep?: (ms: number) => Promise<void>;
   /** A mint recorded again within this long by a visitor's check is skipped (repeat checks never reach the store). */
   mintCooldownMs?: number;
   readCacheMs?: number;
 };
 
 /**
- * Batches writes so a busy instance costs the store about two commands every 30 seconds, whatever the traffic.
+ * Batches writes so a busy instance costs the store about two commands every 10 seconds, whatever the traffic.
  * Errors are logged by kind only.
  */
 export function createFeedRecorder(store: FeedStore, options: RecorderOptions = {}): FeedRecorder {
   const now = options.now ?? Date.now;
-  const minWriteIntervalMs = options.minWriteIntervalMs ?? 30_000;
+  const minWriteIntervalMs = options.minWriteIntervalMs ?? 10_000;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const mintCooldownMs = options.mintCooldownMs ?? 10 * 60_000;
   const readCacheMs = options.readCacheMs ?? 10_000;
 
@@ -135,9 +141,13 @@ export function createFeedRecorder(store: FeedStore, options: RecorderOptions = 
         recentMints.set(item.mint, t);
         pending = mergeFeed(pending, [item]);
       }
-      if (pending.length === 0 || writing) return;
-      if (!force && t - lastWrite < minWriteIntervalMs) return;
-      writing = flush().finally(() => {
+      // A write already running or scheduled takes everything pending when it starts. Items that arrived while it
+      // was writing get one more write; a failed write keeps them for the next record() (no retry loop).
+      if (writing) await writing;
+      if (pending.length === 0) return;
+      if (writing) return writing;
+      const wait = force ? 0 : Math.max(0, minWriteIntervalMs - (now() - lastWrite));
+      writing = (wait > 0 ? sleep(wait) : Promise.resolve()).then(flush).finally(() => {
         writing = null;
       });
       await writing;

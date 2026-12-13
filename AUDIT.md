@@ -104,7 +104,7 @@ The home page shows a feed of recent verdicts. It was designed against the same 
   from the mint. The impersonation flag is shown on the card.
 - **Abuse and cost.** `/api/feed` is read only, has its own per-IP limit (60 a minute) plus the global limit, a strict
   query schema (unknown tab, repeated parameter or page out of range: 400) and a 60-second CDN cache; errors and
-  429s are `no-store`. Writes are batched to one every 30 seconds per instance, a mint is skipped for ten minutes
+  429s are `no-store`. Writes are batched to one every 10 seconds per instance (items in between join one scheduled write), a mint is skipped for ten minutes
   after it is recorded, and the list is capped at 200 items, so a flood of checks costs the store almost nothing.
 - **Store.** Optional Upstash Redis over REST (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, server-only, https only). The
   token travels in a header, never a URL; errors are logged by kind. Stored records are validated one by one with
