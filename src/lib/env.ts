@@ -6,7 +6,7 @@ import { z } from "zod";
 function blankAsUnset<T extends z.ZodType>(schema: T) {
   return z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), schema);
 }
-const EnvSchema = z.object({
+export const EnvSchema = z.object({
   COINGECKO_API_KEY: z.string().min(10),
   COINGECKO_API_BASE: z.string().url().default("https://pro-api.coingecko.com/api/v3"),
   SOLANA_RPC_URL: z.string().url().default("https://api.mainnet-beta.solana.com"),
@@ -29,6 +29,31 @@ const EnvSchema = z.object({
 });
 
 export type Env = z.infer<typeof EnvSchema>;
+
+export type EnvReport = { errors: string[]; warnings: string[] };
+
+/**
+ * Checks a server environment without throwing, for the startup log (src/instrumentation.ts). Names fields
+ * only, never values. Errors break every check; warnings switch a feature off or weaken it.
+ */
+export function checkEnv(source: Record<string, string | undefined>): EnvReport {
+  const parsed = EnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const fields = [...new Set(parsed.error.issues.map((i) => i.path.join(".")))];
+    return { errors: fields.map((f) => `${f} is missing or invalid`), warnings: [] };
+  }
+  const env = parsed.data;
+  const warnings: string[] = [];
+  if (!env.SOLANA_RPC_URL.startsWith("https://")) warnings.push("SOLANA_RPC_URL is not https");
+  if (source.SOLANA_RPC_URL === undefined) warnings.push("SOLANA_RPC_URL is unset: the public, rate-limited RPC is used");
+  if (env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_WEBHOOK_SECRET) {
+    warnings.push("TELEGRAM_WEBHOOK_SECRET is unset: the bot webhook answers 404");
+  }
+  if (env.CRON_SECRET && (!env.SCOUT_CHANNEL_ID || !env.TELEGRAM_BOT_TOKEN)) {
+    warnings.push("the scout needs SCOUT_CHANNEL_ID and TELEGRAM_BOT_TOKEN as well as CRON_SECRET");
+  }
+  return { errors: [], warnings };
+}
 
 let cached: Env | undefined;
 
