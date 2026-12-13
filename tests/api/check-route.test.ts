@@ -8,6 +8,15 @@ import { SolanaDataError } from "@/lib/solana/rpc";
 import { AUTHORITY, MINT, cleanMint, healthyMarket } from "../score/factories";
 
 vi.mock("@/lib/score/check", () => ({ checkToken: vi.fn() }));
+// after() needs a live request scope: here it runs the callback straight away, so the feed hook is exercised.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (fn: () => unknown) => void fn(),
+}));
+const recorded = vi.hoisted(() => [] as unknown[][]);
+vi.mock("@/lib/feed/store", () => ({
+  getFeedRecorder: () => ({ record: async (items: unknown[]) => void recorded.push(items), read: async () => [] }),
+}));
 const check = vi.mocked(checkToken);
 
 // Values from vitest.config env: if any of these reach a response or a log, a secret leaked.
@@ -49,6 +58,7 @@ beforeEach(() => {
   checkRateLimiter.reset();
   globalRateLimiter.reset();
   check.mockResolvedValue(tokenCheck());
+  recorded.length = 0;
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -212,5 +222,30 @@ describe("other methods", () => {
     expect(res.status).toBe(405);
     expect(res.headers.get("Allow")).toBe("GET");
     expect(check).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/check: live feed", () => {
+  it("records a finished check of a listed mint: mint, name and verdict, nothing about the caller", async () => {
+    const res = await GET(request(`?mint=${MINT}`, "198.51.100.23"));
+    expect(res.status).toBe(200);
+    expect(recorded).toHaveLength(1);
+    const [item] = recorded[0] as Record<string, unknown>[];
+    expect(item).toMatchObject({ mint: MINT, verdict: "looks_ok", source: "check" });
+    const text = JSON.stringify(recorded);
+    expect(text).not.toContain("198.51.100.23");
+    expect(text).not.toContain(AUTHORITY); // a holder's wallet is never stored
+  });
+
+  it("never records an address that is not a mint (a pasted wallet)", async () => {
+    check.mockResolvedValue(tokenCheck({ data: { ...tokenCheck().data, mint: { status: "not_a_mint", owner: AUTHORITY } } }));
+    await GET(request(`?mint=${MINT}`));
+    expect(recorded).toEqual([]);
+  });
+
+  it("does not record failed checks", async () => {
+    check.mockRejectedValue(new Error("boom"));
+    await GET(request(`?mint=${MINT}`));
+    expect(recorded).toEqual([]);
   });
 });

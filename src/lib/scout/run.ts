@@ -24,6 +24,8 @@ export type ScoutDeps = {
   check: (mint: string) => Promise<TokenCheck>;
   summarize: (facts: ScoutFacts) => Promise<Explanation>;
   channel: ScoutChannel;
+  /** Hands every finished check to the live feed. Optional; a failure here never stops the brief. */
+  record?: (checks: TokenCheck[]) => Promise<void>;
   /** Error kind for logs: never messages, which can contain URLs or keys. */
   errorKind: (err: unknown) => string;
   now?: () => Date;
@@ -80,6 +82,9 @@ export function createScout(deps: ScoutDeps) {
       }
     });
     const checks = results.filter((c): c is TokenCheck => c !== null);
+    if (deps.record) {
+      await deps.record(checks).catch((err: unknown) => console.error("[scout] feed record failed", { kind: deps.errorKind(err) }));
+    }
     // Nothing checked: "none flagged" would mislead, so say so plainly instead of summarising.
     const summary: Explanation =
       mints.length > 0 && checks.length === 0
