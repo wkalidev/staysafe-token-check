@@ -2,6 +2,7 @@ import "server-only";
 import { parseMintAddress } from "@/lib/address";
 import { THRESHOLDS } from "@/lib/score/rules";
 import { CoinGeckoError, coingeckoGet } from "./client";
+import { TOKEN_TEXT_LIMITS, cleanTokenText } from "./token-text";
 import {
   PoolSchema,
   PoolsResponseSchema,
@@ -147,7 +148,13 @@ export async function getTokenMarket(
 
   const result: TokenMarket = {
     status: "listed",
-    token: attrs ? { name: attrs.name, symbol: attrs.symbol } : null,
+    // Attacker-chosen text: cleaned here, once, for every consumer (see token-text.ts).
+    token: attrs
+      ? {
+          name: cleanTokenText(attrs.name, TOKEN_TEXT_LIMITS.name),
+          symbol: cleanTokenText(attrs.symbol, TOKEN_TEXT_LIMITS.symbol),
+        }
+      : null,
     totalLiquidityUsd,
     volume24hUsd,
     liquidityScope: allPoolsSeen || cgLiquidity !== null ? "all_pools" : "top_pools",
@@ -196,7 +203,7 @@ function toMarketPool(pool: Pool): MarketPool {
   const volume24hUsd = a.volume_usd?.h24 ?? null;
   return {
     address: a.address,
-    name: a.name,
+    name: cleanTokenText(a.name, TOKEN_TEXT_LIMITS.poolName),
     dexId: r.dex?.data.id ?? null,
     baseTokenAddress: stripNetwork(r.base_token.data.id),
     quoteTokenAddress: stripNetwork(r.quote_token.data.id),
