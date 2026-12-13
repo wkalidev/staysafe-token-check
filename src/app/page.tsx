@@ -9,6 +9,7 @@ import { VerdictPill } from "./_components/hub-bits";
 import { Icon } from "./_components/icons";
 import { LiveFeed } from "./_components/live-feed";
 import { HeroVisual } from "./_components/hero-visual";
+import { Flashlight, HeadlineLight } from "./_components/hero-lights";
 import { Scribble } from "./_components/scribble";
 import { Radar } from "./_components/radar";
 import { SearchCard } from "./_components/search-card";
@@ -73,6 +74,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     <div className="flex flex-col gap-4">
       {/* Two set lines on wider screens; on a phone the words reflow, balanced. Readable without JavaScript. */}
       <div className="hero-head">
+        <HeadlineLight />
         <h1 className="display hero-title">
           <span className="hero-line">
             {HERO.titleLines[0].slice(0, -HERO.titleMark.length)}
@@ -88,7 +90,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   );
 
   return (
-    <div className="flex flex-1 flex-col">
+    // overflow-x: clip keeps the lamp's glow from widening the page; it is not a scroll box, so sticky rails still work.
+    <div className="flex flex-1 flex-col overflow-x-clip">
+      <Flashlight />
       <div className="mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 px-4 pt-4 sm:px-6 lg:grid-cols-[190px_minmax(0,1fr)_270px] lg:pt-0 xl:gap-x-14">
         {/* Left rail: brand and navigation. Sticky on wide screens; a header with a row of links on small ones. */}
         <header className="rail flex flex-col gap-4 lg:min-h-dvh lg:gap-8 lg:py-8">

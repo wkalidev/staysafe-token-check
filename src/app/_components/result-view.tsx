@@ -19,6 +19,7 @@ import {
 import { holderBars, holderSourceNote, reportDate, ruleBasedSummary, signalCounts, topReasons, whyItMatters } from "@/lib/ui/report";
 import type { Severity } from "@/lib/score/types";
 import { signalTag } from "@/lib/ui/content";
+import { VERDICT_TONE_VAR } from "@/lib/ui/hero-signal";
 import { useTilt } from "./motion";
 import { CopyAddress } from "./copy-address";
 import { TONE_TEXT, VerdictPill } from "./hub-bits";
@@ -59,6 +60,8 @@ export function ResultView({ result }: { result: CheckResult }) {
         aria-labelledby="verdict-title"
         className={`verdict-in tilt relative flex flex-col gap-5 rounded-md border border-border bg-surface p-5 sm:p-7 ${result.verdict === "high_risk" ? "flash-danger" : ""}`}
       >
+        {/* The stamp lands with a short light flash in the verdict's tone, behind the text. */}
+        <span aria-hidden="true" className="stamp-flash" style={{ "--flash": VERDICT_TONE_VAR[result.verdict] } as React.CSSProperties} />
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-dashed border-border pb-3">
           <p className="display text-2xl">Watch report</p>
           <p className="font-mono text-xs text-muted">
