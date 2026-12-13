@@ -1,0 +1,12 @@
+# gitleaks config for CI (.github/workflows/ci.yml): the default rules, plus one allowance.
+# Test fixtures use obviously fake values that all contain "not-real" / "not_real"; only those are skipped, so a
+# real key committed anywhere, tests included, still fails the scan.
+title = "staysafe-token-check"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake values in tests and examples"
+regexTarget = "match"
+regexes = ['''not[-_]real''']

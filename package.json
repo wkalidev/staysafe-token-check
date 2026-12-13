@@ -12,7 +12,8 @@
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "capture": "node --experimental-strip-types scripts/capture.ts",
     "telegram:webhook": "node --env-file=.env.local --experimental-strip-types scripts/set-webhook.ts",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "dependencies": {
     "@solana/kit": "8.6.0",
