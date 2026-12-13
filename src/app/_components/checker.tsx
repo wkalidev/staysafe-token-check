@@ -314,7 +314,9 @@ export function WhatWeCheck() {
 
 function Skeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-hidden="true">
+    // At least a screen tall: the live feed below stays out of view until the result (usually longer) replaces this,
+    // so the swap does not shift visible content (CLS).
+    <div className="flex min-h-svh flex-col gap-6" aria-hidden="true">
       {/* Decorative terminal lines. They appear on a timer, not in step with the request: no fake progress. */}
       <div className="flex flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-3 font-mono text-sm text-muted">
         {LOADING_LINES.map((line, i) => (
