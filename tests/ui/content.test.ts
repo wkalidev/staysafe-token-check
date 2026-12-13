@@ -20,8 +20,17 @@ describe("hero copy", () => {
     expect(HERO).toEqual({
       kicker: "Stay Safe · a token check for Solana",
       title: "Spot the trap before it springs.",
+      titleLines: ["Spot the trap", "before it springs."],
+      titleMark: "trap",
       subline: "Paste a Solana mint. We read the chain and tell you who can still print it, freeze it or dump it on you.",
     });
+  });
+});
+
+describe("hero headline lines", () => {
+  it("say exactly the title, and the marked word closes the first line", () => {
+    expect(HERO.titleLines.join(" ")).toBe(HERO.title);
+    expect(HERO.titleLines[0].endsWith(` ${HERO.titleMark}`)).toBe(true);
   });
 });
 

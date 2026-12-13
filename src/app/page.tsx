@@ -9,6 +9,7 @@ import { VerdictPill } from "./_components/hub-bits";
 import { Icon } from "./_components/icons";
 import { LiveFeed } from "./_components/live-feed";
 import { HeroVisual } from "./_components/hero-visual";
+import { Scribble } from "./_components/scribble";
 import { Radar } from "./_components/radar";
 import { SearchCard } from "./_components/search-card";
 import { SiteNav } from "./_components/site-nav";
@@ -70,7 +71,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const pendingCheck = Boolean((await searchParams).mint);
   const hero = (
     <div className="flex flex-col gap-4">
-      <h1 className="display text-[2.75rem] text-balance sm:text-6xl xl:text-7xl">{HERO.title}</h1>
+      {/* Two set lines on wider screens; on a phone the words reflow, balanced. Readable without JavaScript. */}
+      <div className="hero-head">
+        <h1 className="display hero-title">
+          <span className="hero-line">
+            {HERO.titleLines[0].slice(0, -HERO.titleMark.length)}
+            <Scribble trigger="load" className="text-ok">
+              {HERO.titleMark}
+            </Scribble>
+          </span>{" "}
+          <span className="hero-line">{HERO.titleLines[1]}</span>
+        </h1>
+      </div>
       <p className="max-w-[46ch] text-base text-muted sm:text-lg">{HERO.subline}</p>
     </div>
   );

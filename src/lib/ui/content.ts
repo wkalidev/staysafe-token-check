@@ -4,6 +4,9 @@ import type { Severity } from "@/lib/score/types";
 export const HERO = {
   kicker: "Stay Safe · a token check for Solana",
   title: "Spot the trap before it springs.",
+  /** The headline as set on a desktop: two deliberate lines, one emphasized word. */
+  titleLines: ["Spot the trap", "before it springs."],
+  titleMark: "trap",
   subline: "Paste a Solana mint. We read the chain and tell you who can still print it, freeze it or dump it on you.",
 } as const;
 
