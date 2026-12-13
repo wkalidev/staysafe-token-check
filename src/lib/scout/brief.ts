@@ -9,7 +9,8 @@ import type { TokenCheck } from "@/lib/score/check";
 import type { Signal, SignalId } from "@/lib/score/types";
 import { reportUrl } from "@/lib/site";
 import { ATTRIBUTION_LINE, cleanName, escapeCode, escapeMarkdownV2 } from "@/lib/telegram/reply";
-import { sortSignals, truncateAddress } from "@/lib/ui/format";
+import { prioritizeReasons } from "@/lib/score/reason-order";
+import { truncateAddress } from "@/lib/ui/format";
 
 /** At most this many flagged tokens and passed tokens are listed. */
 export const BRIEF_LIMITS = { flagged: 5, passed: 3, reasonsPerToken: 2 } as const;
@@ -65,7 +66,7 @@ const IMPLIED_BY_THE_SCOUT = new Set<SignalId>(["new_pool"]);
 
 const isFlagged = (c: TokenCheck) => c.verdict === "high_risk" || c.verdict === "caution";
 const reasons = (c: TokenCheck): Signal[] =>
-  sortSignals(c.signals).filter((s) => s.severity !== "info" && !IMPLIED_BY_THE_SCOUT.has(s.id));
+  prioritizeReasons(c.signals).filter((s) => s.severity !== "info" && !IMPLIED_BY_THE_SCOUT.has(s.id));
 const liquidity = (c: TokenCheck) => (c.data.market?.status === "listed" ? c.data.market.totalLiquidityUsd : 0);
 const count = (c: TokenCheck, severity: Signal["severity"]) => c.signals.filter((s) => s.severity === severity).length;
 
@@ -97,7 +98,7 @@ export function scoutFacts(checks: readonly TokenCheck[]): ScoutFacts {
   }
   const checked = flagged.length + passed.length;
   const findings = [...tally.entries()]
-    .sort((a, b) => b[1] - a[1]) // stable: ties keep severity order (reasons() is sorted)
+    .sort((a, b) => b[1] - a[1]) // stable: ties keep reason order (reasons() is sorted)
     .flatMap(([id, n]) => {
       const phrase = FINDING_PHRASE[id];
       return phrase ? [{ phrase, share: flaggedShare(n, checked) }] : [];

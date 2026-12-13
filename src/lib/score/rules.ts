@@ -5,6 +5,7 @@ import { CATEGORY_TEXT, detectImpersonation } from "./impersonation";
 import { bridgeOf, copiedAsset, type Bridge } from "./known-assets";
 import { establishedToken, type EstablishedToken } from "./established";
 import { regulatedIssuer } from "./regulated";
+import { COPYCAT_LABEL, IMPERSONATION_LABEL, MIXED_SCRIPT_LABEL } from "./reason-order";
 import type { Severity, Signal, SignalId, Verdict } from "./types";
 
 // Pure rules: no I/O, no clock. Tune risk levels here only.
@@ -418,12 +419,12 @@ export function copycatNameRule(market: TokenMarket, mintAddress: string): Signa
   return {
     id: "copycat_name",
     severity: "warn",
-    label: "Uses the name of a known asset, but this is not its official mint",
+    label: COPYCAT_LABEL,
     detail: `${official} Copies borrow a famous name to look legitimate.`,
   };
 }
 
-export const IMPERSONATION_LABEL = "Name copies a well-known person/brand — common scam pattern";
+export { IMPERSONATION_LABEL };
 
 /**
  * A name or symbol borrowing a famous person, brand, major token or exchange (see impersonation-terms.ts), or
@@ -438,7 +439,7 @@ export function impersonationRule(market: TokenMarket, mintAddress: string): Sig
     return {
       id: "impersonation",
       severity: "warn",
-      label: "Name mixes look-alike letters from different alphabets",
+      label: MIXED_SCRIPT_LABEL,
       detail:
         "A word in the name or symbol mixes Latin letters with Cyrillic or Greek ones that look the same, a common trick to pass a token off as a famous one.",
     };

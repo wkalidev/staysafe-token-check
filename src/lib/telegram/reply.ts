@@ -13,11 +13,11 @@ import {
   holderShareSuffix,
   liquidityTerm,
   poolAgeTerm,
-  sortSignals,
   sourceDownMessages,
 } from "@/lib/ui/format";
 
 import { parseMintAddress } from "@/lib/address";
+import { prioritizeReasons } from "@/lib/score/reason-order";
 import { reportUrl } from "@/lib/site";
 
 export { SITE_URL, reportUrl } from "@/lib/site";
@@ -69,7 +69,7 @@ export function formatCheckReply(check: TokenCheck): string {
   lines.push(`Mint: \`${escapeCode(check.mint)}\``, "");
 
   // No signals: no section. The verdict note above already says nothing fired.
-  const top = sortSignals(check.signals).slice(0, 3);
+  const top = prioritizeReasons(check.signals).slice(0, 3);
   if (top.length > 0) {
     lines.push("Top signals:");
     for (const s of top) lines.push(`${SEVERITY_EMOJI[s.severity]} ${escapeMarkdownV2(s.label)}`);

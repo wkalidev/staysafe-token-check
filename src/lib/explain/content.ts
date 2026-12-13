@@ -7,7 +7,7 @@ import { bridgeOf } from "@/lib/score/known-assets";
 import { regulatedIssuer } from "@/lib/score/regulated";
 import { establishedToken } from "@/lib/score/established";
 import type { Signal, SignalId } from "@/lib/score/types";
-import { sortSignals } from "@/lib/ui/format";
+import { prioritizeReasons } from "@/lib/score/reason-order";
 
 /** One explanation per signal: what it means for someone holding or buying the token. */
 export const SIGNAL_EXPLANATIONS: Record<SignalId, string> = {
@@ -116,9 +116,9 @@ export function explainSignal(signal: Signal, mint: string): string {
   return SIGNAL_EXPLANATIONS[signal.id];
 }
 
-/** "What this means" without AI: the top three signals, explained, most severe first. */
+/** "What this means" without AI: the top three signals, explained, impersonation then most severe first. */
 export function ruleBasedExplanation(check: TokenCheck): string {
-  const top = sortSignals(check.signals).slice(0, 3);
+  const top = prioritizeReasons(check.signals).slice(0, 3);
   if (top.length === 0) return NO_SIGNALS_EXPLANATION;
   const seen = new Set<string>();
   const parts: string[] = [];

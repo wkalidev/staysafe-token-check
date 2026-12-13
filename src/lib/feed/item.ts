@@ -7,8 +7,8 @@ import { z } from "zod";
 import { cleanTokenText } from "@/lib/coingecko/token-text";
 import type { TokenCheck } from "@/lib/score/check";
 import { establishedToken } from "@/lib/score/established";
+import { IMPERSONATION_SIGNAL_IDS, prioritizeReasons } from "@/lib/score/reason-order";
 import { regulatedIssuer } from "@/lib/score/regulated";
-import type { Severity, SignalId } from "@/lib/score/types";
 
 /** Shorter than the API's own limits: a feed card has one line for the name. */
 export const FEED_TEXT_LIMITS = { name: 40, symbol: 12, reason: 90 } as const;
@@ -16,8 +16,6 @@ export const FEED_REASONS = 3;
 /** Items kept in the store. Older ones fall off the end. */
 export const FEED_CAP = 200;
 
-const IMPERSONATION_IDS: ReadonlySet<SignalId> = new Set(["impersonation", "copycat_name"]);
-const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warn: 1, info: 2 };
 
 // A link, domain, @handle or t.me invite in a token name is an advert or a phishing lure: we never show it.
 const LINK_LIKE = /(https?:|www\.|t\.me|\bdiscord\.gg|@[a-z0-9_]{3,}|\b[a-z0-9-]{2,}\.(com|io|xyz|net|org|app|gg|fun|me|co|so|ly|link|site|online|pro|vip|top)\b)/i;
@@ -75,7 +73,8 @@ export function feedItemFromCheck(check: TokenCheck, source: FeedSource): FeedIt
   const rawSymbol = token?.symbol ?? "";
   const nameHidden = LINK_LIKE.test(rawName) || LINK_LIKE.test(rawSymbol);
 
-  const sorted = [...check.signals].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+  // Impersonation leads, then by severity, so the borrowed name is never cut from the three stored reasons.
+  const sorted = prioritizeReasons(check.signals);
   const serious = sorted.filter((s) => s.severity !== "info");
   const reasons = (serious.length > 0 ? serious : sorted).slice(0, FEED_REASONS).map((s) => ({
     severity: s.severity,
@@ -91,7 +90,7 @@ export function feedItemFromCheck(check: TokenCheck, source: FeedSource): FeedIt
     reasons,
     critical: check.signals.filter((s) => s.severity === "critical").length,
     warnings: check.signals.filter((s) => s.severity === "warn").length,
-    impersonation: check.signals.some((s) => IMPERSONATION_IDS.has(s.id)),
+    impersonation: check.signals.some((s) => IMPERSONATION_SIGNAL_IDS.has(s.id)),
     newPool: check.signals.some((s) => s.id === "new_pool"),
     poolCreatedAt: market?.status === "listed" && market.allPoolsSeen ? (market.oldestPoolCreatedAt ?? null) : null,
     verified: establishedToken(check.mint) !== null || regulatedIssuer(check.mint) !== null,
@@ -128,11 +127,16 @@ export function mergeFeed(existing: readonly FeedItem[], incoming: readonly Feed
   return [...byMint.values()].sort((a, b) => (a.checkedAt < b.checkedAt ? 1 : a.checkedAt > b.checkedAt ? -1 : 0)).slice(0, cap);
 }
 
-/** Parses stored items one by one: a record that fails the schema is dropped, never shown. */
+/**
+ * Parses stored items one by one: a record that fails the schema is dropped, never shown. Reasons are put in
+ * display order on the way out, so records stored before impersonation led the list read the same as new ones.
+ */
 export function parseStoredFeed(raw: unknown): FeedItem[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((entry) => {
     const parsed = FeedItemSchema.safeParse(entry);
-    return parsed.success ? [parsed.data] : [];
+    if (!parsed.success) return [];
+    const item = parsed.data;
+    return [item.impersonation ? { ...item, reasons: prioritizeReasons(item.reasons) } : item];
   });
 }

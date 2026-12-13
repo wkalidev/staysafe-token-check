@@ -4,7 +4,8 @@ import { NO_SIGNALS_EXPLANATION, SIGNAL_EXPLANATIONS, explainSignal } from "@/li
 import { reportUrl } from "@/lib/site";
 import { VERDICT_EMOJI } from "@/lib/telegram/legend";
 import type { Severity, SignalId, Verdict } from "@/lib/score/types";
-import { sortSignals, truncateAddress } from "./format";
+import { prioritizeReasons } from "@/lib/score/reason-order";
+import { truncateAddress } from "./format";
 
 type UiSignal = { id: string; severity: Severity; label: string; detail: string };
 
@@ -44,9 +45,9 @@ export function whyItMatters(signal: UiSignal, mint: string): string {
   return explainSignal({ ...signal, id: signal.id }, mint);
 }
 
-/** The rule-based "What this means": the top three signals explained, most severe first, no repeats. */
+/** The rule-based "What this means": the top three signals explained, impersonation then most severe first, no repeats. */
 export function ruleBasedSummary(signals: readonly UiSignal[], mint: string): string {
-  const top = sortSignals(signals).slice(0, 3);
+  const top = prioritizeReasons(signals).slice(0, 3);
   if (top.length === 0) return NO_SIGNALS_EXPLANATION;
   return [...new Set(top.map((s) => whyItMatters(s, mint)))].join(" ");
 }
@@ -126,11 +127,11 @@ export function reportDate(iso: string): string {
 }
 
 /**
- * The watch report's top reasons: the most serious signals, at most `max`. Info signals only when nothing serious
- * fired (then they are the whole story, e.g. a regulated issuer's powers).
+ * The watch report's top reasons: an impersonation reason first, then the most serious signals, at most `max`.
+ * Info signals only when nothing serious fired (then they are the whole story, e.g. a regulated issuer's powers).
  */
-export function topReasons<T extends { severity: Severity; label: string }>(signals: readonly T[], max = 3): T[] {
-  const sorted = sortSignals(signals);
+export function topReasons<T extends { severity: Severity; label: string; id?: string }>(signals: readonly T[], max = 3): T[] {
+  const sorted = prioritizeReasons(signals);
   const serious = sorted.filter((s) => s.severity !== "info");
   return (serious.length > 0 ? serious : sorted).slice(0, max);
 }
