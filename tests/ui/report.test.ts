@@ -116,3 +116,24 @@ describe("holderSourceNote", () => {
     expect(note).not.toContain("“pool”");
   });
 });
+
+describe("watch report helpers", () => {
+  it("dates the report in UTC", async () => {
+    const { reportDate } = await import("@/lib/ui/report");
+    expect(reportDate("2026-12-13T14:02:09.000Z")).toBe("Dec 13, 2026 · 14:02 UTC");
+    expect(reportDate("2026-12-13T00:05:00.000Z")).toBe("Dec 13, 2026 · 00:05 UTC");
+    expect(reportDate("not a date")).toBe("");
+  });
+
+  it("lists the most serious reasons first, info only when nothing serious fired", async () => {
+    const { topReasons } = await import("@/lib/ui/report");
+    const s = (severity: "critical" | "warn" | "info", label: string) => ({ severity, label });
+    expect(topReasons([s("info", "i"), s("warn", "w1"), s("critical", "c"), s("warn", "w2"), s("warn", "w3")]).map((r) => r.label)).toEqual([
+      "c",
+      "w1",
+      "w2",
+    ]);
+    expect(topReasons([s("info", "a"), s("info", "b")]).map((r) => r.label)).toEqual(["a", "b"]);
+    expect(topReasons([])).toEqual([]);
+  });
+});

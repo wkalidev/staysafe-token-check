@@ -15,12 +15,12 @@ import {
   sourceDownMessages,
   truncateAddress,
   verdictCopy,
-  type Tone,
 } from "@/lib/ui/format";
-import { holderBars, holderSourceNote, ruleBasedSummary, signalCounts, whyItMatters } from "@/lib/ui/report";
+import { holderBars, holderSourceNote, reportDate, ruleBasedSummary, signalCounts, topReasons, whyItMatters } from "@/lib/ui/report";
 import type { Severity } from "@/lib/score/types";
 import { signalTag } from "@/lib/ui/content";
 import { CopyAddress } from "./copy-address";
+import { TONE_TEXT, VerdictPill } from "./hub-bits";
 import { Icon } from "./icons";
 import { CountUp } from "./motion";
 import { RiskMeter } from "./risk-meter";
@@ -28,13 +28,6 @@ import { ShareBar } from "./share-bar";
 
 const COINGECKO_API_URL = "https://www.coingecko.com/en/api";
 
-const TONE_CLASS: Record<Tone, string> = {
-  danger: "border-danger/60 bg-danger-bg",
-  warning: "border-warning/60 bg-warning-bg",
-  ok: "border-ok/50 bg-ok-bg",
-  neutral: "border-border bg-neutral-bg",
-};
-const TONE_TEXT: Record<Tone, string> = { danger: "text-danger", warning: "text-warning", ok: "text-ok", neutral: "text-neutral" };
 
 const SEVERITY_STYLE: Record<Severity, { text: string; border: string; icon: "octagon" | "triangle" | "info" }> = {
   critical: { text: "text-danger", border: "border-l-danger", icon: "octagon" },
@@ -42,7 +35,7 @@ const SEVERITY_STYLE: Record<Severity, { text: string; border: string; icon: "oc
   info: { text: "text-muted", border: "border-l-border", icon: "info" },
 };
 
-const SECTION_TITLE = "font-mono text-xs font-normal uppercase tracking-wider text-muted";
+const SECTION_TITLE = "display text-3xl";
 
 export function ResultView({ result }: { result: CheckResult }) {
   const verdict = verdictCopy(result.verdict);
@@ -51,55 +44,76 @@ export function ResultView({ result }: { result: CheckResult }) {
   const listed = market?.status === "listed" ? market : null;
   const mintOk = mint?.status === "ok" ? mint : null;
   const counts = signalCounts(result.signals);
+  const reasons = topReasons(result.signals);
   const signals = sortSignals(result.signals);
   // A new check replays the count-up even when the numbers are the same.
   const runKey = `${result.mint}@${result.checkedAt}`;
 
   return (
     <div className="flex flex-col gap-8">
-      {/* Verdict */}
+      {/* The watch report: what a share card shows too (see /api/report-image). Token text is plain React text. */}
       <section
         aria-labelledby="verdict-title"
-        className={`verdict-in flex flex-col gap-4 rounded-xl border p-5 ${TONE_CLASS[verdict.tone]} ${result.verdict === "high_risk" ? "flash-danger" : ""}`}
+        className={`verdict-in relative flex flex-col gap-5 rounded-md border border-border bg-surface p-5 sm:p-7 ${result.verdict === "high_risk" ? "flash-danger" : ""}`}
       >
-        <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <Icon name={verdict.icon} className={`mt-0.5 size-6 ${TONE_TEXT[verdict.tone]}`} />
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="font-mono text-xs uppercase tracking-wider text-muted">Verdict</p>
-              <h2 id="verdict-title" className={`text-xl font-semibold ${TONE_TEXT[verdict.tone]}`}>
-                {verdict.title}
-              </h2>
-              <p className="text-sm text-foreground">{verdict.note}</p>
-            </div>
-          </div>
-          <RiskMeter verdict={result.verdict} counts={counts} />
-        </div>
-
-        <ul className="flex flex-wrap gap-2 text-xs" aria-label="Signals found">
-          <CountChip n={counts.critical} label="critical" className="text-danger" />
-          <CountChip n={counts.warn} label={counts.warn === 1 ? "warning" : "warnings"} className="text-warning" />
-          <CountChip n={counts.info} label="info" className="text-muted" />
-        </ul>
-
-        <div className="flex flex-col gap-1 border-t border-border/60 pt-3 text-sm text-muted">
-          {listed?.token && (
-            <p className="min-w-0 truncate">
-              <span className="text-foreground">{listed.token.name}</span>{" "}
-              <span className="font-mono">({listed.token.symbol})</span>
-            </p>
-          )}
-          <p>
-            Mint <CopyAddress address={result.mint} label="mint address" />
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-dashed border-border pb-3">
+          <p className="display text-2xl">Watch report</p>
+          <p className="font-mono text-xs text-muted">
+            <time dateTime={result.checkedAt}>{reportDate(result.checkedAt)}</time>
           </p>
         </div>
+
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+          <div className="flex min-w-0 flex-col gap-2">
+            {listed?.token ? (
+              <p className="display min-w-0 text-4xl break-words sm:text-5xl">
+                {listed.token.name} <span className="font-mono text-base font-normal text-muted">{listed.token.symbol}</span>
+              </p>
+            ) : (
+              <p className="display text-4xl text-muted sm:text-5xl">Unnamed token</p>
+            )}
+            <p className="text-sm text-muted">
+              Mint <CopyAddress address={result.mint} label="mint address" />
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+            <h2 id="verdict-title">
+              <span className="sr-only">Verdict: </span>
+              <VerdictPill verdict={result.verdict} size="lg" />
+            </h2>
+            <RiskMeter verdict={result.verdict} counts={counts} />
+          </div>
+        </div>
+
+        <p className={`text-base font-medium ${TONE_TEXT[verdict.tone]}`}>{verdict.note}</p>
+
+        {reasons.length > 0 && (
+          <ol className="flex flex-col border-t border-border" aria-label="Top reasons">
+            {reasons.map((r, i) => (
+              <li key={r.id} className="flex gap-3 border-b border-border py-2.5 text-sm">
+                <span aria-hidden="true" className="font-mono text-muted">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className={SEVERITY_STYLE[r.severity].text}>{r.label}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <p className="font-mono text-xs text-muted" aria-label="Signals found">
+          <span className={counts.critical > 0 ? "text-danger" : ""}>{counts.critical} critical</span> ·{" "}
+          <span className={counts.warn > 0 ? "text-warning" : ""}>
+            {counts.warn} {counts.warn === 1 ? "warning" : "warnings"}
+          </span>{" "}
+          · {counts.info} info
+        </p>
         <ShareBar verdict={result.verdict} mint={result.mint} />
       </section>
 
       <p className="-mt-5 text-sm text-muted">{HONESTY_NOTE}</p>
 
       {down.length > 0 && (
-        <div role="note" className="flex gap-2 rounded-lg border border-warning/50 bg-warning-bg p-3 text-sm text-foreground">
+        <div role="note" className="flex gap-2 border-l-2 border-warning bg-warning-bg p-3 text-sm text-foreground">
           <Icon name="triangle" className="mt-0.5 size-4 text-warning" />
           <div>
             <p className="font-medium">Partial data</p>
@@ -120,13 +134,13 @@ export function ResultView({ result }: { result: CheckResult }) {
             What this means
           </h2>
           <span
-            className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted"
+            className="text-xs text-muted italic"
             title="Written from fixed rules for each check, not by AI"
           >
-            Rule-based
+            (rule-based, not AI)
           </span>
         </div>
-        <p className="rounded-lg border border-border bg-surface p-4 text-sm leading-relaxed">
+        <p className="max-w-[68ch] text-base leading-relaxed">
           {ruleBasedSummary(result.signals, result.mint)}
         </p>
       </section>
@@ -145,7 +159,7 @@ export function ResultView({ result }: { result: CheckResult }) {
               return (
                 <li
                   key={s.id}
-                  className={`scan-line flex flex-col gap-2 rounded-lg border border-l-4 border-border bg-surface p-3 ${style.border}`}
+                  className={`scan-line flex flex-col gap-2 rounded-sm border-l-2 border-border bg-surface p-3 ${style.border}`}
                   style={{ "--i": i } as React.CSSProperties}
                 >
                   <span className={`flex items-center gap-1.5 font-mono text-xs font-semibold ${style.text}`}>
@@ -174,7 +188,7 @@ export function ResultView({ result }: { result: CheckResult }) {
           Liquidity and pools
         </h2>
         {listed ? (
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+          <div className="flex flex-col gap-3 border-t border-border pt-4">
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Stat term={liquidityTerm(listed.liquidityScope)}>
                 <CountUp key={runKey} value={listed.totalLiquidityUsd} format={formatUsd} />
@@ -199,7 +213,7 @@ export function ResultView({ result }: { result: CheckResult }) {
             <Attribution />
           </div>
         ) : (
-          <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+          <div className="flex flex-col gap-2 border-t border-border pt-4 text-sm text-muted">
             <p>{market?.status === "not_listed" ? "CoinGecko lists no pools for this token." : "Market data was not available."}</p>
             <Attribution />
           </div>
@@ -212,7 +226,7 @@ export function ResultView({ result }: { result: CheckResult }) {
           {holders?.source === "rpc" ? "Largest token accounts" : "Largest holders"}
         </h2>
         {holders ? (
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+          <div className="flex flex-col gap-3 border-t border-border pt-4">
             <p className="text-sm">
               Top 10 hold{" "}
               <span className="font-mono font-semibold tabular-nums">
@@ -224,7 +238,7 @@ export function ResultView({ result }: { result: CheckResult }) {
             <p className="text-xs text-muted">{holderSourceNote(holders)}</p>
           </div>
         ) : (
-          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">Holder data was not available.</p>
+          <p className="border-t border-border pt-4 text-sm text-muted">Holder data was not available.</p>
         )}
       </section>
 
@@ -233,7 +247,7 @@ export function ResultView({ result }: { result: CheckResult }) {
         <h2 id="facts-title" className={SECTION_TITLE}>
           On-chain permissions
         </h2>
-        <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-sm border-y border-border bg-border sm:grid-cols-2">
           <Fact term="Mint authority">{mintOk ? <Authority value={mintOk.mintAuthority} label="mint authority" /> : EMPTY}</Fact>
           <Fact term="Freeze authority">
             {mintOk ? <Authority value={mintOk.freezeAuthority} label="freeze authority" /> : EMPTY}
@@ -250,14 +264,6 @@ export function ResultView({ result }: { result: CheckResult }) {
         </p>
       </section>
     </div>
-  );
-}
-
-function CountChip({ n, label, className }: { n: number; label: string; className: string }) {
-  return (
-    <li className="rounded-full border border-border bg-surface px-2.5 py-1 font-mono">
-      <span className={`font-semibold ${n > 0 ? className : "text-muted"}`}>{n}</span> <span className="text-muted">{label}</span>
-    </li>
   );
 }
 

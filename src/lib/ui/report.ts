@@ -115,3 +115,22 @@ export function holderSourceNote(holders: HolderSourceInfo): string {
     ? `${pools}Holder data by CoinGecko API. Pool and program owners checked on the Solana RPC.`
     : `${pools}Holder data by CoinGecko API.`;
 }
+
+/** The watch report's date line, always in UTC so every reader sees the same: "Dec 13, 2026 · 14:02 UTC". */
+export function reportDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(date);
+  const time = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+  return `${day} · ${time} UTC`;
+}
+
+/**
+ * The watch report's top reasons: the most serious signals, at most `max`. Info signals only when nothing serious
+ * fired (then they are the whole story, e.g. a regulated issuer's powers).
+ */
+export function topReasons<T extends { severity: Severity; label: string }>(signals: readonly T[], max = 3): T[] {
+  const sorted = sortSignals(signals);
+  const serious = sorted.filter((s) => s.severity !== "info");
+  return (serious.length > 0 ? serious : sorted).slice(0, max);
+}

@@ -6,7 +6,7 @@ import { shareLinks } from "@/lib/ui/report";
 import { Icon } from "./icons";
 
 const BUTTON =
-  "inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm transition-colors duration-150 hover:border-ok hover:text-ok";
+  "inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm transition-colors duration-150 hover:border-ok hover:text-ok";
 
 /** Copy the report link, or share it on X or Telegram. The shared text never contains the token's name. */
 export function ShareBar({ verdict, mint }: { verdict: Verdict; mint: string }) {
@@ -27,7 +27,7 @@ export function ShareBar({ verdict, mint }: { verdict: Verdict; mint: string }) 
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="font-mono text-xs uppercase tracking-wider text-muted">Share</span>
+      <span className="text-sm text-muted">Pass it on</span>
       <button type="button" onClick={copy} className={BUTTON}>
         <Icon name={copied ? "check" : "link"} className="size-4" />
         <span aria-live="polite">{copied ? "Link copied" : "Copy link"}</span>
