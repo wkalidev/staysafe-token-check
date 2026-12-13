@@ -8,6 +8,8 @@ import { Checker, CheckerFallback, WhatWeCheck } from "./_components/checker";
 import { VerdictPill } from "./_components/hub-bits";
 import { Icon } from "./_components/icons";
 import { LiveFeed } from "./_components/live-feed";
+import { Radar } from "./_components/radar";
+import { SearchCard } from "./_components/search-card";
 import { SiteNav } from "./_components/site-nav";
 import { TipBanner } from "./_components/tip-banner";
 import { TodayPanel } from "./_components/today-panel";
@@ -99,10 +101,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         {/* Center: tip, the hero and search, the result, the logbook, how it works, how to read a verdict. */}
         <main className="flex min-w-0 flex-col gap-12 lg:py-8">
           <TipBanner />
-          {/* useSearchParams needs a Suspense boundary so the rest of the page can prerender. */}
-          <Suspense fallback={<CheckerFallback hero={hero} pendingCheck={pendingCheck} />}>
-            <Checker hero={hero} />
-          </Suspense>
+          {/* The headline and radar render here, outside the boundary, so they paint with the first HTML.
+              useSearchParams needs a Suspense boundary so the rest of the page can prerender. */}
+          <SearchCard hero={hero} radar={<Radar />}>
+            <Suspense fallback={<CheckerFallback pendingCheck={pendingCheck} />}>
+              <Checker />
+            </Suspense>
+          </SearchCard>
           <LiveFeed />
           <WhatWeCheck />
           <Legend />

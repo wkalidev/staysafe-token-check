@@ -1,6 +1,6 @@
 // The watchtower's radar: a sweep turning over a stylized chain of blocks on the shoreline. Decorative only (the
 // form next to it is the content), so it is hidden from assistive tech. No JavaScript: CSS turns the sweep and
-// lights each block as the sweep passes (.radar-* in globals.css). `scanning` speeds it up while a check runs.
+// lights each block as the sweep passes (.radar-* in globals.css). It speeds up while a check runs ([data-scanning] on <html>, set by the checker).
 // Server-renderable, so it paints with the first HTML and never shifts the layout.
 
 const C = 120; // center of the 240x240 view box
@@ -35,9 +35,9 @@ const BLOCKS = [
 
 const TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
 
-export function Radar({ scanning = false, className = "" }: { scanning?: boolean; className?: string }) {
+export function Radar({ className = "" }: { className?: string }) {
   return (
-    <div className={`radar text-muted ${className}`} data-scanning={scanning ? "" : undefined} aria-hidden="true">
+    <div className={`radar text-muted ${className}`} aria-hidden="true">
       <svg viewBox="0 0 240 240" className="block size-full" focusable="false">
         <defs>
           <linearGradient id="radar-sweep-fill" x1="0" y1="0" x2="1" y2="0">
