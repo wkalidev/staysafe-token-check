@@ -100,6 +100,34 @@ async function shot(page: Page, name: string, fullPage: boolean) {
   console.log(`  ${file.replace(ROOT, ".")}`);
 }
 
+/** The right rail (today's counts and the riskiest new tokens), as an element shot. Desktop only. */
+async function railShot(page: Page) {
+  const rail = page.locator('aside[aria-label="Today and community"]');
+  await rail.scrollIntoViewIfNeeded();
+  await page.locator("#shame-title").waitFor({ state: "visible", timeout: 30_000 });
+  await settle(page);
+  const raw = await rail.screenshot({ animations: "disabled", timeout: 180_000 });
+  const file = join(IMAGES, "rail-desktop.png");
+  await sharp(raw).png({ compressionLevel: 9, palette: true, quality: 90, effort: 10 }).toFile(file);
+  console.log(`  ${file.replace(ROOT, ".")}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+/** The watch report share image for the riskiest rail token flagged for impersonation (or the first one). */
+async function reportCard() {
+  const feed = (await (await fetch(`${SITE}/api/feed`)).json()) as {
+    hallOfShame?: { mint: string; impersonation: boolean }[];
+  };
+  const rail = feed.hallOfShame ?? [];
+  const pick = rail.find((e) => e.impersonation) ?? rail[0];
+  if (!pick) return;
+  const res = await fetch(`${SITE}/api/report-image?mint=${encodeURIComponent(pick.mint)}`);
+  if (!res.ok) throw new Error(`report image: HTTP ${res.status}`);
+  const file = join(IMAGES, "report-card.png");
+  await sharp(Buffer.from(await res.arrayBuffer())).png({ compressionLevel: 9, palette: true, quality: 90, effort: 10 }).toFile(file);
+  console.log(`  ${file.replace(ROOT, ".")}`);
+}
+
 async function screenshots(browser: Browser) {
   mkdirSync(IMAGES, { recursive: true });
   // The fresh-pool mint is picked once on desktop, then reused on mobile so both show the same token.
@@ -111,6 +139,10 @@ async function screenshots(browser: Browser) {
     await page.goto(SITE, { waitUntil: "networkidle" });
     await heroScene(page);
     await shot(page, `home-${suffix}`, false);
+    if (suffix === "desktop") {
+      await railShot(page);
+      await reportCard();
+    }
 
     for (const [name, mint] of [["wsol", MINTS.wsol], ["usdc", MINTS.usdc], ["bonk", MINTS.bonk]] as const) {
       await page.goto(`${SITE}/?mint=${mint}`, { waitUntil: "networkidle" });
