@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { parseMintAddress } from "@/lib/address";
 import { fetchCheck, fetchFreshPool, type CheckOutcome } from "@/lib/ui/check-api";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
 import { setHeroState } from "@/lib/ui/hero-signal";
+import { pickPlaceholderSet, type PlaceholderSet } from "@/lib/ui/placeholder";
 import { FORM_CELL, RESULT_ROW } from "./search-card";
 import { Icon } from "./icons";
 import { useRevealOnce, useTypewriter } from "./motion";
@@ -128,6 +129,7 @@ export function Checker() {
   // Typewriter runs only while the field is empty and unfocused; it stops as soon as the user focuses it.
   const placeholder = useTypewriter(PLACEHOLDER_PHRASES, input === "" && !focused);
   const placeholderShort = useTypewriter(PLACEHOLDER_PHRASES_SHORT, input === "" && !focused);
+  const [placeholderSlot, placeholderProbe, placeholderSet] = usePlaceholderFit(input === "");
   const readyToCheck = !loading && parseMintAddress(input) !== null;
 
   // The hero is rendered outside this component. The SVG radar speeds up under [data-scanning] on any ancestor;
@@ -174,19 +176,27 @@ export function Checker() {
               <span className="hidden sm:inline">Paste</span>
             </button>
             {/* Decorative animated placeholder. The <label> above is what assistive tech reads. */}
+            {/* Until the field is measured (first paint), the breakpoint picks the set; then the measured fit does. */}
             {input === "" && (
               <>
                 <span
+                  ref={placeholderSlot}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-12 left-3 flex items-center overflow-hidden font-mono text-sm whitespace-nowrap text-muted sm:hidden"
+                  className="pointer-events-none absolute inset-y-0 right-12 left-3 flex items-center overflow-hidden font-mono text-sm whitespace-nowrap text-muted sm:right-20"
                 >
-                  {placeholderShort}
+                  {placeholderSet === null ? (
+                    <>
+                      <span className="sm:hidden">{placeholderShort}</span>
+                      <span className="hidden sm:inline">{placeholder}</span>
+                    </>
+                  ) : placeholderSet === "long" ? (
+                    placeholder
+                  ) : placeholderSet === "short" ? (
+                    placeholderShort
+                  ) : null}
                 </span>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-20 left-3 hidden items-center overflow-hidden font-mono text-sm whitespace-nowrap text-muted sm:flex"
-                >
-                  {placeholder}
+                <span ref={placeholderProbe} aria-hidden="true" className="invisible absolute font-mono text-sm">
+                  0
                 </span>
               </>
             )}
@@ -384,4 +394,23 @@ export function CheckerFallback({ pendingCheck = false }: { pendingCheck?: boole
       {pendingCheck && <div className={`${RESULT_ROW} min-h-svh`} aria-hidden="true" />}
     </>
   );
+}
+
+/** Measures the placeholder's free width and character width, and picks the set that fits whole (placeholder.ts). */
+function usePlaceholderFit(active: boolean) {
+  const slot = useRef<HTMLSpanElement>(null);
+  const probe = useRef<HTMLSpanElement>(null);
+  const [set, setSet] = useState<PlaceholderSet | null>(null);
+  useEffect(() => {
+    const el = slot.current;
+    const ch = probe.current;
+    if (!active || !el || !ch) return;
+    const measure = () => setSet(pickPlaceholderSet(el.clientWidth, ch.getBoundingClientRect().width));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => observer.disconnect();
+  }, [active]);
+  return [slot, probe, set] as const;
 }
