@@ -135,6 +135,10 @@ A report link (`/?mint=`) carries its own Open Graph and Twitter image, drawn by
 - **CSP unchanged.** three.js, @react-three/fiber and the one drei helper used (Sparkles) do not evaluate code from
   strings; the scene ran with zero CSP violations under the production policy. The lazy chunk is loaded by Next's
   runtime, which `'strict-dynamic'` already trusts. No directive was relaxed.
+- **Light effects.** The lamp bloom and the light pool use a glow texture computed into a pixel array in code (no
+  image, no canvas). The page's lights (lamp glow, headline pass, flashlight, stamp flash) and the hand-drawn
+  underlines are plain CSS and inline SVG in our own stylesheet and markup: no inline script or style block, so the
+  nonce CSP is unchanged.
 - **No downloads.** Every shape is built from code primitives; no model, texture, font or HDR file is fetched, and
   `connect-src` stays `'self'`.
 - **No data.** The scene receives only the checker's phase and verdict (`src/lib/ui/hero-signal.ts`), never token
