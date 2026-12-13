@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ComponentType } from "react";
-import { probeSceneEnvironment, shouldLoad3d } from "@/lib/ui/scene-gate";
+import { SLOW_3D_KEY, probeSceneEnvironment, shouldLoad3d } from "@/lib/ui/scene-gate";
 import { useReducedMotion } from "./motion";
 
-type Scene = ComponentType<{ onReady: () => void }>;
+type Scene = ComponentType<{ onReady: () => void; onSlow: () => void; watch?: boolean }>;
 
 /** Fallback start when the visitor has not moved the mouse yet: long after the page has settled. */
 const IDLE_START_MS = 6000;
@@ -19,6 +19,8 @@ export function HeroVisual({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
   const [scene, setScene] = useState<Scene | null>(null);
   const [ready, setReady] = useState(false);
+  const [forced, setForced] = useState(false);
+  const [retiring, setRetiring] = useState(false);
 
   useEffect(() => {
     let canceled = false;
@@ -31,7 +33,9 @@ export function HeroVisual({ children }: { children: React.ReactNode }) {
       started = true;
       window.removeEventListener("pointermove", onFirstMove);
       clearTimeout(timer);
-      if (!shouldLoad3d(probeSceneEnvironment(window))) return;
+      const env = probeSceneEnvironment(window);
+      if (!shouldLoad3d(env)) return;
+      setForced(env.forced);
       import("./watchtower-scene")
         .then((m) => {
           if (!canceled) setScene(() => m.WatchtowerScene);
@@ -62,8 +66,20 @@ export function HeroVisual({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // Too slow for this machine: fade back to the radar, then unmount the scene (which releases the WebGL context),
+  // and skip the 3D hero for the rest of the session.
+  const onSlow = () => {
+    try {
+      sessionStorage.setItem(SLOW_3D_KEY, "1");
+    } catch {
+      // storage blocked: the radar still comes back for this page
+    }
+    setRetiring(true);
+    setTimeout(() => setScene(null), 800);
+  };
+
   const Scene = reduced ? null : scene;
-  const showScene = Scene !== null && ready;
+  const showScene = Scene !== null && ready && !retiring;
   return (
     <div className="relative">
       <div className={`transition-opacity duration-700 ${showScene ? "opacity-0" : "opacity-100"}`}>{children}</div>
@@ -73,7 +89,7 @@ export function HeroVisual({ children }: { children: React.ReactNode }) {
           aria-hidden="true"
           className={`absolute -top-10 -right-6 -bottom-10 left-0 hidden transition-opacity duration-700 lg:block ${showScene ? "opacity-100" : "opacity-0"}`}
         >
-          <Scene onReady={() => setReady(true)} />
+          <Scene onReady={() => setReady(true)} onSlow={onSlow} watch={!forced} />
         </div>
       )}
     </div>

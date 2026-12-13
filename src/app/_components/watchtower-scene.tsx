@@ -11,6 +11,7 @@ import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei/core/Sparkles";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
+import { createFpsWatchdog } from "@/lib/ui/fps-watchdog";
 import { VERDICT_GLOW, emitBeamPass, getHeroState, shouldPassHeadline, subscribeHero, type HeroState } from "@/lib/ui/hero-signal";
 
 const LIME = "#b8f400";
@@ -103,7 +104,9 @@ function angleDelta(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
-function World({ palette }: { palette: Palette }) {
+type Watchdog = ReturnType<typeof createFpsWatchdog>;
+
+function World({ palette, watchdog, onSlow }: { palette: Palette; watchdog: Watchdog | null; onSlow: () => void }) {
   const hero = useHeroState();
   const root = useRef<THREE.Group>(null);
   const beam = useRef<THREE.Group>(null);
@@ -167,6 +170,10 @@ function World({ palette }: { palette: Palette }) {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const now = performance.now();
+    if (watchdog?.frame(now) === "slow") {
+      onSlow();
+      return;
+    }
     const m = motion.current;
 
     // Gentle tilt toward the mouse.
@@ -365,13 +372,42 @@ function World({ palette }: { palette: Palette }) {
 
 /**
  * Renders only while the hero is on screen and the tab is visible; otherwise the frame loop stops. Device pixel
- * ratio is capped at 1.5.
+ * ratio is capped at 1.5. With `watch`, a frame-rate watchdog stops the scene for good and calls onSlow when the
+ * machine cannot keep it near 30 fps; the parent then goes back to the radar. The WebGL context is disposed and
+ * released on unmount.
  */
-export function WatchtowerScene({ onReady }: { onReady: () => void }) {
+export function WatchtowerScene({ onReady, onSlow, watch = true }: { onReady: () => void; onSlow: () => void; watch?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
+  const renderer = useRef<THREE.WebGLRenderer | null>(null);
   const [onScreen, setOnScreen] = useState(true);
   const [pageVisible, setPageVisible] = useState(true);
+  const [stopped, setStopped] = useState(false);
   const palette = usePalette();
+  const watchdog = useMemo(() => (watch ? createFpsWatchdog() : null), [watch]);
+  const running = onScreen && pageVisible && !stopped;
+
+  // Paused frames are not slow frames: the watchdog starts a fresh window when rendering resumes.
+  useEffect(() => {
+    if (!running) watchdog?.pause();
+  }, [running, watchdog]);
+
+  useEffect(
+    () => () => {
+      const gl = renderer.current;
+      if (!gl) return;
+      gl.dispose();
+      gl.forceContextLoss();
+    },
+    [],
+  );
+
+  const reportedSlow = useRef(false);
+  const slow = () => {
+    if (reportedSlow.current) return;
+    reportedSlow.current = true;
+    setStopped(true);
+    onSlow();
+  };
 
   useEffect(() => {
     const el = host.current;
@@ -391,16 +427,17 @@ export function WatchtowerScene({ onReady }: { onReady: () => void }) {
     <div ref={host} className="size-full">
       <Canvas
         dpr={[1, 1.5]}
-        frameloop={onScreen && pageVisible ? "always" : "never"}
+        frameloop={running ? "always" : "never"}
         camera={{ position: [0, 4.9, 12.4], fov: 40 }}
         gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
-        onCreated={({ camera }) => {
+        onCreated={({ camera, gl }) => {
+          renderer.current = gl;
           camera.lookAt(0, 1.0, 0);
           onReady();
         }}
         aria-hidden="true"
       >
-        <World palette={palette} />
+        <World palette={palette} watchdog={watchdog} onSlow={slow} />
       </Canvas>
     </div>
   );
