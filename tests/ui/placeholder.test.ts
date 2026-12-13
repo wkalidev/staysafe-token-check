@@ -25,16 +25,16 @@ describe("pickPlaceholderSet", () => {
     expect(pickPlaceholderSet(Number.NaN, CH)).toBe("none");
   });
 
-  // The field's free width measured in Chromium on the home page (2026-12-14): the hub's columns squeeze it at
-  // 1024-1280px, so the viewport alone does not say which set fits.
+  // The field's free width measured in Chromium on the home page (2026-12-14): the hub's columns change it at
+  // 1024px and 1280px, so the viewport alone does not say which set fits.
   it.each([
     [320, 228],
     [639, 547],
     [640, 165],
     [768, 293],
-    [1024, 9],
-    [1100, 85],
-    [1180, 165],
+    [1024, 233],
+    [1100, 309],
+    [1180, 389],
     [1280, 137],
     [1440, 217],
     [2560, 217],

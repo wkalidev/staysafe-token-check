@@ -7,7 +7,9 @@ import { LampLight } from "./hero-lights";
  * Rendered by the page on the server, so the headline paints with the first HTML. `children` are grid items placed
  * by the checker itself (the form cell, then the result row): Suspense adds no element, so they land in this grid.
  */
-export const FORM_CELL = "col-span-2 min-w-0 sm:col-span-1";
+// From 1024 to 1279px the side rails leave the center column narrow, so the form takes its full width under the
+// headline instead of sharing it with the radar (the input was down to about 100px at 1024px).
+export const FORM_CELL = "col-span-2 min-w-0 sm:col-span-1 lg:col-span-2 xl:col-span-1";
 export const RESULT_ROW = "col-span-2 mt-5 min-w-0";
 
 export function SearchCard({ hero, radar, children }: { hero: React.ReactNode; radar: React.ReactNode; children: React.ReactNode }) {
@@ -19,7 +21,7 @@ export function SearchCard({ hero, radar, children }: { hero: React.ReactNode; r
     >
       <LampLight />
       <div className="min-w-0">{hero}</div>
-      <div className="col-start-2 row-start-1 self-start pt-1 sm:row-span-2 sm:self-center sm:pt-0">{radar}</div>
+      <div className="col-start-2 row-start-1 self-start pt-1 sm:row-span-2 sm:self-center sm:pt-0 lg:row-span-1 xl:row-span-2">{radar}</div>
       {children}
     </section>
   );
