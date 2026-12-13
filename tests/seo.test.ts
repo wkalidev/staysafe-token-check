@@ -4,9 +4,9 @@ import sitemap from "@/app/sitemap";
 import { config } from "@/proxy";
 
 describe("robots and sitemap", () => {
-  it("lets crawlers index the page but keeps them off the API", () => {
+  it("lets crawlers index the page but keeps them off the API, except the report share image", () => {
     expect(robots()).toEqual({
-      rules: { userAgent: "*", allow: "/", disallow: "/api/" },
+      rules: { userAgent: "*", allow: ["/", "/api/report-image"], disallow: "/api/" },
       sitemap: "https://check.wkalidev.com/sitemap.xml",
       host: "https://check.wkalidev.com",
     });

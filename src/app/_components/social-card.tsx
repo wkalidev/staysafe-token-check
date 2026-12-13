@@ -11,10 +11,13 @@ export const SOCIAL_CARD_ALT = `${HERO.title}: a read-only risk check for Solana
 export const SOCIAL_CARD_SUBLINE = "Paste a mint. See what the dev can still do. Before you buy.";
 export const SOCIAL_CARD_FOOTER = `${ATTRIBUTION} · read only, no wallet connection`;
 
-const MUTED = "#9aa39d";
-const GRID = "rgba(255,255,255,0.045)";
+// The site's dark theme: warm near-black, off-white text, lime as the one signal.
+const INK = "#12110e";
+const PAPER = "#f1ece1";
+const MUTED = "#a9a294";
+const RULE = "#34312a";
 
-export function socialCard() {
+export function socialCard(headers?: Record<string, string>) {
   return new ImageResponse(
     (
       <div
@@ -25,10 +28,8 @@ export function socialCard() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 80px",
-          backgroundColor: BRAND.ink,
-          backgroundImage: `radial-gradient(circle at 12% 0%, rgba(184,244,0,0.10), transparent 45%), linear-gradient(${GRID} 1px, transparent 1px), linear-gradient(90deg, ${GRID} 1px, transparent 1px)`,
-          backgroundSize: "100% 100%, 40px 40px, 40px 40px",
-          color: "#eef1ee",
+          backgroundColor: INK,
+          color: PAPER,
         }}
       >
         <svg width={88} height={88} viewBox={WK_MARK.viewBox} style={{ marginLeft: -6 }}>
@@ -46,7 +47,7 @@ export function socialCard() {
         </svg>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 26, letterSpacing: 5, color: BRAND.lime }}>{HERO.kicker}</div>
+          <div style={{ fontSize: 28, color: MUTED }}>{HERO.kicker}</div>
           <div style={{ fontSize: 92, lineHeight: 1.05, letterSpacing: -2, marginTop: 20 }}>{HERO.title}</div>
           <div style={{ fontSize: 36, lineHeight: 1.3, color: MUTED, marginTop: 24, maxWidth: 1040 }}>
             {SOCIAL_CARD_SUBLINE}
@@ -56,7 +57,7 @@ export function socialCard() {
         <div
           style={{
             display: "flex",
-            borderTop: "1px solid rgba(255,255,255,0.12)",
+            borderTop: `1px solid ${RULE}`,
             paddingTop: 24,
             fontSize: 24,
             color: MUTED,
@@ -66,6 +67,6 @@ export function socialCard() {
         </div>
       </div>
     ),
-    SOCIAL_CARD_SIZE,
+    { ...SOCIAL_CARD_SIZE, headers },
   );
 }

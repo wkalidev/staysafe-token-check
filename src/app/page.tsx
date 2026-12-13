@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";
+import { parseCheckQuery } from "@/lib/api/check";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/site";
+import { reportImageUrl } from "@/lib/ui/report-card";
 import { Checker, CheckerFallback, WhatWeCheck } from "./_components/checker";
 import { VerdictPill } from "./_components/hub-bits";
 import { Icon } from "./_components/icons";
@@ -35,6 +39,28 @@ const FOOTER_LINKS: { label: string; href: string; icon?: string; onDark?: boole
   { label: "GitHub", href: REPO_URL, icon: "/brand/github.svg", onDark: true },
   { label: "wkalidev.com", href: AUTHOR_SITE_URL },
 ];
+
+/**
+ * A report link (?mint=) shares its own watch report image; every other URL keeps the generic card from the
+ * file conventions. Page metadata replaces the layout's openGraph and twitter objects, so both are restated whole.
+ */
+export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  const mint = parseCheckQuery(toSearchParams(await searchParams));
+  if (!mint) return {};
+  const image = { url: reportImageUrl(mint), width: 1200, height: 630, alt: "Watch report for this Solana token" };
+  return {
+    openGraph: { type: "website", url: `/?mint=${mint}`, title: SITE_TITLE, description: SITE_DESCRIPTION, siteName: SITE_NAME, images: [image] },
+    twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION, images: [image] },
+  };
+}
+
+function toSearchParams(params: Record<string, string | string[] | undefined>): URLSearchParams {
+  const out = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) out.append(key, v);
+  }
+  return out;
+}
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   // Only whether a mint is present, to size the loading placeholder; the checker itself validates the value.

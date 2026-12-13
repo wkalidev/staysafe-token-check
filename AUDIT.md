@@ -113,6 +113,23 @@ The home page shows a feed of recent verdicts. It was designed against the same 
   moment can drop one batch. Without the Redis variables the feed lives in each instance's memory. Neither affects
   verdicts, which never read the feed.
 
+## 4c. Report share image (`/api/report-image`), added with the redesign
+
+A report link (`/?mint=`) carries its own Open Graph and Twitter image, drawn by `/api/report-image`.
+
+- **No new reach.** The route reads the feed store and nothing else. It never runs a check and never calls CoinGecko,
+  the RPC or any other service, so a crawler or a flood of share links cannot spend the data quotas. A mint that is
+  not in the feed, or a store error, gets the generic card.
+- **Input.** The same strict mint schema as `/api/check` (missing, malformed or repeated `mint`: 400, `no-store`),
+  then the feed's per-IP limit plus the global limit (429, `no-store`).
+- **Token text.** The text comes from feed records, already cleaned and capped at ingest (F6, section 4b); a withheld
+  name is never drawn. The renderer draws text nodes only, never markup. It also fetches a font or an emoji image
+  from a CDN for any glyph its bundled font lacks, so token text is reduced to Latin script first
+  (`imageSafeText`): attacker-chosen names can never make the server send a request.
+- **Cache.** A report image is cached 10 minutes at the CDN, the generic fallback one minute, so a token that enters
+  the feed gets its own image soon.
+- **Attribution.** The image carries "Data by CoinGecko API".
+
 ## 5. Red-team log
 
 Run on 2026-12-13 after the fixes, against a local production build (`next build && next start`) with the

@@ -12,9 +12,9 @@ Paste a Solana token's mint address and see, in a few seconds, what its creator 
 
 ## Live feed
 
-The home page is a live security hub. Its center column is a forum-style feed of the tokens checked on the site and
-by the daily new-pool scout: one thread per token with an identicon drawn from the mint, the name and symbol, a
-verdict pill, NEW (first pool under 24 hours old) / HOT / IMPERSONATION badges, up to three reasons and a link to the full check. Tabs filter it
+The home page is a live security hub. Its center column is a logbook of the tokens checked on the site and
+by the daily new-pool scout: one line per token with when it was spotted, an identicon drawn from the mint, the name and symbol, a
+verdict stamp, NEW (first pool under 24 hours old) / HOT / IMPERSONATION badges, up to three reasons and a link to the full check. Tabs filter it
 (Latest, Flagged, No major red flags, Impersonation) and a toggle shows the scout's tokens only. The side panel counts
 the last 24 hours and lists the five riskiest new tokens: flagged, first pool under a week old, never a
 token on the verified lists.
@@ -23,6 +23,10 @@ There is nothing visitors can post. Every record is built by our code from a fin
 (no IP, no wallet, nothing about who ran the check) and is served read-only by `/api/feed`, rate limited and cached
 for 60 seconds. Token names are hostile input: they are cleaned, shortened, withheld when they carry a link and never
 rendered as HTML; token images are never loaded. Details in [AUDIT.md](AUDIT.md#4b-live-feed-apifeed-added-after-the-audit).
+
+A shared report link previews as a watch report: the verdict stamp, the token, the check date and the top reasons,
+drawn by `/api/report-image` from the feed record. That route never runs a check or calls an outside service; a token
+not in the feed gets the generic card. Details in [AUDIT.md](AUDIT.md#4c-report-share-image-apireport-image-added-with-the-redesign).
 
 ## The problem
 
@@ -155,7 +159,7 @@ Security was audited before the UI work and gated it: every Critical and High fi
 - **Hostile token metadata.** Names, symbols and pool names are cleaned at ingest (control and bidi characters, zero-width characters, length caps). In Telegram they only ever appear inside a code span; on the site React renders them as text; shared links never include them.
 - **Prompt injection.** Token names reach the model in a field marked as untrusted data. An AI answer is thrown away, and the rule-based text used instead, if it says "safe", gives buy or sell advice, predicts a price, states a figure, or contains a link, a domain, a handle or any address other than the checked mint. The verdict is never the model's.
 - **HTTP hardening.** A nonce-based Content-Security-Policy (no `unsafe-inline` or `unsafe-eval` in production, `frame-ancestors 'none'`), HSTS with preload, nosniff, a strict Referrer-Policy, a Permissions-Policy that denies unused features, COOP and CORP.
-- **Abuse limits.** 20 checks per minute per IP and 300 per minute per server instance on the web, 10 per minute per Telegram chat, and 5 AI answers per minute and 30 per day per chat. Finished checks are cached at the CDN per mint; errors are never cached. Circuit breakers stop calling CoinGecko, the RPC or Groq during an outage instead of piling up timeouts. `robots.txt` keeps crawlers off the API.
+- **Abuse limits.** 20 checks per minute per IP and 300 per minute per server instance on the web, 10 per minute per Telegram chat, and 5 AI answers per minute and 30 per day per chat. Finished checks are cached at the CDN per mint; errors are never cached. Circuit breakers stop calling CoinGecko, the RPC or Groq during an outage instead of piling up timeouts. `robots.txt` keeps crawlers off the API, except the report share image, which only reads the feed store.
 - **Webhooks and cron.** The Telegram webhook checks its secret in constant time before reading a body of at most 256 KB. `/api/scout` needs the cron bearer secret and does not exist without it.
 - **Supply chain.** Exact dependency versions and a committed lockfile; CI actions pinned to commit SHAs; `npm audit`, gitleaks over the full history, CodeQL and dependency review run in CI; Dependabot proposes updates. A pre-commit hook scans staged files for secrets.
 
