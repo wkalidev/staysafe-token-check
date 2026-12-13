@@ -11,7 +11,7 @@ import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei/core/Sparkles";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
-import { VERDICT_GLOW, getHeroState, subscribeHero, type HeroState } from "@/lib/ui/hero-signal";
+import { VERDICT_GLOW, emitBeamPass, getHeroState, shouldPassHeadline, subscribeHero, type HeroState } from "@/lib/ui/hero-signal";
 
 const LIME = "#b8f400";
 const BLOCK_COUNT = 9;
@@ -57,6 +57,47 @@ function useHeroState(): HeroState {
   return useSyncExternalStore(subscribeHero, getHeroState, getHeroState);
 }
 
+/**
+ * A soft round light, computed once into a small pixel array (no image file, no canvas): the lamp's bloom and the
+ * pool where the beam lands. Used with additive blending, so it only ever adds light.
+ */
+function useGlowTexture(): THREE.DataTexture {
+  const texture = useMemo(() => {
+    const size = 64;
+    const data = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const d = Math.min(1, Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2));
+        const alpha = Math.pow(1 - d, 2.2);
+        data.set([255, 255, 255, Math.round(alpha * 255)], (y * size + x) * 4);
+      }
+    }
+    const result = new THREE.DataTexture(data, size, size);
+    result.magFilter = THREE.LinearFilter;
+    result.minFilter = THREE.LinearFilter;
+    result.needsUpdate = true;
+    return result;
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return texture;
+}
+
+/** Fading cone from the lamp: vertex colors thin the lime out along its length (reads as light under additive). */
+function beamCone(radius: number, falloff: number): THREE.ConeGeometry {
+  const geometry = new THREE.ConeGeometry(radius, BEAM_LENGTH, 24, 8, true);
+  geometry.translate(0, -BEAM_LENGTH / 2, 0);
+  const positions = geometry.getAttribute("position");
+  const colors = new Float32Array(positions.count * 3);
+  const color = new THREE.Color(LIME);
+  for (let i = 0; i < positions.count; i++) {
+    const along = Math.min(1, -positions.getY(i) / BEAM_LENGTH);
+    const fade = Math.pow(1 - along * 0.9, falloff);
+    colors.set([color.r * fade, color.g * fade, color.b * fade], i * 3);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
 /** Shortest signed difference between two angles, in radians. */
 function angleDelta(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -67,6 +108,11 @@ function World({ palette }: { palette: Palette }) {
   const root = useRef<THREE.Group>(null);
   const beam = useRef<THREE.Group>(null);
   const lamp = useRef<THREE.MeshStandardMaterial>(null);
+  const bloom = useRef<THREE.SpriteMaterial>(null);
+  const pool = useRef<THREE.Mesh>(null);
+  const poolMaterial = useRef<THREE.MeshBasicMaterial>(null);
+  const glowLevels = useRef<number[]>(BLOCKS.map(() => 0));
+  const lastPass = useRef(-Infinity);
   const blocks = useRef<(THREE.Mesh | null)[]>([]);
   const chain = useRef<THREE.BufferGeometry>(null);
   const hovered = useRef<number | null>(null);
@@ -93,33 +139,29 @@ function World({ palette }: { palette: Palette }) {
     }
   }, [hero]);
 
-  const glow = useMemo(() => new THREE.Color(hero.phase === "result" ? VERDICT_GLOW[hero.verdict] : LIME), [hero]);
+  // The last verdict's color stays set while its glow fades out, so the block never flips to lime on the way down.
+  const glow = useMemo(() => new THREE.Color(LIME), []);
+  useEffect(() => {
+    if (hero.phase === "result") glow.set(VERDICT_GLOW[hero.verdict]);
+  }, [hero, glow]);
   const lime = useMemo(() => new THREE.Color(LIME), []);
   const chainPositions = useMemo(() => new Float32Array(BLOCK_COUNT * 3), []);
   const blockGeometry = useMemo(() => new THREE.BoxGeometry(0.46, 0.46, 0.46), []);
   const blockEdges = useMemo(() => new THREE.EdgesGeometry(blockGeometry), [blockGeometry]);
-  const beamGeometry = useMemo(() => {
-    // An open cone with its tip at the lamp; vertex colors fade the lime from the tip to the far end, which under
-    // additive blending reads as light thinning out.
-    const geometry = new THREE.ConeGeometry(0.8, BEAM_LENGTH, 24, 6, true);
-    geometry.translate(0, -BEAM_LENGTH / 2, 0);
-    const positions = geometry.getAttribute("position");
-    const colors = new Float32Array(positions.count * 3);
-    const color = new THREE.Color(LIME);
-    for (let i = 0; i < positions.count; i++) {
-      const fade = 1 - Math.min(1, -positions.getY(i) / BEAM_LENGTH) * 0.85;
-      colors.set([color.r * fade, color.g * fade, color.b * fade], i * 3);
-    }
-    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    return geometry;
-  }, []);
+  // Two nested cones: a brighter core and a wide, faint halo that fades sooner. Together they read as a volume
+  // of light rather than a solid shape.
+  const beamGeometry = useMemo(() => beamCone(0.8, 1), []);
+  const haloGeometry = useMemo(() => beamCone(1.35, 2.2), []);
+  const glowTexture = useGlowTexture();
+  const scratch = useMemo(() => new THREE.Color(), []);
   useEffect(
     () => () => {
       blockGeometry.dispose();
       blockEdges.dispose();
       beamGeometry.dispose();
+      haloGeometry.dispose();
     },
-    [blockGeometry, blockEdges, beamGeometry],
+    [blockGeometry, blockEdges, beamGeometry, haloGeometry],
   );
 
   useFrame((state, delta) => {
@@ -146,9 +188,23 @@ function World({ palette }: { palette: Palette }) {
     }
     if (beam.current) beam.current.rotation.y = m.angle;
 
-    if (lamp.current) {
-      const flicker = hero.phase === "scanning" ? 1.6 + Math.sin(now / 60) * 0.6 : 1.2;
-      lamp.current.emissiveIntensity = flicker;
+    // The headline sits to the left of the scene: when the free-sweeping beam faces it, the page shows a faint
+    // light pass over the words (at most every eight seconds).
+    if (!locked && shouldPassHeadline(m.angle, lastPass.current, now)) {
+      lastPass.current = now;
+      emitBeamPass();
+    }
+
+    const flicker = hero.phase === "scanning" ? 1.6 + Math.sin(now / 60) * 0.6 : 1.2;
+    if (lamp.current) lamp.current.emissiveIntensity = flicker;
+    if (bloom.current) bloom.current.opacity = 0.32 + (flicker - 1.2) * 0.25;
+
+    // Where the beam meets the shoreline, a faint pool of light on the water.
+    if (pool.current) {
+      pool.current.position.set(Math.sin(m.angle) * SHORE_RADIUS, 0.03, Math.cos(m.angle) * SHORE_RADIUS);
+    }
+    if (poolMaterial.current) {
+      poolMaterial.current.opacity = locked ? 0.5 : 0.3;
     }
 
     // Blocks bob on the water, rise when hovered, catch the light as the beam passes, and the target glows in the
@@ -163,15 +219,16 @@ function World({ palette }: { palette: Palette }) {
       mesh.rotation.y = Math.sin(t * 0.4 + b.phase) * 0.15;
       const material = mesh.material as THREE.MeshStandardMaterial;
       const lit = Math.max(0, 1 - Math.abs(angleDelta(m.angle, b.angle)) / 0.3);
-      if (hero.phase === "result" && i === m.target) {
-        material.emissive.copy(glow);
-        material.emissiveIntensity = 0.9 + Math.sin(t * 3) * 0.25;
-      } else if (hero.phase === "scanning" && locked && i === m.target) {
+      // The verdict glow fades in on the locked block and fades out when the next scan starts, never snaps.
+      const levels = glowLevels.current;
+      levels[i] = THREE.MathUtils.damp(levels[i]!, hero.phase === "result" && i === m.target ? 1 : 0, 2.2, dt);
+      const level = levels[i]!;
+      if (hero.phase === "scanning" && locked && i === m.target) {
         material.emissive.copy(lime);
         material.emissiveIntensity = 0.6 + Math.sin(now / 90) * 0.4;
       } else {
-        material.emissive.copy(lime);
-        material.emissiveIntensity = lit * 0.55;
+        material.emissive.copy(scratch.copy(lime).lerp(glow, level));
+        material.emissiveIntensity = lit * 0.55 * (1 - level) + level * (0.9 + Math.sin(t * 3) * 0.2);
       }
       chainPositions[i * 3] = b.x;
       chainPositions[i * 3 + 1] = mesh.position.y;
@@ -215,6 +272,18 @@ function World({ palette }: { palette: Palette }) {
         <cylinderGeometry args={[0.24, 0.24, 0.36, 8]} />
         <meshStandardMaterial ref={lamp} color={LIME} emissive={LIME} emissiveIntensity={1.2} flatShading />
       </mesh>
+      {/* Bloom on the lamp only: one additive sprite, far cheaper than a post-processing pass. */}
+      <sprite position={[0, LAMP_Y, 0]} scale={[1.7, 1.7, 1]}>
+        <spriteMaterial
+          ref={bloom}
+          map={glowTexture}
+          color={LIME}
+          transparent
+          opacity={0.32}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </sprite>
       <mesh position={[0, 2.88, 0]}>
         <coneGeometry args={[0.36, 0.34, 8]} />
         <meshStandardMaterial color={palette.rock} flatShading />
@@ -226,13 +295,35 @@ function World({ palette }: { palette: Palette }) {
           <meshBasicMaterial
             vertexColors
             transparent
-            opacity={0.32}
+            opacity={0.3}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+        <mesh rotation={[-(Math.PI / 2 - BEAM_PITCH), 0, 0]} geometry={haloGeometry}>
+          <meshBasicMaterial
+            vertexColors
+            transparent
+            opacity={0.1}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             side={THREE.DoubleSide}
           />
         </mesh>
       </group>
+      <mesh ref={pool} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, SHORE_RADIUS]}>
+        <planeGeometry args={[1.9, 1.9]} />
+        <meshBasicMaterial
+          ref={poolMaterial}
+          map={glowTexture}
+          color={LIME}
+          transparent
+          opacity={0.3}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
 
       {/* The chain: blocks joined by a thin line that follows their bobbing. */}
       <line>

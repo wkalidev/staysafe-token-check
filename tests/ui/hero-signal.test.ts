@@ -1,5 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { VERDICT_GLOW, getHeroState, setHeroState, subscribeHero } from "@/lib/ui/hero-signal";
+import {
+  BEAM_PASS_MIN_MS,
+  HEADLINE_BEAM_ANGLE,
+  VERDICT_GLOW,
+  VERDICT_TONE_VAR,
+  emitBeamPass,
+  getHeroState,
+  setHeroState,
+  shouldPassHeadline,
+  subscribeBeamPass,
+  subscribeHero,
+} from "@/lib/ui/hero-signal";
 import { REPORT_TONE } from "@/lib/ui/report-card";
 
 describe("VERDICT_GLOW", () => {
@@ -26,5 +37,42 @@ describe("hero state", () => {
     off();
     setHeroState({ phase: "idle" });
     expect(listener).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("VERDICT_TONE_VAR", () => {
+  it("uses the stamp tone of each verdict, so the flash follows the theme", () => {
+    expect(VERDICT_TONE_VAR).toEqual({
+      high_risk: "var(--danger)",
+      caution: "var(--warning)",
+      looks_ok: "var(--ok)",
+      unknown: "var(--neutral)",
+    });
+  });
+});
+
+describe("shouldPassHeadline", () => {
+  it("fires when the beam faces the headline, at any turn of the beam", () => {
+    expect(shouldPassHeadline(HEADLINE_BEAM_ANGLE, -Infinity, 0)).toBe(true);
+    expect(shouldPassHeadline(HEADLINE_BEAM_ANGLE + 4 * Math.PI + 0.05, -Infinity, 0)).toBe(true);
+  });
+  it("stays quiet when the beam points elsewhere", () => {
+    expect(shouldPassHeadline(0, -Infinity, 0)).toBe(false);
+    expect(shouldPassHeadline(Math.PI / 2, -Infinity, 0)).toBe(false);
+  });
+  it("passes at most once every eight seconds", () => {
+    expect(shouldPassHeadline(HEADLINE_BEAM_ANGLE, 1000, 1000 + BEAM_PASS_MIN_MS - 1)).toBe(false);
+    expect(shouldPassHeadline(HEADLINE_BEAM_ANGLE, 1000, 1000 + BEAM_PASS_MIN_MS)).toBe(true);
+  });
+});
+
+describe("beam pass signal", () => {
+  it("reaches subscribers until they leave", () => {
+    const listener = vi.fn();
+    const leave = subscribeBeamPass(listener);
+    emitBeamPass();
+    leave();
+    emitBeamPass();
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

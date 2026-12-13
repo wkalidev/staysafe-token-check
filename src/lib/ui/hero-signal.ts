@@ -29,3 +29,37 @@ export function subscribeHero(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** Theme color per verdict for page effects (the stamp's light flash): the same tones as the stamps, per theme. */
+export const VERDICT_TONE_VAR: Record<Verdict, string> = {
+  high_risk: "var(--danger)",
+  caution: "var(--warning)",
+  looks_ok: "var(--ok)",
+  unknown: "var(--neutral)",
+};
+
+/**
+ * The beam's angle (radians around the tower, 0 toward the viewer) when it points at the headline, on the left of
+ * the scene; and the shortest time between two light passes over the headline.
+ */
+export const HEADLINE_BEAM_ANGLE = -Math.PI / 2;
+export const BEAM_PASS_MIN_MS = 8000;
+const BEAM_PASS_WINDOW = 0.12;
+
+/** True when the beam faces the headline and the last light pass was long enough ago. */
+export function shouldPassHeadline(beamAngle: number, lastPassAt: number, now: number): boolean {
+  const off = Math.atan2(Math.sin(beamAngle - HEADLINE_BEAM_ANGLE), Math.cos(beamAngle - HEADLINE_BEAM_ANGLE));
+  return Math.abs(off) < BEAM_PASS_WINDOW && now - lastPassAt >= BEAM_PASS_MIN_MS;
+}
+
+const beamListeners = new Set<() => void>();
+
+/** The scene calls this when its beam sweeps past the headline; the headline answers with a faint light pass. */
+export function emitBeamPass(): void {
+  for (const listener of beamListeners) listener();
+}
+
+export function subscribeBeamPass(listener: () => void): () => void {
+  beamListeners.add(listener);
+  return () => beamListeners.delete(listener);
+}
