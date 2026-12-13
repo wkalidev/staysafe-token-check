@@ -216,7 +216,7 @@ function ChannelCard() {
   return (
     <section aria-labelledby="channel-title" className="rule flex flex-col gap-3 pt-5">
       <h2 id="channel-title" className="display text-3xl">
-        The daily watch
+        The daily <Scribble>watch</Scribble>
       </h2>
       <p className="text-sm text-muted">
         Every day at 12:00 UTC the scout reads the newest Solana pools and posts the worst of them to Telegram. No

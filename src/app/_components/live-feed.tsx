@@ -1,5 +1,6 @@
 "use client";
 
+import { Scribble } from "./scribble";
 import { arrivedMints } from "@/lib/ui/motion";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
@@ -153,7 +154,9 @@ export function LiveFeed() {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex flex-col gap-2">
           <h2 id={`${tabsId}-title`} className="display flex items-center gap-3 text-4xl sm:text-5xl">
-            The logbook
+            <span>
+              The <Scribble>logbook</Scribble>
+            </span>
             <LiveDot />
           </h2>
           <p className="max-w-[52ch] text-sm text-muted">

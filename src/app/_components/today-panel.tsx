@@ -8,6 +8,7 @@ import { COINGECKO_API_URL } from "@/lib/ui/content";
 import { Identicon } from "./hub-bits";
 
 import { CountUp } from "./motion";
+import { Scribble } from "./scribble";
 
 const STATS: { key: keyof FeedResult["stats"]; label: string; tone: string }[] = [
   { key: "scanned", label: "Tokens scanned", tone: "text-foreground" },
@@ -39,7 +40,7 @@ export function TodayPanel() {
       <section aria-labelledby="today-title" className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 id="today-title" className="display text-3xl">
-            Today
+            <Scribble>Today</Scribble>
           </h2>
           <span className="text-xs text-muted">last 24 hours</span>
         </div>
@@ -64,7 +65,7 @@ export function TodayPanel() {
 
       <section aria-labelledby="shame-title" className="rule flex flex-col gap-3 pt-5">
         <h2 id="shame-title" className="display text-3xl">
-          Riskiest new tokens today
+          <Scribble>Riskiest</Scribble> new tokens today
         </h2>
         <p className="-mt-1 text-xs text-muted">Flagged, first pool under a week old. Known projects never make this list.</p>
         {!result && data !== "error" && (
