@@ -10,6 +10,7 @@ import {
 } from "@solana/kit";
 import { z } from "zod";
 import { getEnv } from "@/lib/env";
+import { breakers } from "@/lib/net/breaker";
 
 export const RPC_TIMEOUT_MS = 8_000;
 
@@ -25,7 +26,7 @@ export function getSolanaRpc(): TokenCheckRpc {
   return cached;
 }
 
-export type SolanaDataErrorKind = "rpc" | "timeout" | "invalid_response";
+export type SolanaDataErrorKind = "rpc" | "timeout" | "invalid_response" | "unavailable";
 
 // The RPC URL often embeds a provider API key, so the original error (which may
 // quote the URL) is never attached or rethrown.
@@ -40,15 +41,24 @@ export class SolanaDataError extends Error {
   }
 }
 
-/** Runs one RPC call with a timeout and maps failures to SolanaDataError. */
+/**
+ * Runs one RPC call with a timeout and maps failures to SolanaDataError. Behind a circuit breaker: after
+ * repeated failures, calls fail fast with kind "unavailable" until a trial call succeeds.
+ */
 export async function sendWithTimeout<T>(
   method: string,
   request: { send(options?: { abortSignal?: AbortSignal }): Promise<T> },
 ): Promise<T> {
+  if (!breakers.solanaRpc.allow()) {
+    throw new SolanaDataError("unavailable", `Solana RPC ${method}: temporarily unavailable`);
+  }
   const abortSignal = AbortSignal.timeout(RPC_TIMEOUT_MS);
   try {
-    return await request.send({ abortSignal });
+    const result = await request.send({ abortSignal });
+    breakers.solanaRpc.success();
+    return result;
   } catch {
+    breakers.solanaRpc.failure();
     if (abortSignal.aborted) throw new SolanaDataError("timeout", `Solana RPC ${method}: timed out`);
     throw new SolanaDataError("rpc", `Solana RPC ${method}: request failed`);
   }

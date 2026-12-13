@@ -1,6 +1,7 @@
 import "server-only";
 import type { z } from "zod";
 import { getEnv } from "@/lib/env";
+import { breakers } from "@/lib/net/breaker";
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 const DEFAULT_RETRY_DELAY_MS = 750;
@@ -14,7 +15,9 @@ export type CoinGeckoErrorKind =
   | "not_found"
   | "unauthorized"
   | "http"
-  | "invalid_response";
+  | "invalid_response"
+  /** The circuit breaker is open after repeated outages: failed fast, nothing was sent. */
+  | "unavailable";
 
 // Messages hold the request path and status only. Never the key, never response bodies.
 export class CoinGeckoError extends Error {
@@ -39,15 +42,42 @@ type Attempt =
   | { ok: true; status: number; body: unknown }
   | { ok: false; status: number; retryAfterMs: number | null };
 
+/** Failures that say CoinGecko itself is down or overloaded (not "this token has no data"). */
+function isOutage(err: unknown): boolean {
+  if (!(err instanceof CoinGeckoError)) return true;
+  return (
+    err.kind === "timeout" ||
+    err.kind === "network" ||
+    err.kind === "rate_limited" ||
+    (err.status !== undefined && err.status >= 500)
+  );
+}
+
 /**
  * GET a CoinGecko Pro endpoint and validate the JSON body with `schema`.
- * Retries once on 429 and 5xx, honouring Retry-After (capped).
+ * Retries once on 429 and 5xx with backoff and jitter, honouring Retry-After (capped). Behind a circuit
+ * breaker: after repeated outages, calls fail fast with kind "unavailable" until a trial call succeeds.
  */
 export async function coingeckoGet<T>(
   path: string,
   schema: z.ZodType<T>,
   options: CoinGeckoRequestOptions = {},
 ): Promise<T> {
+  if (!breakers.coingecko.allow()) {
+    throw new CoinGeckoError("unavailable", `CoinGecko ${path}: temporarily unavailable`);
+  }
+  try {
+    const result = await getValidated(path, schema, options);
+    breakers.coingecko.success();
+    return result;
+  } catch (err) {
+    if (isOutage(err)) breakers.coingecko.failure();
+    else breakers.coingecko.success(); // CoinGecko answered: a 404 or a bad payload is not an outage
+    throw err;
+  }
+}
+
+async function getValidated<T>(path: string, schema: z.ZodType<T>, options: CoinGeckoRequestOptions): Promise<T> {
   const env = getEnv();
   const url = new URL(env.COINGECKO_API_BASE.replace(/\/+$/, "") + path);
   for (const [key, value] of Object.entries(options.query ?? {})) {

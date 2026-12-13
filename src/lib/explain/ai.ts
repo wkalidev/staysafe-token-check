@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { getEnv } from "@/lib/env";
+import { breakers } from "@/lib/net/breaker";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit";
 import type { TokenCheck } from "@/lib/score/check";
 import { VERDICT_TEXT } from "@/lib/score/types";
@@ -31,7 +32,14 @@ export const AI_RATE_LIMIT = {
   perDay: { limit: 30, windowMs: 24 * 60 * 60_000 },
 } as const;
 
-export type LlmErrorKind = "rate_limited" | "timeout" | "http" | "network" | "invalid_response" | "rejected";
+export type LlmErrorKind =
+  | "rate_limited"
+  | "timeout"
+  | "http"
+  | "network"
+  | "invalid_response"
+  | "rejected"
+  | "unavailable";
 
 export class LlmError extends Error {
   constructor(
@@ -59,34 +67,49 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
   const reasoning = model.startsWith("openai/gpt-oss");
   return {
     async complete(messages) {
-      let res: Response;
+      // Behind a circuit breaker: while Groq is down, the rule-based text is used at once.
+      if (!breakers.groq.allow()) throw new LlmError("unavailable", "LLM temporarily unavailable");
       try {
-        res = await fetch(`${LLM.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-          body: JSON.stringify({
-            model,
-            messages,
-            temperature: 0.2,
-            max_completion_tokens: LLM.maxOutputTokens + (reasoning ? LLM.reasoningTokens : 0),
-            // gpt-oss: think briefly and do not send the reasoning back (Groq docs, "Reasoning").
-            ...(reasoning ? { reasoning_effort: "low", include_reasoning: false } : {}),
-          }),
-          signal: AbortSignal.timeout(LLM.timeoutMs),
-        });
+        const content = await request(messages);
+        breakers.groq.success();
+        return content;
       } catch (err) {
-        const name = err instanceof Error ? err.name : "";
-        if (name === "TimeoutError" || name === "AbortError") throw new LlmError("timeout", "LLM request timed out");
-        throw new LlmError("network", "LLM request failed");
+        const kind = err instanceof LlmError ? err.kind : "network";
+        if (kind === "timeout" || kind === "network" || kind === "rate_limited" || kind === "http") breakers.groq.failure();
+        else breakers.groq.success();
+        throw err;
       }
-      if (res.status === 429) throw new LlmError("rate_limited", "LLM rate limited");
-      if (!res.ok) throw new LlmError("http", `LLM HTTP ${res.status}`);
-      const parsed = CompletionSchema.safeParse(await res.json().catch(() => null));
-      const content = parsed.success ? parsed.data.choices[0]?.message.content?.trim() : undefined;
-      if (!content) throw new LlmError("invalid_response", "LLM returned no content");
-      return content;
     },
   };
+
+  async function request(messages: ChatMessage[]): Promise<string> {
+    let res: Response;
+    try {
+      res = await fetch(`${LLM.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 0.2,
+          max_completion_tokens: LLM.maxOutputTokens + (reasoning ? LLM.reasoningTokens : 0),
+          // gpt-oss: think briefly and do not send the reasoning back (Groq docs, "Reasoning").
+          ...(reasoning ? { reasoning_effort: "low", include_reasoning: false } : {}),
+        }),
+        signal: AbortSignal.timeout(LLM.timeoutMs),
+      });
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "";
+      if (name === "TimeoutError" || name === "AbortError") throw new LlmError("timeout", "LLM request timed out");
+      throw new LlmError("network", "LLM request failed");
+    }
+    if (res.status === 429) throw new LlmError("rate_limited", "LLM rate limited");
+    if (!res.ok) throw new LlmError("http", `LLM HTTP ${res.status}`);
+    const parsed = CompletionSchema.safeParse(await res.json().catch(() => null));
+    const content = parsed.success ? parsed.data.choices[0]?.message.content?.trim() : undefined;
+    if (!content) throw new LlmError("invalid_response", "LLM returned no content");
+    return content;
+  }
 }
 
 /**

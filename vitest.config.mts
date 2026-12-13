@@ -13,6 +13,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    setupFiles: ["./tests/setup.ts"],
     // Dummy values only. Tests never hit the network: fetch and RPC are mocked.
     env: {
       COINGECKO_API_KEY: "test-key-not-real",

@@ -87,6 +87,7 @@ const ERROR_KINDS = new Set([
   "http",
   "invalid_response",
   "rpc",
+  "unavailable",
   "unexpected",
 ]);
 
