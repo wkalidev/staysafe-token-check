@@ -8,6 +8,7 @@ import {
   BRIEF_FOOTER,
   BRIEF_LIMITS,
   SCOUT_AI_NOTE,
+  TELEGRAM_MAX_CHARS,
   briefMarker,
   formatBrief,
   rankFlagged,
@@ -166,6 +167,30 @@ describe("formatBrief", () => {
     const capped = formatBrief({ day: DAY, candidates: many.length, checks: many, failed: 0, summary: RULES });
     expect(capped.split("\n").filter((l) => l.startsWith("🟠"))).toHaveLength(BRIEF_LIMITS.flagged);
     expect(text(capped)).toContain(`+${mints.length - BRIEF_LIMITS.flagged} more flagged`);
+  });
+
+  it("security F11: hostile names and a long summary never push the brief past Telegram's limit", () => {
+    // Worst case: every name at its 64-character cap, full of characters MarkdownV2 escapes, and an answer at
+    // the AI's character cap made only of escaped characters.
+    const hostile = "`\\".repeat(32);
+    const many = mints.map((m, i) =>
+      tokenCheck(m, i < 6 ? "high_risk" : "looks_ok", i < 6 ? [MINTING, THIN, HOLDERS] : [], hostile),
+    );
+    const summary: Explanation = { text: "_*[]()~>#+-=|{}.!".repeat(70).slice(0, 1_200), source: "ai" };
+    const brief = formatBrief({ day: DAY, candidates: many.length, checks: many, failed: 0, summary });
+    expect(brief.length).toBeLessThanOrEqual(TELEGRAM_MAX_CHARS);
+    // Still a useful brief: the title, at least one flagged token, the footer and the attribution.
+    expect(brief).toContain(escapeMarkdownV2(briefMarker(DAY)));
+    expect(brief.split("\n").some((l) => l.startsWith("🔴"))).toBe(true);
+    expect(text(brief)).toContain(BRIEF_FOOTER);
+    expect(brief).toContain(escapeMarkdownV2(ATTRIBUTION_LINE));
+  });
+
+  it("an ordinary brief is not shortened", () => {
+    const checks = mints.slice(0, 4).map((m) => tokenCheck(m, "caution", [THIN, HOLDERS]));
+    const brief = formatBrief({ day: DAY, candidates: 4, checks, failed: 0, summary: RULES });
+    expect(text(brief)).toContain(RULES.text);
+    expect(brief.split("\n").filter((l) => l.includes("• "))).toHaveLength(8);
   });
 
   it("says so when nothing qualified today", () => {

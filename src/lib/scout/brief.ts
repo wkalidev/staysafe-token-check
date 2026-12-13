@@ -12,6 +12,14 @@ import { sortSignals, truncateAddress } from "@/lib/ui/format";
 
 /** At most this many flagged tokens and passed tokens are listed. */
 export const BRIEF_LIMITS = { flagged: 5, passed: 3, reasonsPerToken: 2 } as const;
+type BriefLimits = { flagged: number; passed: number; reasonsPerToken: number };
+
+/** Telegram's limit for one message, in UTF-16 code units after entity parsing; kept with a margin. */
+export const TELEGRAM_MAX_CHARS = 4096;
+const BRIEF_MAX_CHARS = 4000;
+
+/** Stand-in for the summary when even the smallest brief does not fit with it. */
+const SHORT_SUMMARY = "Today's new Solana tokens, checked. Details for each are in the full check.";
 
 /** Shown under an AI summary, so it is never mistaken for the checks. */
 export const SCOUT_AI_NOTE = "Summary written by AI from the checks below. It can be wrong: each check is the source.";
@@ -123,7 +131,32 @@ export type BriefInput = {
   summary: Explanation;
 };
 
-export function formatBrief({ day, candidates, checks, failed, summary }: BriefInput): string {
+/**
+ * The brief, made smaller step by step until it fits one Telegram message: fewer passed tokens, fewer reasons,
+ * fewer flagged tokens, then a short fixed summary. Never cut mid-text, which could break a MarkdownV2 escape.
+ */
+export function formatBrief(input: BriefInput): string {
+  const steps: [BriefLimits, boolean][] = [
+    [BRIEF_LIMITS, false],
+    [{ ...BRIEF_LIMITS, passed: 1 }, false],
+    [{ ...BRIEF_LIMITS, passed: 1, reasonsPerToken: 1 }, false],
+    [{ flagged: 3, passed: 0, reasonsPerToken: 1 }, false],
+    [{ flagged: 3, passed: 0, reasonsPerToken: 1 }, true],
+    [{ flagged: 1, passed: 0, reasonsPerToken: 0 }, true],
+  ];
+  let text = "";
+  for (const [limits, shortSummary] of steps) {
+    text = render(input, limits, shortSummary);
+    if (text.length <= BRIEF_MAX_CHARS) return text;
+  }
+  return text;
+}
+
+function render(
+  { day, candidates, checks, failed, summary }: BriefInput,
+  limits: BriefLimits,
+  shortSummary: boolean,
+): string {
   const flagged = rankFlagged(checks);
   const passed = rankPassed(checks);
   const unchecked = failed + checks.filter((c) => c.verdict === "unknown").length;
@@ -132,8 +165,8 @@ export function formatBrief({ day, candidates, checks, failed, summary }: BriefI
   if (candidates === 0) {
     lines.push(escapeMarkdownV2("No Solana pool created in the last 24 hours had enough liquidity and volume to check today."));
   } else {
-    lines.push(escapeMarkdownV2(summary.text));
-    if (summary.source === "ai") lines.push(`_${escapeMarkdownV2(SCOUT_AI_NOTE)}_`);
+    lines.push(escapeMarkdownV2(shortSummary ? SHORT_SUMMARY : summary.text));
+    if (summary.source === "ai" && !shortSummary) lines.push(`_${escapeMarkdownV2(SCOUT_AI_NOTE)}_`);
     lines.push(
       "",
       escapeMarkdownV2(
@@ -144,18 +177,18 @@ export function formatBrief({ day, candidates, checks, failed, summary }: BriefI
 
   if (flagged.length > 0) {
     lines.push("", "*Flagged*");
-    for (const c of flagged.slice(0, BRIEF_LIMITS.flagged)) {
+    for (const c of flagged.slice(0, limits.flagged)) {
       lines.push(tokenLine(c, c.verdict === "high_risk" ? "🔴" : "🟠"));
-      for (const s of reasons(c).slice(0, BRIEF_LIMITS.reasonsPerToken)) lines.push(escapeMarkdownV2(`   • ${s.label}`));
+      for (const s of reasons(c).slice(0, limits.reasonsPerToken)) lines.push(escapeMarkdownV2(`   • ${s.label}`));
     }
-    if (flagged.length > BRIEF_LIMITS.flagged) {
-      lines.push(escapeMarkdownV2(`+${flagged.length - BRIEF_LIMITS.flagged} more flagged`));
+    if (flagged.length > limits.flagged) {
+      lines.push(escapeMarkdownV2(`+${flagged.length - limits.flagged} more flagged`));
     }
   }
 
-  if (passed.length > 0) {
+  if (passed.length > 0 && limits.passed > 0) {
     lines.push("", `*${escapeMarkdownV2("No major red flags found (not a guarantee)")}*`);
-    for (const c of passed.slice(0, BRIEF_LIMITS.passed)) lines.push(tokenLine(c, "🟢"));
+    for (const c of passed.slice(0, limits.passed)) lines.push(tokenLine(c, "🟢"));
   }
 
   lines.push("", `_${escapeMarkdownV2(BRIEF_FOOTER)}_`, escapeMarkdownV2(ATTRIBUTION_LINE));
