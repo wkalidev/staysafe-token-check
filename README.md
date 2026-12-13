@@ -255,9 +255,8 @@ MIT, see [LICENSE](LICENSE).
 
 ## Credits
 
-- Market and holder data: [CoinGecko API](https://www.coingecko.com/en/api)
+- Market data: [CoinGecko API](https://www.coingecko.com/en/api). Holder data: CoinGecko API, or the Solana RPC when CoinGecko does not list the token.
 - Solana RPC: [Helius](https://www.helius.dev)
 - AI explanations: [Groq](https://groq.com)
-- Hero photo: Sora Shimazaki / Pexels
 
 Built by [wkalidev](https://github.com/wkalidev) for the Long Tail hackathon (Superteam x CoinGecko, December 2026).
