@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import { Checker, CheckerFallback, WhatWeCheck } from "./_components/checker";
-import { GLASS, PILL_TONE } from "./_components/hub-bits";
+import { VerdictPill } from "./_components/hub-bits";
 import { Icon } from "./_components/icons";
 import { LiveFeed } from "./_components/live-feed";
 import { SiteNav } from "./_components/site-nav";
@@ -18,8 +18,6 @@ import {
   TELEGRAM_ALERTS_URL,
   TELEGRAM_BOT_URL,
 } from "@/lib/ui/content";
-import { verdictCopy } from "@/lib/ui/format";
-import { VERDICT_PILL } from "@/lib/ui/hub";
 
 // Official dark-background logo files, used unmodified; width follows each file's aspect ratio.
 // Solana's wordmark fills its box edge to edge, so it renders smaller (16px) to match CoinGecko's weight at 20px.
@@ -42,25 +40,23 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // Only whether a mint is present, to size the loading placeholder; the checker itself validates the value.
   const pendingCheck = Boolean((await searchParams).mint);
   const hero = (
-    <div className="flex flex-col gap-2">
-      <p className="font-mono text-xs font-medium tracking-[0.2em] text-ok">{HERO.eyebrow}</p>
-      <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{HERO.title}</h1>
-      <p className="max-w-prose text-base text-muted">{HERO.subline}</p>
+    <div className="flex flex-col gap-4">
+      <h1 className="display text-[2.75rem] text-balance sm:text-6xl xl:text-7xl">{HERO.title}</h1>
+      <p className="max-w-[46ch] text-base text-muted sm:text-lg">{HERO.subline}</p>
     </div>
   );
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="hub-bg" aria-hidden="true" />
-      <div className="mx-auto grid w-full max-w-[1400px] flex-1 grid-cols-[minmax(0,1fr)] gap-6 px-4 pt-4 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)_300px] lg:gap-8 lg:pt-0">
-        {/* Left: brand and navigation. A sticky sidebar on wide screens; a header with a chip row on small ones. */}
-        <header className="flex flex-col gap-3 *:shrink-0 lg:sticky lg:top-0 lg:h-dvh lg:gap-6 lg:overflow-y-auto lg:py-6">
+      <div className="mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 px-4 pt-4 sm:px-6 lg:grid-cols-[190px_minmax(0,1fr)_270px] lg:pt-0 xl:gap-x-14">
+        {/* Left rail: brand and navigation. Sticky on wide screens; a header with a row of links on small ones. */}
+        <header className="rail flex flex-col gap-4 lg:min-h-dvh lg:gap-8 lg:py-8">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <BrandLogo />
-              <div className="flex flex-col leading-tight">
-                <span className="text-sm font-semibold">Stay Safe</span>
-                <span className="text-xs text-muted">Token Check · Solana</span>
+              <div className="flex flex-col">
+                <span className="display text-2xl">Stay Safe</span>
+                <span className="text-xs text-muted">Token check · Solana</span>
               </div>
             </div>
             <div className="lg:hidden">
@@ -74,8 +70,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
         </header>
 
-        {/* Center: tip, search, result, live feed, how it works. */}
-        <main className="flex min-w-0 flex-col gap-8 lg:py-6">
+        {/* Center: tip, the hero and search, the result, the logbook, how it works, how to read a verdict. */}
+        <main className="flex min-w-0 flex-col gap-12 lg:py-8">
           <TipBanner />
           {/* useSearchParams needs a Suspense boundary so the rest of the page can prerender. */}
           <Suspense fallback={<CheckerFallback hero={hero} pendingCheck={pendingCheck} />}>
@@ -83,21 +79,21 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </Suspense>
           <LiveFeed />
           <WhatWeCheck />
+          <Legend />
         </main>
 
-        {/* Right: today's numbers, the riskiest new tokens, the channel, the legend. Stacks under the feed on small screens. */}
-        <aside aria-label="Today and community" className="flex flex-col gap-4 *:shrink-0 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:py-6">
+        {/* Right rail: today's numbers, the riskiest new tokens, the channel. Under the logbook on small screens. */}
+        <aside aria-label="Today and community" className="rail flex flex-col gap-10 lg:py-8">
           <TodayPanel />
           <ChannelCard />
-          <Legend />
         </aside>
       </div>
 
-      <footer className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
-        <div className="flex flex-col items-center gap-3 border-t border-border py-6 text-center text-muted">
+      <footer className="mx-auto w-full max-w-[1360px] px-4 sm:px-6">
+        <div className="rule mt-16 flex flex-col items-center gap-3 py-8 text-center text-muted">
           {/* Row 1: logos in their original colors, never filtered. Light theme puts them on a dark chip so the white wordmarks stay visible. */}
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-            <span className="font-mono text-xs font-normal uppercase tracking-wider text-muted">Built with</span>
+            <span className="text-xs text-muted">Built with</span>
             {BUILT_WITH.map((logo) => (
               <a
                 key={logo.href}
@@ -167,64 +163,63 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
 function ChannelCard() {
   return (
-    <section aria-labelledby="channel-title" className="channel-card relative isolate flex flex-col gap-3 overflow-hidden rounded-xl border border-ok/30 p-4">
-      <h2 id="channel-title" className="flex items-center gap-2 text-base font-semibold">
-        <Icon name="megaphone" className="size-4 text-ok" />
-        Join Stay Safe on Telegram
+    <section aria-labelledby="channel-title" className="rule flex flex-col gap-3 pt-5">
+      <h2 id="channel-title" className="display text-3xl">
+        The daily watch
       </h2>
       <p className="text-sm text-muted">
-        Every day at 12:00 UTC the scout checks the newest Solana pools and posts the worst offenders. No shilling, no calls.
+        Every day at 12:00 UTC the scout reads the newest Solana pools and posts the worst of them to Telegram. No
+        shilling. No calls. Just the traps.
       </p>
       <a
         href={TELEGRAM_ALERTS_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90"
+        className="mt-1 inline-flex items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90"
       >
         <Icon name="send" className="size-4" />
         Join the channel
+        <span className="sr-only"> (opens in a new tab)</span>
       </a>
       <a
         href={TELEGRAM_BOT_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface/70 px-4 py-2 text-sm transition-colors hover:border-ok hover:text-ok"
+        className="inline-flex items-center gap-2 self-start text-sm underline decoration-border underline-offset-4 transition-colors hover:text-ok hover:decoration-ok"
       >
         <Icon name="bot" className="size-4" />
-        Check from Telegram: open the bot
+        Or check from Telegram with the bot
+        <span className="sr-only"> (opens in a new tab)</span>
       </a>
     </section>
   );
 }
 
 const LEGEND = [
-  { verdict: "high_risk", text: "At least one critical signal." },
-  { verdict: "caution", text: "Warning signals: look closer." },
-  { verdict: "looks_ok", text: "None of our checks fired. Not a guarantee." },
-  { verdict: "unknown", text: "Data missing, so no verdict." },
+  { verdict: "high_risk", text: "At least one critical signal. Walk away unless you know exactly why it is there." },
+  { verdict: "caution", text: "Warning signals. Look closer before you put money in." },
+  { verdict: "looks_ok", text: "None of our checks fired. Not a guarantee: rugs can still happen." },
+  { verdict: "unknown", text: "Data missing, so no verdict. Try again in a minute." },
 ] as const;
 
+/** How to read a verdict: an editorial list, the stamp on the left and what it means on the right. */
 function Legend() {
   return (
-    <section aria-labelledby="legend-title" className={`${GLASS} flex flex-col gap-3 p-4`}>
-      <h2 id="legend-title" className="text-base font-semibold">
-        Verdict colors
+    <section aria-labelledby="legend-title" className="flex flex-col gap-5">
+      <h2 id="legend-title" className="display text-4xl sm:text-5xl">
+        Reading the stamps
       </h2>
-      <ul className="flex flex-col gap-2">
-        {LEGEND.map((row) => {
-          const { tone, icon } = verdictCopy(row.verdict);
-          return (
-            <li key={row.verdict} className="flex items-start gap-2 text-xs">
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${PILL_TONE[tone]}`}>
-                <Icon name={icon} className="size-3.5" />
-                {VERDICT_PILL[row.verdict]}
-              </span>
-              <span className="pt-0.5 text-muted">{row.text}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="border-t border-border pt-3 text-xs font-medium">{DISCLAIMER}</p>
+      <dl className="flex flex-col">
+        {LEGEND.map((row) => (
+          <div key={row.verdict} className="rule grid gap-2 py-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-6">
+            <dt>
+              <VerdictPill verdict={row.verdict} />
+            </dt>
+            <dd className="text-sm text-muted">{row.text}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="rule pt-4 text-sm font-medium">{DISCLAIMER}</p>
     </section>
   );
 }

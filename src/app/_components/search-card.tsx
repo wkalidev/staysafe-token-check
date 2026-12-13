@@ -1,15 +1,17 @@
 /**
- * The search card at the top of the center column: the hero text and the mint input. No photo (it was the page's
- * largest paint on phones); the animated page background and the card's glow carry the look.
+ * The top of the page: the headline on the left, the radar on the right, the mint input under the headline.
+ * Asymmetric on purpose. On a phone the radar shrinks to a small dial beside the headline.
  */
-export function SearchCard({ hero, children }: { hero: React.ReactNode; children: React.ReactNode }) {
+export function SearchCard({ hero, radar, children }: { hero: React.ReactNode; radar: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section id="check" aria-label="Check a token" className="search-card relative isolate scroll-mt-6 overflow-hidden rounded-2xl border border-border/80 bg-surface/75 p-5 backdrop-blur-sm sm:p-7">
-      <div aria-hidden="true" className="search-card-glow pointer-events-none absolute inset-0 -z-10" />
-      <div className="flex flex-col gap-6">
-        {hero}
-        {children}
-      </div>
+    <section
+      id="check"
+      aria-label="Check a token"
+      className="grid scroll-mt-6 grid-cols-[minmax(0,1fr)_5rem] gap-x-4 gap-y-7 sm:grid-cols-[minmax(0,1fr)_12rem] sm:gap-x-8 xl:grid-cols-[minmax(0,1fr)_16rem]"
+    >
+      <div className="min-w-0">{hero}</div>
+      <div className="col-start-2 row-start-1 self-start pt-1 sm:row-span-2 sm:self-center sm:pt-0">{radar}</div>
+      <div className="col-span-2 min-w-0 sm:col-span-1">{children}</div>
     </section>
   );
 }

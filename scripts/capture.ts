@@ -152,7 +152,7 @@ async function typeMint(page: Page, mint: string) {
   await sleep(500);
   await input.pressSequentially(mint, { delay: 55 });
   await sleep(800);
-  await clickLike(page, page.getByRole("button", { name: "Check", exact: true }));
+  await clickLike(page, page.getByRole("button", { name: "Check it", exact: true }));
 }
 
 type Flow = { name: string; run: (page: Page) => Promise<void> };

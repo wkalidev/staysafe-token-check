@@ -13,6 +13,7 @@ import {
   exampleMints,
 } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
+import { Radar } from "./radar";
 import { SearchCard } from "./search-card";
 import { Icon } from "./icons";
 import { useRevealOnce, useTypewriter } from "./motion";
@@ -20,8 +21,9 @@ import { ResultView } from "./result-view";
 
 type Settled = { key: string; outcome: CheckOutcome };
 
-// Shared by "Try one" and "What we check" so the two labels always match. Only the hero eyebrow is lime.
-const MONO_LABEL = "font-mono text-xs font-normal uppercase tracking-wider text-muted";
+/** The example links under the input: plain words, underlined, no pills. */
+const EXAMPLE_LINK =
+  "text-sm text-foreground underline decoration-border decoration-1 underline-offset-4 transition-colors duration-150 hover:text-ok hover:decoration-ok disabled:opacity-60";
 
 /**
  * The mint lives in ?mint=, so a shared link reopens the same check.
@@ -130,13 +132,13 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
 
   return (
     <>
-      <SearchCard hero={hero}>
-        <form onSubmit={submit} className="glow flex flex-col gap-2" noValidate>
+      <SearchCard hero={hero} radar={<Radar scanning={loading} />}>
+        <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
           <label htmlFor={inputId} className="text-sm font-medium">
             Solana token mint address
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative flex min-w-0 flex-1 overflow-hidden rounded-lg">
+            <div className="relative flex min-w-0 flex-1 overflow-hidden rounded-md">
               <input
                 id={inputId}
                 name="mint"
@@ -151,13 +153,13 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
                 maxLength={100}
                 aria-describedby={hintId}
                 aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
-                className="min-w-0 flex-1 rounded-lg border border-border bg-surface py-2.5 pr-20 pl-3 font-mono text-sm focus:border-accent"
+                className="min-w-0 flex-1 rounded-md border border-border bg-surface py-3 pr-12 pl-3 font-mono text-sm focus:border-ok sm:pr-20"
               />
               <button
                 type="button"
                 onClick={paste}
                 disabled={loading}
-                className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1 rounded-md border border-border bg-surface-2 px-2 text-xs text-muted transition-colors duration-150 hover:border-ok hover:text-ok disabled:opacity-60"
+                className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1 rounded-sm px-2 text-xs text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ok disabled:opacity-60"
                 aria-label="Paste mint address from clipboard"
               >
                 <Icon name="clipboard" className="size-3.5" />
@@ -185,9 +187,9 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
             <button
               type="submit"
               disabled={loading}
-              className={`rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-fg hover:opacity-90 disabled:opacity-60 ${readyToCheck ? "pulse-lime" : ""}`}
+              className={`rounded-md bg-accent px-6 py-3 text-sm font-semibold text-accent-fg transition-transform duration-150 hover:opacity-90 disabled:opacity-60 motion-safe:active:scale-[0.98] ${readyToCheck ? "ring-2 ring-accent/40 ring-offset-2 ring-offset-background" : ""}`}
             >
-              {loading ? "Checking…" : "Check"}
+              {loading ? "Scanning…" : "Check it"}
             </button>
           </div>
           <p id={hintId} className="text-xs text-muted">
@@ -195,15 +197,15 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
               ? "Enter a mint address first."
               : (freshNote ?? "Paste the token's mint address, not a wallet or pool.")}
           </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className={MONO_LABEL}>Try one</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
+            <span className="text-sm text-muted">Or try</span>
             {exampleMints().map((example) => (
               <button
                 key={example.mint}
                 type="button"
                 onClick={() => tryExample(example.mint)}
                 disabled={loading}
-                className="rounded-full border border-border bg-surface px-3 py-1 text-xs transition-[color,border-color,transform] duration-150 hover:border-ok hover:text-ok disabled:opacity-60 motion-safe:active:scale-[0.97]"
+                className={EXAMPLE_LINK}
                 aria-label={`Check ${example.label}`}
               >
                 {example.label}
@@ -215,7 +217,7 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
                 type="button"
                 onClick={tryFreshPool}
                 disabled={loading || freshBusy}
-                className="rounded-full border border-border bg-surface px-3 py-1 text-xs transition-[color,border-color,transform] duration-150 hover:border-ok hover:text-ok disabled:opacity-60 motion-safe:active:scale-[0.97]"
+                className={EXAMPLE_LINK}
                 aria-label="Check a token from a pool created in the last few minutes"
               >
                 {freshBusy ? "Finding…" : FRESH_POOL_LABEL}
@@ -278,7 +280,7 @@ function OutcomeView({ outcome, onRetry }: { outcome: CheckOutcome; onRetry: () 
 
 function ErrorBox({ title, children, onRetry }: { title: string; children: React.ReactNode; onRetry?: () => void }) {
   return (
-    <div className="flex gap-3 rounded-xl border border-danger/50 bg-danger-bg p-4 text-sm">
+    <div className="flex gap-3 border-l-2 border-danger bg-danger-bg p-4 text-sm">
       <Icon name="octagon" className="mt-0.5 size-5 text-danger" />
       <div className="flex flex-col gap-2">
         <p className="font-semibold text-danger">{title}</p>
@@ -293,37 +295,37 @@ function ErrorBox({ title, children, onRetry }: { title: string; children: React
   );
 }
 
-/** "How it works": the six checks, always shown under the feed. */
+/** "How it works": the six checks, numbered, as an editorial list with fine rules. Always shown under the feed. */
 export function WhatWeCheck() {
-  const listRef = useRevealOnce<HTMLUListElement>();
+  const listRef = useRevealOnce<HTMLOListElement>();
   return (
-    <section id="how-it-works" aria-labelledby="what-we-check-title" className="flex scroll-mt-6 flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="what-we-check-title" className="text-xl font-semibold tracking-tight">
-          How it works
+    <section id="how-it-works" aria-labelledby="what-we-check-title" className="flex scroll-mt-6 flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <h2 id="what-we-check-title" className="display text-4xl sm:text-5xl">
+          Six things we look at
         </h2>
-        <p className="text-sm text-muted">
-          Every check reads the token&apos;s on-chain mint account and its CoinGecko pools, then runs the same six tests. No
-          wallet connection, ever.
+        <p className="max-w-[60ch] text-sm text-muted">
+          Every check reads the token&apos;s on-chain mint account and its CoinGecko pools, then runs the same six
+          tests. Same rules for every token. No wallet connection, ever.
         </p>
       </div>
-      {/* Fades up once when scrolled into view (CSS .reveal); the lift lives on the inner card so the two transforms never fight. */}
-      <ul ref={listRef} className="reveal grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {/* Fades up once when scrolled into view (CSS .reveal). */}
+      <ol ref={listRef} className="reveal grid grid-cols-1 gap-x-10 sm:grid-cols-2">
         {WHAT_WE_CHECK.map((item, i) => (
-          <li key={item.title} className="reveal-item" style={{ "--i": i } as React.CSSProperties}>
-            <div className="group flex h-full gap-3 rounded-lg border border-border bg-surface/80 p-3 transition-transform duration-150 motion-safe:hover:-translate-y-0.5">
-              <Icon
-                name={item.icon}
-                className="mt-0.5 size-4 text-muted transition-colors duration-150 group-hover:text-ok group-focus-within:text-ok"
-              />
-              <div>
-                <p className="font-mono text-sm font-semibold">{item.title}</p>
-                <p className="text-sm text-muted">{item.line}</p>
-              </div>
+          <li key={item.title} className="reveal-item rule flex gap-4 py-4" style={{ "--i": i } as React.CSSProperties}>
+            <span aria-hidden="true" className="font-mono text-sm text-muted tabular-nums">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <div className="flex flex-col gap-1">
+              <p className="flex items-center gap-2 text-base font-semibold">
+                <Icon name={item.icon} className="size-4 text-muted" />
+                {item.title}
+              </p>
+              <p className="text-sm text-muted">{item.line}</p>
             </div>
           </li>
         ))}
-      </ul>
+      </ol>
     </section>
   );
 }
@@ -334,7 +336,7 @@ function Skeleton() {
     // so the swap does not shift visible content (CLS).
     <div className="flex min-h-svh flex-col gap-6" aria-hidden="true">
       {/* Decorative terminal lines. They appear on a timer, not in step with the request: no fake progress. */}
-      <div className="flex flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-3 font-mono text-sm text-muted">
+      <div className="flex flex-col gap-1 border-l-2 border-ok py-1 pl-4 font-mono text-sm text-muted">
         {LOADING_LINES.map((line, i) => (
           <p key={line} className="term-line" style={{ "--i": i } as React.CSSProperties}>
             {line}
@@ -342,13 +344,13 @@ function Skeleton() {
         ))}
       </div>
       <div className="flex animate-pulse flex-col gap-6">
-        <div className="h-32 rounded-xl bg-surface-2" />
+        <div className="h-48 rounded-md bg-surface-2" />
         <div className="flex flex-col gap-2">
-          <div className="h-4 w-24 rounded bg-surface-2" />
-          <div className="h-16 rounded-lg bg-surface-2" />
-          <div className="h-16 rounded-lg bg-surface-2" />
+          <div className="h-4 w-24 rounded-sm bg-surface-2" />
+          <div className="h-16 rounded-md bg-surface-2" />
+          <div className="h-16 rounded-md bg-surface-2" />
         </div>
-        <div className="h-40 rounded-lg bg-surface-2" />
+        <div className="h-40 rounded-md bg-surface-2" />
       </div>
     </div>
   );
@@ -361,12 +363,16 @@ function Skeleton() {
 export function CheckerFallback({ hero, pendingCheck = false }: { hero: React.ReactNode; pendingCheck?: boolean }) {
   return (
     <>
-      <SearchCard hero={hero}>
+      <SearchCard hero={hero} radar={<Radar />}>
+        {/* Same boxes as the form: label, input and button (stacked on a phone), hint, the "Or try" row. */}
         <div className="flex flex-col gap-2" aria-hidden="true">
-          <div className="h-5 w-56 rounded bg-surface-2" />
-          <div className="h-11 rounded-lg bg-surface-2" />
-          <div className="h-4 w-64 rounded bg-surface-2" />
-          <div className="mt-1 h-7 w-72 rounded-full bg-surface-2" />
+          <div className="h-5 w-56 rounded-sm bg-surface-2" />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="h-[46px] flex-1 rounded-md bg-surface-2" />
+            <div className="h-[44px] rounded-md bg-surface-2 sm:h-[46px] sm:w-28" />
+          </div>
+          <div className="h-4 w-64 rounded-sm bg-surface-2" />
+          <div className="mt-2 h-6 w-72 rounded-sm bg-surface-2" />
         </div>
       </SearchCard>
       {pendingCheck && <div className="min-h-svh" aria-hidden="true" />}

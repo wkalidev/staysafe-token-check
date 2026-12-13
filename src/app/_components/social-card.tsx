@@ -46,7 +46,7 @@ export function socialCard() {
         </svg>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 26, letterSpacing: 5, color: BRAND.lime }}>{HERO.eyebrow}</div>
+          <div style={{ fontSize: 26, letterSpacing: 5, color: BRAND.lime }}>{HERO.kicker}</div>
           <div style={{ fontSize: 92, lineHeight: 1.05, letterSpacing: -2, marginTop: 20 }}>{HERO.title}</div>
           <div style={{ fontSize: 36, lineHeight: 1.3, color: MUTED, marginTop: 24, maxWidth: 1040 }}>
             {SOCIAL_CARD_SUBLINE}

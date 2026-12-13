@@ -2,9 +2,9 @@
 import type { Severity } from "@/lib/score/types";
 
 export const HERO = {
-  eyebrow: "STAY SAFE TOKEN CHECK · SOLANA",
-  title: "Check any Solana token before you buy",
-  subline: "Paste a mint. See what the dev can still do, how thin the liquidity is and who holds the supply.",
+  kicker: "Stay Safe · a token check for Solana",
+  title: "Spot the trap before it springs.",
+  subline: "Paste a Solana mint. We read the chain and tell you who can still print it, freeze it or dump it on you.",
 } as const;
 
 /** Animated placeholder phrases for the mint input (decorative; the label carries the meaning). */
@@ -18,7 +18,7 @@ export const PLACEHOLDER_MAX_CHARS = 24;
 export const PLACEHOLDER_SHORT_MAX_CHARS = 14;
 
 /** Decorative lines shown while a check runs. Not progress: they do not track the real request. */
-export const LOADING_LINES = ["> fetching pools…", "> reading mint account…", "> scoring…"] as const;
+export const LOADING_LINES = ["> sweeping the pools…", "> reading the mint account…", "> weighing the holders…"] as const;
 
 export const TELEGRAM_ALERTS_URL = "https://t.me/wkalidev_alerts";
 export const TELEGRAM_BOT_URL = "https://t.me/wkalidev_tokencheck_bot";
@@ -45,16 +45,16 @@ export function exampleMints(): Example[] {
 export type CheckIcon = "key" | "snowflake" | "puzzle" | "droplet" | "clock" | "people";
 
 export const WHAT_WE_CHECK: { title: string; line: string; icon: CheckIcon }[] = [
-  { title: "Mint authority", line: "Whether someone can still create new supply.", icon: "key" },
-  { title: "Freeze authority", line: "Whether someone can freeze holders' tokens.", icon: "snowflake" },
+  { title: "Mint authority", line: "Can someone still print more? Then your share can shrink overnight.", icon: "key" },
+  { title: "Freeze authority", line: "Can someone freeze your balance? Then you cannot sell.", icon: "snowflake" },
   {
     title: "Token-2022 extensions",
-    line: "Permanent delegates and transfer hooks that can move or block tokens.",
+    line: "Hidden hands: delegates and hooks that can move or block your tokens.",
     icon: "puzzle",
   },
-  { title: "Liquidity", line: "Total USD in the top pools, and how easily a sale moves the price.", icon: "droplet" },
-  { title: "Pool age", line: "How long the oldest pool has existed.", icon: "clock" },
-  { title: "Holder concentration", line: "How much of the supply the top 10 holders own.", icon: "people" },
+  { title: "Liquidity", line: "How much money sits in the pools, and how hard one sale hits the price.", icon: "droplet" },
+  { title: "Pool age", line: "Minutes old or years old. A pool with no history has no track record.", icon: "clock" },
+  { title: "Holder concentration", line: "How much the top 10 wallets hold. A few big hands set the price.", icon: "people" },
 ];
 
 const SIGNAL_TAG: Record<Severity, string> = { critical: "CRITICAL", warn: "WARN", info: "INFO" };

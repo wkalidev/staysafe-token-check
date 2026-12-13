@@ -18,9 +18,9 @@ const HYPE = /\b(safe(ty)?|secure|guarantee[sd]?|trust(ed|worthy)?|legit|scam[- 
 describe("hero copy", () => {
   it("matches the agreed text", () => {
     expect(HERO).toEqual({
-      eyebrow: "STAY SAFE TOKEN CHECK · SOLANA",
-      title: "Check any Solana token before you buy",
-      subline: "Paste a mint. See what the dev can still do, how thin the liquidity is and who holds the supply.",
+      kicker: "Stay Safe · a token check for Solana",
+      title: "Spot the trap before it springs.",
+      subline: "Paste a Solana mint. We read the chain and tell you who can still print it, freeze it or dump it on you.",
     });
   });
 });
