@@ -1,7 +1,19 @@
 // Decorative inline icons. Always paired with visible text, so they are aria-hidden.
 import type { CheckIcon } from "@/lib/ui/content";
 
-type IconName = "octagon" | "triangle" | "check" | "question" | "info" | "copy" | CheckIcon;
+type IconName =
+  | "octagon"
+  | "triangle"
+  | "check"
+  | "question"
+  | "info"
+  | "copy"
+  | "link"
+  | "x"
+  | "send"
+  | "clipboard"
+  | "chevron"
+  | CheckIcon;
 
 const PATHS: Record<IconName, string> = {
   octagon: "M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86L7.86 2zM12 8v4m0 4h.01",
@@ -10,6 +22,11 @@ const PATHS: Record<IconName, string> = {
   question: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3m.08 4h.01",
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4m0-4h.01",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  link: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
+  x: "M4 4l16 16M20 4 4 20",
+  send: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
+  clipboard: "M9 4h6v3H9zM9 5H6v16h12V5h-3",
+  chevron: "m6 9 6 6 6-6",
   // "What we check" cards
   key: "M7.5 20a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM10.7 12.3 21 2M17 6l3 3M14.5 8.5l2 2",
   snowflake: "M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9.5 3.5 12 5l2.5-1.5M9.5 20.5 12 19l2.5 1.5M3.5 10.5 5 12l-1.5 2.5M20.5 10.5 19 12l1.5 2.5",
