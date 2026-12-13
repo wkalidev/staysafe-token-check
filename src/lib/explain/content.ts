@@ -61,9 +61,15 @@ export const SIGNAL_EXPLANATIONS: Record<SignalId, string> = {
   market_data_unavailable: "Market data could not be loaded, so liquidity and pool age were not checked this time.",
 };
 
-/** For mint, freeze and extension signals on an allowlisted regulated stablecoin (reported as info). */
+/** For extension and fee signals on an allowlisted regulated stablecoin (reported as info). */
 export const REGULATED_ISSUER_EXPLANATION =
   "This is a stablecoin from a regulated issuer that keeps these powers on purpose, for example to freeze funds under sanctions or court orders. You are trusting the issuer, not code.";
+
+/** The regulated issuer's mint and freeze powers, each explained on its own card. */
+export const REGULATED_MINT_EXPLANATION =
+  "The issuer can create new tokens. A regulated stablecoin does this when it receives new deposits, so new supply should match money held in reserve. You are trusting the issuer's reserves, not code.";
+export const REGULATED_FREEZE_EXPLANATION =
+  "The issuer can freeze any holder's balance, so a frozen wallet cannot send or sell. Regulated stablecoins keep this power for sanctions and court orders. You are trusting the issuer, not code.";
 
 const REGULATED_IDS: ReadonlySet<SignalId> = new Set([
   "mint_authority_active",
@@ -88,6 +94,8 @@ const BRIDGE_IDS: ReadonlySet<SignalId> = new Set(["mint_authority_active", "fre
 
 export function explainSignal(signal: Signal, mint: string): string {
   if (signal.severity === "info" && REGULATED_IDS.has(signal.id) && regulatedIssuer(mint)) {
+    if (signal.id === "mint_authority_active") return REGULATED_MINT_EXPLANATION;
+    if (signal.id === "freeze_authority_active") return REGULATED_FREEZE_EXPLANATION;
     return REGULATED_ISSUER_EXPLANATION;
   }
   // Info only when the rule matched the bridge's own authority; a critical signal keeps its usual text.

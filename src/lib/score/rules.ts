@@ -51,9 +51,11 @@ export type HolderSnapshot = {
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const pct = (n: number) => `${Number(n.toFixed(2))}%`;
 
-/** Same text on both authority signals of a regulated stablecoin. */
-function regulatedDetail(issuer: string): string {
-  return `Mint and freeze authority held by ${issuer} (regulated issuer). They can mint, and freeze funds, e.g. for sanctions.`;
+/** Each authority signal of a regulated stablecoin describes its own power. */
+export function regulatedDetail(issuer: string, power: "mint" | "freeze"): string {
+  return power === "mint"
+    ? `${issuer} (regulated issuer) can create new tokens, as it does when it issues them against new deposits.`
+    : `${issuer} (regulated issuer) can freeze any holder's balance, for example under sanctions or a court order.`;
 }
 
 export function bridgeDetail(bridge: Bridge, power: "Mint" | "Freeze"): string {
@@ -80,7 +82,7 @@ export function mintAuthorityRule(mint: MintSecurity): Signal | null {
       id: "mint_authority_active",
       severity: "info",
       label: `Mint authority held by ${regulated.issuer} (regulated issuer)`,
-      detail: regulatedDetail(regulated.issuer),
+      detail: regulatedDetail(regulated.issuer, "mint"),
     };
   }
   const bridge = holdingBridge(mint, "mint");
@@ -108,7 +110,7 @@ export function freezeAuthorityRule(mint: MintSecurity): Signal | null {
       id: "freeze_authority_active",
       severity: "info",
       label: `Freeze authority held by ${regulated.issuer} (regulated issuer)`,
-      detail: regulatedDetail(regulated.issuer),
+      detail: regulatedDetail(regulated.issuer, "freeze"),
     };
   }
   const bridge = holdingBridge(mint, "freeze");

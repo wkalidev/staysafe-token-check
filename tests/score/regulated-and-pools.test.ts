@@ -25,9 +25,15 @@ describe("regulated stablecoins", () => {
       severity: "info",
       label: "Mint authority held by Circle (regulated issuer)",
     });
-    expect(freezeAuthorityRule(mint)?.detail).toBe(
-      "Mint and freeze authority held by Circle (regulated issuer). They can mint, and freeze funds, e.g. for sanctions.",
+    // Each card describes its own permission: the two texts differ and name only their own power.
+    const mintDetail = mintAuthorityRule(mint)?.detail ?? "";
+    const freezeDetail = freezeAuthorityRule(mint)?.detail ?? "";
+    expect(mintDetail).toBe("Circle (regulated issuer) can create new tokens, as it does when it issues them against new deposits.");
+    expect(freezeDetail).toBe(
+      "Circle (regulated issuer) can freeze any holder's balance, for example under sanctions or a court order.",
     );
+    expect(mintDetail).not.toMatch(/freez/i);
+    expect(freezeDetail).not.toMatch(/mint|create/i);
     expect(
       computeVerdict(
         evaluateRules({ mint, market: healthyMarket(), holders: null }),
