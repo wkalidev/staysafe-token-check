@@ -8,6 +8,8 @@ const SECRET_VALUE = "test-key-not-real-0123456789";
 const OK = {
   COINGECKO_API_KEY: SECRET_VALUE,
   SOLANA_RPC_URL: "https://rpc.solana.test/?api-key=test-rpc-key-not-real",
+  KV_REST_API_URL: "https://feed-store.test",
+  KV_REST_API_TOKEN: "test-kv-token-not-real-0123",
 };
 
 afterEach(() => {
@@ -16,6 +18,20 @@ afterEach(() => {
 });
 
 describe("checkEnv", () => {
+  it("warns, by name only, when the feed store is not configured", () => {
+    const { errors, warnings } = checkEnv({ ...OK, KV_REST_API_URL: undefined, KV_REST_API_TOKEN: "" });
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([
+      "KV_REST_API_URL and KV_REST_API_TOKEN are unset: the live feed is kept in memory per instance",
+    ]);
+  });
+
+  it("refuses a feed store URL that is not https", () => {
+    expect(checkEnv({ ...OK, KV_REST_API_URL: "http://feed-store.test" }).errors).toEqual([
+      "KV_REST_API_URL is missing or invalid",
+    ]);
+  });
+
   it("a complete config has no errors or warnings", () => {
     expect(checkEnv(OK)).toEqual({ errors: [], warnings: [] });
   });

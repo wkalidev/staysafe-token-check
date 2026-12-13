@@ -26,6 +26,10 @@ export const EnvSchema = z.object({
       .regex(/^(@[A-Za-z][A-Za-z0-9_]{4,31}|-100\d{5,16})$/, "expected @channelname or -100… id")
       .optional(),
   ),
+  // Shared store for the live feed (Upstash Redis REST, e.g. from the Vercel Marketplace). Without both, the feed is
+  // kept in each server instance's memory.
+  KV_REST_API_URL: blankAsUnset(z.string().url().startsWith("https://").optional()),
+  KV_REST_API_TOKEN: blankAsUnset(z.string().min(20).optional()),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -51,6 +55,9 @@ export function checkEnv(source: Record<string, string | undefined>): EnvReport 
   }
   if (env.CRON_SECRET && (!env.SCOUT_CHANNEL_ID || !env.TELEGRAM_BOT_TOKEN)) {
     warnings.push("the scout needs SCOUT_CHANNEL_ID and TELEGRAM_BOT_TOKEN as well as CRON_SECRET");
+  }
+  if (!env.KV_REST_API_URL || !env.KV_REST_API_TOKEN) {
+    warnings.push("KV_REST_API_URL and KV_REST_API_TOKEN are unset: the live feed is kept in memory per instance");
   }
   return { errors: [], warnings };
 }
