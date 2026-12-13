@@ -22,14 +22,15 @@ All of this is public onchain, but reading it takes an explorer, a market data s
 | --- | --- | --- |
 | Mint authority | Solana RPC | Whether someone can still create new tokens. On a listed bridged mint (Wormhole WBTC, WETH, WBNB) it is noted as info only when the authority is exactly the bridge's own account; any other authority stays critical |
 | Freeze authority | Solana RPC | Whether someone can freeze holders' tokens |
-| Token-2022 extensions | Solana RPC | Permanent delegate, transfer hook, transfer fee and who can change it |
+| Token-2022 extensions | Solana RPC | Permanent delegate, transfer hook, transfer fee and who can change it, accounts that start frozen, non-transferable and pausable tokens, confidential transfers, changeable displayed balances, mint close authority. An extension we do not recognise is a warning, never ignored |
 | Liquidity | CoinGecko onchain | Total USD in the pools, with spam pools left out |
 | Pool age | CoinGecko onchain | How long the oldest of the top pools has existed |
 | Volume vs liquidity | CoinGecko onchain | Trading far above liquidity, a common wash-trading sign |
 | Holder concentration | CoinGecko onchain, RPC as fallback | How much of the supply the top 10 hold, with known pools and DEX programs separated out |
+| Impersonation | CoinGecko onchain, curated list | A name or symbol borrowing a famous person, AI or tech brand, major token or exchange (`Trump Accounts`, `Claudeligula`, `ElonMuskDoge`), after folding look-alike letters, accents, leetspeak and mixed scripts. Canonical mints of those projects are exempt by address |
 | Copycat name | CoinGecko onchain, allowlist | The name or symbol of a well-known asset (BTC, ETH, SOL, USDC, USDT, XMR, BNB, JUP, BONK) on a mint that is not one of its official ones. Official mints, bridged variants included, are listed with sources in `src/lib/score/known-assets.ts`; an asset with no Solana token, like Monero, has no official mint at all |
 
-Each finding is a signal with a severity. The verdict follows fixed rules: **High risk** when a critical signal fires, **Caution** for warnings, **No major red flags found** when nothing fires. That last one is not a clean bill of health, and the page says so every time.
+Each finding is a signal with a severity. The verdict follows fixed rules: **High risk** when a critical signal fires, **Caution** for warnings (an impersonation, a copycat name, an unknown extension or unchecked holders are each enough on their own), **Not enough data** when the mint, the market or the holders could not be read, and **No major red flags found (not a guarantee)** only when all three were checked and nothing serious fired. The page says every time that a clean result is not an audit.
 
 <table>
   <tr>
@@ -85,7 +86,7 @@ The **new-pool scout** runs on its own once a day and posts a short brief to a T
 1. **Find.** Vercel Cron calls `/api/scout` at 12:00 UTC. The scout asks CoinGecko's megafilter for Solana pools created in the last 24 hours with real liquidity and trading (falling back to `new_pools`), skips the quote side (SOL, USDC, USDT) and keeps the first 20 base tokens.
 2. **Check.** Each token goes through the same `checkToken` as the site and the bot, three at a time, sharing its cache. A check that fails is counted and logged by error kind, and the run goes on.
 3. **Rank.** High risk first, then the tokens with more critical and warning findings, then thinner liquidity. Tokens where nothing fired are listed by liquidity.
-4. **Post.** One message: the five worst flagged tokens with their top two reasons, up to three with "No major red flags (not an audit)", each linked to its full check on [check.wkalidev.com](https://check.wkalidev.com), and "Data by Coingecko API" at the end.
+4. **Post.** One message: the five worst flagged tokens with their top two reasons, up to three with "No major red flags found (not a guarantee)", each linked to its full check on [check.wkalidev.com](https://check.wkalidev.com), and "Data by Coingecko API" at the end.
 
 It is built to be trusted without anyone watching:
 
@@ -93,7 +94,8 @@ It is built to be trusted without anyone watching:
 - **Once a day, even if retried.** Each brief is pinned in the channel, and a run first reads the pinned message: if today's brief is there, it stops before spending any API call. The same instance also remembers the last day it posted, and concurrent triggers share one run.
 - **Never public.** `/api/scout` answers only with `Authorization: Bearer <CRON_SECRET>`, compared in constant time. Without `CRON_SECRET` the route does not exist (404).
 - **Untrusted names stay inert.** Token names only appear inside code spans, so a name like `SAFE 100x](https://…)` can neither format the message nor create a link.
-- **Never "safe", never advice.** The brief says "No major red flags (not an audit)" and ends with "Automated checks, not an audit and not financial advice."
+- **Always fits one message.** Token names are attacker-chosen and escaping can double them, so the brief shrinks step by step (fewer tokens, fewer reasons, then a short summary) until it is under Telegram's 4096-character limit.
+- **Never "safe", never advice.** The brief says "No major red flags found (not a guarantee)", shows the emoji legend and ends with "Automated checks, not an audit and not financial advice."
 
 A manual run, for example after changing the channel:
 
@@ -107,12 +109,13 @@ It answers with what it did (`posted`, with counts, or `already_posted`).
 
 ```mermaid
 flowchart LR
-  U[Browser] -->|GET /api/check?mint=| API[Next.js route]
+  U[Browser] -->|page, per-request CSP nonce| PX[src/proxy.ts]
+  U -->|GET /api/check?mint=, CDN-cached per mint| API[Next.js route]
   T[Telegram] -->|webhook| BOT[grammY bot]
   API --> CHK[checkToken, cached per mint]
   BOT --> CHK
-  CHK --> CG[CoinGecko onchain API]
-  CHK --> RPC[Solana RPC]
+  CHK -->|circuit breaker| CG[CoinGecko onchain API]
+  CHK -->|circuit breaker| RPC[Solana RPC]
   CHK --> RULES[Scoring rules]
   CRON[Vercel Cron, daily] -->|Bearer secret| SC[New-pool scout]
   SC -->|megafilter, new_pools| CG
@@ -123,24 +126,28 @@ flowchart LR
   AI -. rejected, slow or off .-> RB[Rule-based text]
 ```
 
-- **Next.js 16** (App Router) on Vercel. The page only talks to our own `/api/check` and `/api/fresh-pool` routes.
+- **Next.js 16** (App Router) on Vercel. The page only talks to our own `/api/check` and `/api/fresh-pool` routes. It renders per request so each response carries a fresh CSP nonce.
 - **`checkToken`** runs the market and chain lookups in parallel and caches each result per mint (60 seconds for a complete result, 15 seconds for a partial one), so the web page and the bot share the work.
 - **Scoring** is a set of plain rules in `src/lib/score/rules.ts`. No model decides the verdict.
 - **Telegram bot** (grammY): `/check <mint>` or a pasted address gets the report, then a short "What this means" message. Reply to either with a question to ask about that token. The bot keeps no state: the mint is read back from the message you replied to.
 
-## Security model
+## Security
+
+Security was audited before the UI work and gated it: every Critical and High finding is fixed and covered by a test. The threat model, the findings with their commits and tests, the trade-offs and a red-team log are in [AUDIT.md](AUDIT.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 - **Read-only.** No wallet connection, no signatures, no private keys, no transactions, in the site or the bot.
-- **Keys stay on the server.** They are read in one place (`src/lib/env.ts`), never sent to the browser, never logged. Errors are logged by kind only, because an RPC error message can contain the provider URL.
+- **Keys stay on the server.** They are read in one place (`src/lib/env.ts`) and checked once at start-up, with problems logged by field name only. CI builds the app and fails if a server-only variable name, a provider host or a secret value appears in the browser bundle (`npm run check:bundle`). Errors are logged by kind only, because an RPC error message can contain the provider URL.
 - **Every input and response is validated** with zod: mint addresses, query strings, CoinGecko and RPC responses, Telegram updates, model output.
-- **Prompt injection.** Token names and symbols are chosen by whoever made the token. They are cleaned, length-capped and passed to the model in a field marked as untrusted data. In the bot they only ever appear inside a code span, so they cannot format text or create links. A follow-up only takes the mint address from the replied message, from a line of its own, and only from the bot's own messages.
-- **Output validator.** An AI answer is thrown away, and the rule-based text used instead, if it contains the word "safe", buy or sell advice, price predictions, or any figure in digits or words. Figures only ever come from the report itself.
-- **Rate limits.** 20 checks per minute per IP on the web, 10 per minute per Telegram chat, and 5 AI answers per minute and 30 per day per chat.
-- **Secret scan** on every commit (pre-commit hook) and in CI, alongside lint, typecheck and tests on Node 22 and 24.
+- **Hostile token metadata.** Names, symbols and pool names are cleaned at ingest (control and bidi characters, zero-width characters, length caps). In Telegram they only ever appear inside a code span; on the site React renders them as text; shared links never include them.
+- **Prompt injection.** Token names reach the model in a field marked as untrusted data. An AI answer is thrown away, and the rule-based text used instead, if it says "safe", gives buy or sell advice, predicts a price, states a figure, or contains a link, a domain, a handle or any address other than the checked mint. The verdict is never the model's.
+- **HTTP hardening.** A nonce-based Content-Security-Policy (no `unsafe-inline` or `unsafe-eval` in production, `frame-ancestors 'none'`), HSTS with preload, nosniff, a strict Referrer-Policy, a Permissions-Policy that denies unused features, COOP and CORP.
+- **Abuse limits.** 20 checks per minute per IP and 300 per minute per server instance on the web, 10 per minute per Telegram chat, and 5 AI answers per minute and 30 per day per chat. Finished checks are cached at the CDN per mint; errors are never cached. Circuit breakers stop calling CoinGecko, the RPC or Groq during an outage instead of piling up timeouts. `robots.txt` keeps crawlers off the API.
+- **Webhooks and cron.** The Telegram webhook checks its secret in constant time before reading a body of at most 256 KB. `/api/scout` needs the cron bearer secret and does not exist without it.
+- **Supply chain.** Exact dependency versions and a committed lockfile; CI actions pinned to commit SHAs; `npm audit`, gitleaks over the full history, CodeQL and dependency review run in CI; Dependabot proposes updates. A pre-commit hook scans staged files for secrets.
 
 ## AI layer
 
-The bot can add a short explanation after each report and answer follow-up questions. It uses Groq's free tier (`openai/gpt-oss-20b` by default). It is optional: without a key, or when Groq is slow (8 second timeout), rate-limited, returns an error or writes an answer the validator rejects, the bot uses its rule-based explanations and glossary. AI text is always labelled as written by AI, and the verdict is never the model's.
+The bot can add a short explanation after each report and answer follow-up questions. The website shows the rule-based explanation only, labelled as such: an AI call there would be a public, unauthenticated path to the model quota (see the trade-offs in AUDIT.md). It uses Groq's free tier (`openai/gpt-oss-20b` by default). It is optional: without a key, or when Groq is slow (8 second timeout), rate-limited, returns an error or writes an answer the validator rejects, the bot uses its rule-based explanations and glossary. AI text is always labelled as written by AI, and the verdict is never the model's.
 
 The prompt tells the model to explain what the findings mean for someone thinking of buying, and what the check cannot see (the team, other programs' logic, whether large holders will sell). It never says a token is "safe".
 
@@ -148,7 +155,8 @@ The prompt tells the model to explain what the findings mean for someone thinkin
 
 - **Token accounts are not wallets.** When CoinGecko has no holder data, the RPC fallback counts token accounts. One person can own several, and pool vaults are included, so the figure is labelled "Top 10 token accounts" and can overstate or understate real concentration.
 - **Pool age is the oldest of the top pools**, the 20 most traded. A token with more pools may have an older one we did not see. The label says which case applies.
-- **Rate limits live in memory**, per server instance. They slow down a single client but are not a hard global limit.
+- **Rate limits live in memory**, per server instance, with no shared store. The per-mint CDN cache and the global per-instance limit absorb most abuse; a platform firewall rule is the backstop.
+- **Risk meter, not a score.** The gauge shows which verdict band a token falls in. The checks are rules, not a calibrated probability, so the page never shows a precise-looking number.
 - **Allowlists are hand-kept.** Regulated issuers (USDC, USDT, PYUSD), known pool and DEX programs (Raydium, Orca, Meteora, pump.fun and others) the official mints of well-known assets and the bridges' expected authorities are fixed lists with sources in the code. Anything not on them is treated as unknown, and a copycat using a name we do not list is not flagged.
 - **It cannot see intent.** Who the team is, what other programs a token interacts with, and whether large holders will sell are outside an onchain check. A clean result is not an audit.
 
@@ -199,13 +207,16 @@ npm run dev
 | `CRON_SECRET` | for the scout | At least 16 characters. Vercel Cron sends it; manual runs must too |
 | `SCOUT_CHANNEL_ID` | for the scout | `@channelname` or `-100…` id of the channel the bot posts the brief to |
 
+All variables are server side; there are no `NEXT_PUBLIC_` variables.
+
 Checks, the same as CI:
 
 ```bash
 npm run scan:secrets && npm run lint && npm run typecheck && npm test
+npm run build && npm run check:bundle
 ```
 
-There are 506 tests (Vitest). They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are over 650 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 
