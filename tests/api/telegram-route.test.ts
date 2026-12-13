@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "@/app/api/telegram/route";
+import { MAX_UPDATE_BYTES } from "@/lib/telegram/limits";
 import { getEnv, type Env } from "@/lib/env";
 import { getBot, handleUpdateSafely } from "@/lib/telegram/bot";
 import { secretTokenMatches } from "@/lib/telegram/secret";
@@ -60,6 +61,29 @@ describe("POST /api/telegram", () => {
     expect(res.status).toBe(401);
     expect(getBot).not.toHaveBeenCalled();
     expect(handleUpdateSafely).not.toHaveBeenCalled();
+  });
+
+  it("security F10: refuses an oversized body with 413 before parsing it", async () => {
+    const huge = JSON.stringify({ update_id: 2, message: { text: "x".repeat(MAX_UPDATE_BYTES) } });
+    const res = await POST(post(huge));
+    expect(res.status).toBe(413);
+    expect(handleUpdateSafely).not.toHaveBeenCalled();
+
+    // A lying Content-Length is refused straight away too.
+    const declared = new NextRequest("https://staysafe.test/api/telegram", {
+      method: "POST",
+      headers: {
+        "x-telegram-bot-api-secret-token": TEST_WEBHOOK_SECRET,
+        "content-length": String(MAX_UPDATE_BYTES + 1),
+      },
+      body: JSON.stringify(UPDATE),
+    });
+    expect((await POST(declared)).status).toBe(413);
+  });
+
+  it("an oversized body without the secret is still a 401: the secret is checked first", async () => {
+    const res = await POST(post("x".repeat(MAX_UPDATE_BYTES + 10), "wrong_secret_wrong_secret_123"));
+    expect(res.status).toBe(401);
   });
 
   it("answers 404 when the bot is not configured, whatever the header", async () => {

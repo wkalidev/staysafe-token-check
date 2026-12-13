@@ -4,6 +4,7 @@ import { z } from "zod";
 import { errorKind } from "@/lib/api/check";
 import { getEnv } from "@/lib/env";
 import { getBot, handleUpdateSafely } from "@/lib/telegram/bot";
+import { MAX_UPDATE_BYTES } from "@/lib/telegram/limits";
 import { secretTokenMatches } from "@/lib/telegram/secret";
 
 // Telegram webhook. Telegram sends every update as a POST carrying the secret we registered with
@@ -25,9 +26,17 @@ export async function POST(request: NextRequest): Promise<Response> {
     return Response.json({ error: "Unauthorized." }, { status: 401 });
   }
 
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_UPDATE_BYTES) {
+    return Response.json({ error: "Update too large." }, { status: 413 });
+  }
   let body: unknown;
   try {
-    body = await request.json();
+    // The declared length can be missing or wrong: the body itself is measured too.
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_UPDATE_BYTES) {
+      return Response.json({ error: "Update too large." }, { status: 413 });
+    }
+    body = JSON.parse(raw);
   } catch {
     return Response.json({ error: "Invalid update." }, { status: 400 });
   }
