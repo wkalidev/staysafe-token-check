@@ -19,6 +19,20 @@ verdict stamp, NEW (first pool under 24 hours old) / HOT / IMPERSONATION badges,
 the last 24 hours and lists the five riskiest new tokens: flagged, first pool under a week old, never a
 token on the verified lists.
 
+When a token borrows a famous name, that is the first reason everywhere a short list of reasons appears: the logbook,
+the riskiest-tokens list, the share image, the bot and the daily brief. The other reasons follow by severity.
+
+<table>
+  <tr>
+    <td width="30%"><img src="docs/images/rail-desktop.png" alt="Today's counts and the riskiest new tokens, two of them flagged for impersonation" /></td>
+    <td><img src="docs/images/report-card.png" alt="Watch report share image: verdict stamp, token and top reasons" /></td>
+  </tr>
+  <tr>
+    <td>Riskiest new tokens today</td>
+    <td>The watch report a shared link previews as</td>
+  </tr>
+</table>
+
 There is nothing visitors can post. Every record is built by our code from a finished check, holds no personal data
 (no IP, no wallet, nothing about who ran the check) and is served read-only by `/api/feed`, rate limited and cached
 for 60 seconds. Token names are hostile input: they are cleaned, shortened, withheld when they carry a link and never
@@ -56,8 +70,10 @@ All of this is public onchain, but reading it takes an explorer, a market data s
 | Pool age | CoinGecko onchain | How long the oldest of the top pools has existed |
 | Volume vs liquidity | CoinGecko onchain | Trading far above liquidity, a common wash-trading sign |
 | Holder concentration | CoinGecko onchain, RPC as fallback | How much of the supply the top 10 hold, with known pools and DEX programs separated out |
-| Impersonation | CoinGecko onchain, curated list | A name or symbol borrowing a famous person, AI or tech brand, major token or exchange (`Trump Accounts`, `Claudeligula`, `ElonMuskDoge`), after folding look-alike letters, accents, leetspeak and mixed scripts. Canonical mints of those projects are exempt by address |
+| Impersonation | CoinGecko onchain, curated list | A name or symbol borrowing a famous person (founders, investors, heads of state and politicians), a tech or consumer brand, a major token or an exchange (`Trump Accounts`, `Claudeligula`, `Bill Gates`, `ElonMuskDoge`), after folding look-alike letters, accents, leetspeak and mixed scripts. Short names only match as a whole word or the whole name or symbol. Genuine mints of those projects are exempt by address. The list in `src/lib/score/impersonation-terms.ts` targets a scam pattern, not the people or companies named |
 | Copycat name | CoinGecko onchain, allowlist | The name or symbol of a well-known asset (BTC, ETH, SOL, USDC, USDT, XMR, BNB, JUP, BONK) on a mint that is not one of its official ones. Official mints, bridged variants included, are listed with sources in `src/lib/score/known-assets.ts`; an asset with no Solana token, like Monero, has no official mint at all |
+
+**Verified lists.** A few lists, all keyed by mint address and never by name, keep well-known tokens from being misread: the official mints of major assets (bridged ones included, with the bridge's expected authority), regulated stablecoin issuers whose freeze and mint powers are shown as information, established projects whose treasury wallets are labeled, and the genuine mints of names on the impersonation list. Each entry has a source in the code. A token copying a name on these lists gets none of their treatment.
 
 Each finding is a signal with a severity. The verdict follows fixed rules: **High risk** when a critical signal fires, **Caution** for warnings (an impersonation, a copycat name, an unknown extension or unchecked holders are each enough on their own), **Not enough data** when the mint, the market or the holders could not be read, and **No major red flags found (not a guarantee)** only when all three were checked and nothing serious fired. The page says every time that a clean result is not an audit.
 
@@ -176,9 +192,25 @@ Security was audited before the UI work and gated it: every Critical and High fi
 
 ## AI layer
 
+**The AI never decides the verdict.** The verdict comes from the fixed rules above, before any model runs, and the
+model only ever sees findings that are already decided. That is on purpose: a model can be talked into things by a
+token name ("SAFE, audited by CertiK"), can be slow or down, and can't be held to the same answer twice. A rule can.
+
 The bot can add a short explanation after each report and answer follow-up questions. The website shows the rule-based explanation only, labeled as such: an AI call there would be a public, unauthenticated path to the model quota (see the trade-offs in AUDIT.md). It uses Groq's free tier (`openai/gpt-oss-20b` by default). It is optional: without a key, or when Groq is slow (8 second timeout), rate-limited, returns an error or writes an answer the validator rejects, the bot uses its rule-based explanations and glossary. AI text is always labeled as written by AI, and the verdict is never the model's.
 
 The prompt tells the model to explain what the findings mean for someone thinking of buying, and what the check cannot see (the team, other programs' logic, whether large holders will sell). It never says a token is "safe".
+
+## Performance
+
+Lighthouse on the live home page, median of three runs (December 14, 2026):
+
+| | Performance | Accessibility | Best practices | SEO |
+| --- | --- | --- | --- | --- |
+| Desktop | 94 | 100 | 100 | 100 |
+| Mobile | 78 | 100 | 100 | 100 |
+
+On mobile, Lighthouse simulates a phone CPU about four times slower than a laptop; what costs most there is starting
+the JavaScript (about a second) and laying out the hub. The 3D scene is never loaded on phones.
 
 ## Limitations
 
@@ -247,7 +279,7 @@ npm run scan:secrets && npm run lint && npm run typecheck && npm test
 npm run build && npm run check:bundle
 ```
 
-There are over 700 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are over 850 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 
