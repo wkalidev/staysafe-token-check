@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTokenMarket } from "@/lib/coingecko/market";
-import { TOKEN_TEXT_LIMITS, cleanTokenText } from "@/lib/coingecko/token-text";
+import { TOKEN_TEXT_LIMITS, cleanTokenText, decodeHtmlEntities } from "@/lib/coingecko/token-text";
 import pools from "../fixtures/coingecko/pools.json";
 import tokenInfo from "../fixtures/coingecko/token.json";
 import { jsonResponse, mockFetch } from "../helpers";
@@ -55,5 +55,28 @@ describe("getTokenMarket cleans hostile metadata before anyone sees it", () => {
     expect(market.pools[0]?.name.startsWith("X / SOL BBB")).toBe(true);
     expect([...(market.pools[0]?.name ?? "")]).toHaveLength(TOKEN_TEXT_LIMITS.poolName);
     expect(JSON.stringify(market)).not.toMatch(/[‮​]/);
+  });
+});
+
+describe("HTML entities from CoinGecko", () => {
+  it("decodes them once at ingest, so names read as written", () => {
+    expect(cleanTokenText("J&amp;L", 64)).toBe("J&L");
+    expect(cleanTokenText("Tom &#38; Jerry &#x26; Co", 64)).toBe("Tom & Jerry & Co");
+    expect(cleanTokenText("&quot;Moon&quot; it&#39;s", 64)).toBe(`"Moon" it's`);
+  });
+
+  it("decodes only once: an escaped entity stays an entity", () => {
+    expect(decodeHtmlEntities("&amp;amp;")).toBe("&amp;");
+    expect(decodeHtmlEntities("&amp;lt;b&amp;gt;")).toBe("&lt;b&gt;");
+  });
+
+  it("leaves markup as plain text and unknown or invalid entities as written", () => {
+    // A decoded "<b>" is still text: every renderer escapes it (React, Telegram HTML, OG images).
+    expect(cleanTokenText("&lt;b&gt;Scam&lt;/b&gt;", 64)).toBe("<b>Scam</b>");
+    expect(decodeHtmlEntities("&bogus; &#0; &#xD800; &#1114112;")).toBe("&bogus; &#0; &#xD800; &#1114112;");
+  });
+
+  it("still strips controls and bidi tricks hidden in entities", () => {
+    expect(cleanTokenText("Safe&#x202E;Coin&#10;X", 64)).toBe("SafeCoin X");
   });
 });
