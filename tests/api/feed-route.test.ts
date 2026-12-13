@@ -27,6 +27,8 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
     warnings: 0,
     impersonation: true,
     newPool: true,
+    poolCreatedAt: now,
+    verified: false,
     source: "scout",
     checks: 4,
     firstSeenAt: now,
@@ -61,7 +63,7 @@ describe("GET /api/feed", () => {
     const body = await (await GET(request("?filter=flagged"))).json();
     expect(body.items).toHaveLength(1);
     expect(Object.keys(body.items[0]).sort()).toEqual(
-      ["checkedAt", "checks", "firstSeenAt", "impersonation", "mint", "name", "nameHidden", "newPool", "reasons", "source", "symbol", "verdict"].sort(),
+      ["checkedAt", "checks", "firstSeenAt", "impersonation", "mint", "name", "nameHidden", "newPool", "poolCreatedAt", "reasons", "source", "symbol", "verdict", "verified"].sort(),
     );
     // Token text is data for the client to render as text; the API never turns it into markup.
     expect(body.items[0].name).toBe("Scam <b>Coin</b>");

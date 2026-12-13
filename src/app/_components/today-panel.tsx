@@ -18,7 +18,7 @@ const STATS: { key: keyof FeedResult["stats"]; label: string; icon: IconName; to
 
 const whole = (n: number) => String(Math.round(n));
 
-/** "Today" counters and the hall of shame. Shares the feed's first request (see fetchFeed). */
+/** "Today" counters and the riskiest new tokens. Shares the feed's first request (see fetchFeed). */
 export function TodayPanel() {
   const [data, setData] = useState<FeedResult | null | "error">(null);
 
@@ -68,8 +68,7 @@ export function TodayPanel() {
       <section aria-labelledby="shame-title" className={`${GLASS} flex flex-col gap-3 p-4`}>
         <h2 id="shame-title" className="flex items-center gap-2 text-base font-semibold">
           <Icon name="skull" className="size-4 text-danger" />
-          Hall of shame
-          <span className="text-xs font-normal text-muted">today</span>
+          Riskiest new tokens today
         </h2>
         {!result && data !== "error" && (
           <ol className="flex animate-pulse flex-col gap-2" aria-hidden="true">
@@ -80,7 +79,7 @@ export function TodayPanel() {
         )}
         {data === "error" && <p className="text-sm text-muted">Could not load today&apos;s list.</p>}
         {result && result.hallOfShame.length === 0 && (
-          <p className="text-sm text-muted">No high-risk token recorded in the last 24 hours. Yet.</p>
+          <p className="text-sm text-muted">No flagged token with a pool under a week old in the last 24 hours. Yet.</p>
         )}
         {result && result.hallOfShame.length > 0 && (
           <ol className="flex flex-col gap-1">

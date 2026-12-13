@@ -6,6 +6,8 @@
 import { z } from "zod";
 import { cleanTokenText } from "@/lib/coingecko/token-text";
 import type { TokenCheck } from "@/lib/score/check";
+import { establishedToken } from "@/lib/score/established";
+import { regulatedIssuer } from "@/lib/score/regulated";
 import type { Severity, SignalId } from "@/lib/score/types";
 
 /** Shorter than the API's own limits: a feed card has one line for the name. */
@@ -35,6 +37,13 @@ export const FeedItemSchema = z.object({
   warnings: z.number().int().min(0),
   impersonation: z.boolean(),
   newPool: z.boolean(),
+  /**
+   * When the token's oldest pool was created, only when every pool was seen (otherwise the oldest one we saw may
+   * not be the token's first). Records stored before this field existed read as null.
+   */
+  poolCreatedAt: z.iso.datetime().nullable().default(null),
+  /** On a curated list of known issuers and established projects (regulated.ts, established.ts). */
+  verified: z.boolean().default(false),
   source: z.enum(["scout", "check"]),
   /** How many times this mint was recorded: a count only, never who. */
   checks: z.number().int().min(1),
@@ -84,6 +93,8 @@ export function feedItemFromCheck(check: TokenCheck, source: FeedSource): FeedIt
     warnings: check.signals.filter((s) => s.severity === "warn").length,
     impersonation: check.signals.some((s) => IMPERSONATION_IDS.has(s.id)),
     newPool: check.signals.some((s) => s.id === "new_pool"),
+    poolCreatedAt: market?.status === "listed" && market.allPoolsSeen ? (market.oldestPoolCreatedAt ?? null) : null,
+    verified: establishedToken(check.mint) !== null || regulatedIssuer(check.mint) !== null,
     source,
     checks: 1,
     firstSeenAt: check.checkedAt,

@@ -19,6 +19,8 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
     warnings: 0,
     impersonation: false,
     newPool: false,
+    poolCreatedAt: null,
+    verified: false,
     source: "check",
     checks: 1,
     firstSeenAt: hoursAgo(30),
@@ -72,26 +74,46 @@ describe("feedStats and hallOfShame", () => {
     expect(feedStats([], NOW)).toEqual({ scanned: 0, flagged: 0, impersonation: 0, ok: 0 });
   });
 
-  it("ranks today's high-risk tokens by critical signals and keeps five", () => {
-    const worst = item({ verdict: "high_risk", critical: 3, reasons: [{ severity: "critical", label: "Mint authority is active" }] });
+  it("lists only the riskiest new tokens: flagged, first pool under a week old, never verified, top five", () => {
+    const fresh = hoursAgo(30);
+    const worst = item({
+      verdict: "high_risk",
+      critical: 3,
+      poolCreatedAt: fresh,
+      reasons: [{ severity: "critical", label: "Mint authority is active" }],
+    });
+    const caution = item({ verdict: "caution", warnings: 3, poolCreatedAt: fresh });
     const list = [
-      item({ verdict: "high_risk", critical: 1 }),
+      item({ verdict: "high_risk", critical: 1, poolCreatedAt: fresh }),
       worst,
-      item({ verdict: "caution", critical: 0 }),
-      item({ verdict: "high_risk", critical: 5, checkedAt: hoursAgo(40) }), // too old
-      ...Array.from({ length: 6 }, () => item({ verdict: "high_risk", critical: 1 })),
+      caution,
+      item({ verdict: "high_risk", critical: 5, poolCreatedAt: fresh, checkedAt: hoursAgo(40) }), // not today
+      item({ verdict: "high_risk", critical: 9, poolCreatedAt: hoursAgo(8 * 24) }), // pool over a week old
+      item({ verdict: "high_risk", critical: 9, poolCreatedAt: null }), // pool age unknown
+      item({ verdict: "high_risk", critical: 9, poolCreatedAt: fresh, verified: true }), // on the verified list
+      item({ verdict: "looks_ok", poolCreatedAt: fresh }),
+      ...Array.from({ length: 2 }, () => item({ verdict: "high_risk", critical: 1, poolCreatedAt: fresh })),
     ];
     const shame = hallOfShame(list, NOW);
     expect(shame).toHaveLength(5);
     expect(shame[0]).toMatchObject({ mint: worst.mint, mainFlag: "Mint authority is active", critical: 3 });
-    expect(shame.every((s) => s.critical >= 1)).toBe(true);
+    expect(shame.at(-1)?.mint).toBe(caution.mint); // high risk ranks before caution
+    expect(shame.every((s) => s.critical < 9)).toBe(true);
+  });
+
+  it("never lists a well-known token, however risky its signals", () => {
+    expect(hallOfShame([item({ verdict: "high_risk", critical: 2, poolCreatedAt: null, firstSeenAt: hoursAgo(1) })], NOW)).toEqual([]);
   });
 });
 
 describe("feedBadges", () => {
   it("marks new, hot and impersonation from stored facts only", () => {
-    expect(feedBadges(item({ firstSeenAt: hoursAgo(1) }), NOW)).toEqual(["new"]);
-    expect(feedBadges(item({ newPool: true }), NOW)).toEqual(["new"]);
+    expect(feedBadges(item({ poolCreatedAt: hoursAgo(23) }), NOW)).toEqual(["new"]);
+    // NEW is about the pool, never about when we first saw the token: a well-known token checked for the first
+    // time (Bonk) is not new, and neither is a pool older than a day or one of unknown age.
+    expect(feedBadges(item({ firstSeenAt: hoursAgo(1), poolCreatedAt: null }), NOW)).toEqual([]);
+    expect(feedBadges(item({ newPool: true, poolCreatedAt: hoursAgo(25) }), NOW)).toEqual([]);
+    expect(feedBadges({ checks: 1, impersonation: false }, NOW)).toEqual([]);
     expect(feedBadges(item({ checks: HOT_CHECKS, impersonation: true }), NOW)).toEqual(["hot", "impersonation"]);
     expect(feedBadges(item(), NOW)).toEqual([]);
   });

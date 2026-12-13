@@ -85,7 +85,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <WhatWeCheck />
         </main>
 
-        {/* Right: today's numbers, hall of shame, the channel, the legend. Stacks under the feed on small screens. */}
+        {/* Right: today's numbers, the riskiest new tokens, the channel, the legend. Stacks under the feed on small screens. */}
         <aside aria-label="Today and community" className="flex flex-col gap-4 *:shrink-0 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:py-6">
           <TodayPanel />
           <ChannelCard />

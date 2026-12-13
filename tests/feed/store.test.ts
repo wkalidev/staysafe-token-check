@@ -19,6 +19,8 @@ function item(mint: string, checkedAt = "2026-12-13T10:00:00.000Z"): FeedItem {
     warnings: 0,
     impersonation: false,
     newPool: false,
+    poolCreatedAt: null,
+    verified: false,
     source: "check",
     checks: 1,
     firstSeenAt: checkedAt,

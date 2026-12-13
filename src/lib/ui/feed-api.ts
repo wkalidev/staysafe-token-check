@@ -19,6 +19,9 @@ const FeedItemSchema = z.object({
   reasons: z.array(z.object({ severity: z.enum(["critical", "warn", "info"]), label: short(90) })).check(z.maxLength(3)),
   impersonation: z.boolean(),
   newPool: z.boolean(),
+  // Optional for one deploy: a response cached before these fields existed still renders.
+  poolCreatedAt: z.optional(z.nullable(z.string().check(z.maxLength(40)))),
+  verified: z.optional(z.boolean()),
   source: z.enum(["scout", "check"]),
   checks: count,
   firstSeenAt: z.string(),

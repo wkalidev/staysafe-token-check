@@ -14,9 +14,10 @@ Paste a Solana token's mint address and see, in a few seconds, what its creator 
 
 The home page is a live security hub. Its centre column is a forum-style feed of the tokens checked on the site and
 by the daily new-pool scout: one thread per token with an identicon drawn from the mint, the name and symbol, a
-verdict pill, NEW / HOT / IMPERSONATION badges, up to three reasons and a link to the full check. Tabs filter it
+verdict pill, NEW (first pool under 24 hours old) / HOT / IMPERSONATION badges, up to three reasons and a link to the full check. Tabs filter it
 (Latest, Flagged, No major red flags, Impersonation) and a toggle shows the scout's tokens only. The side panel counts
-the last 24 hours and keeps a hall of shame of the five worst new tokens.
+the last 24 hours and lists the five riskiest new tokens: flagged, first pool under a week old, never a
+token on the verified lists.
 
 There is nothing visitors can post. Every record is built by our code from a finished check, holds no personal data
 (no IP, no wallet, nothing about who ran the check) and is served read-only by `/api/feed`, rate limited and cached

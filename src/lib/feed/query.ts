@@ -10,10 +10,19 @@ export const FEED_PAGE_SIZE = 10;
 /** The window behind "Today": the last 24 hours, so the counters never reset to zero at midnight UTC. */
 export const TODAY_MS = 24 * 60 * 60 * 1000;
 export const HALL_OF_SHAME_SIZE = 5;
+/** Only tokens whose first pool is younger than this can make the "riskiest new tokens" list. */
+export const SHAME_MAX_POOL_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** A token recorded at least this many times is marked HOT. */
 export const HOT_CHECKS = 3;
-/** A token first seen less than this long ago is marked NEW. */
-export const NEW_MS = 6 * 60 * 60 * 1000;
+/** A token whose first pool was created less than this long ago is marked NEW. */
+export const NEW_MS = 24 * 60 * 60 * 1000;
+
+/** Age of the token's first pool in ms, or null when unknown. */
+function poolAgeMs(item: { poolCreatedAt?: string | null }, now: number): number | null {
+  if (!item.poolCreatedAt) return null;
+  const created = Date.parse(item.poolCreatedAt);
+  return Number.isFinite(created) ? Math.max(0, now - created) : null;
+}
 
 export function matchesFilter(item: FeedItem, filter: FeedFilter): boolean {
   switch (filter) {
@@ -69,11 +78,24 @@ export type ShameEntry = Pick<FeedItem, "mint" | "name" | "symbol" | "nameHidden
   critical: number;
 };
 
-/** Today's high-risk tokens, most critical signals first, then the most recent: the top five. */
+/**
+ * The riskiest new tokens seen today: flagged, first pool under a week old, never a verified token. High risk
+ * before caution, then the most critical signals, then the most warnings, then the most recent: the top five.
+ */
 export function hallOfShame(items: readonly FeedItem[], now: number): ShameEntry[] {
   return recent(items, now)
-    .filter((i) => i.verdict === "high_risk")
-    .sort((a, b) => b.critical - a.critical || b.warnings - a.warnings || (a.checkedAt < b.checkedAt ? 1 : -1))
+    .filter((i) => matchesFilter(i, "flagged") && !i.verified)
+    .filter((i) => {
+      const age = poolAgeMs(i, now);
+      return age !== null && age < SHAME_MAX_POOL_AGE_MS;
+    })
+    .sort(
+      (a, b) =>
+        Number(b.verdict === "high_risk") - Number(a.verdict === "high_risk") ||
+        b.critical - a.critical ||
+        b.warnings - a.warnings ||
+        (a.checkedAt < b.checkedAt ? 1 : -1),
+    )
     .slice(0, HALL_OF_SHAME_SIZE)
     .map((i) => ({
       mint: i.mint,
@@ -89,9 +111,13 @@ export function hallOfShame(items: readonly FeedItem[], now: number): ShameEntry
 export type FeedBadge = "new" | "hot" | "impersonation";
 
 /** Small labels on a card. Derived from stored counts and times only. */
-export function feedBadges(item: Pick<FeedItem, "firstSeenAt" | "checks" | "impersonation" | "newPool">, now: number): FeedBadge[] {
+export function feedBadges(
+  item: { poolCreatedAt?: string | null; checks: number; impersonation: boolean },
+  now: number,
+): FeedBadge[] {
   const badges: FeedBadge[] = [];
-  if (item.newPool || now - Date.parse(item.firstSeenAt) < NEW_MS) badges.push("new");
+  const age = poolAgeMs(item, now);
+  if (age !== null && age < NEW_MS) badges.push("new");
   if (item.checks >= HOT_CHECKS) badges.push("hot");
   if (item.impersonation) badges.push("impersonation");
   return badges;

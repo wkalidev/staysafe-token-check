@@ -31,6 +31,8 @@ function item(mint: string, checkedAt: string, overrides: Partial<FeedItem> = {}
     warnings: 0,
     impersonation: false,
     newPool: false,
+    poolCreatedAt: null,
+    verified: false,
     source: "check",
     checks: 1,
     firstSeenAt: checkedAt,
@@ -57,7 +59,7 @@ describe("feedItemFromCheck", () => {
     expect(result).not.toBeNull();
     expect(FeedItemSchema.parse(result)).toEqual(result);
     expect(Object.keys(result!).sort()).toEqual(
-      ["checkedAt", "checks", "critical", "firstSeenAt", "impersonation", "mint", "name", "nameHidden", "newPool", "reasons", "source", "symbol", "verdict", "warnings"].sort(),
+      ["checkedAt", "checks", "critical", "firstSeenAt", "impersonation", "mint", "name", "nameHidden", "newPool", "poolCreatedAt", "reasons", "source", "symbol", "verdict", "verified", "warnings"].sort(),
     );
     expect(result!.reasons.map((r) => r.severity)).toEqual(["critical", "critical", "warn"]);
     expect(result).toMatchObject({ critical: 2, warnings: 2, newPool: true, source: "scout", name: "Good Coin", symbol: "GOOD" });
@@ -98,6 +100,30 @@ describe("feedItemFromCheck", () => {
   it("falls back to info reasons when nothing serious fired", () => {
     const result = feedItemFromCheck(check({ verdict: "unknown", signals: [sig("holders_unavailable", "info")] }), "check")!;
     expect(result.reasons).toEqual([{ severity: "info", label: "holders_unavailable" }]);
+  });
+});
+
+describe("feedItemFromCheck pool age and verified list", () => {
+  const created = "2026-12-13T02:00:00.000Z";
+
+  it("keeps the first pool's creation time only when every pool was seen", () => {
+    const all = check({ data: { market: healthyMarket({ oldestPoolCreatedAt: created, allPoolsSeen: true }), mint: cleanMint(), holders: null, errors: {} } });
+    expect(feedItemFromCheck(all, "check")?.poolCreatedAt).toBe(created);
+    const partial = check({ data: { market: healthyMarket({ oldestPoolCreatedAt: created, allPoolsSeen: false }), mint: cleanMint(), holders: null, errors: {} } });
+    expect(feedItemFromCheck(partial, "check")?.poolCreatedAt).toBeNull();
+  });
+
+  it("marks tokens on the verified lists by mint address", () => {
+    const ray = "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R";
+    expect(feedItemFromCheck(check({ mint: ray, data: { market: healthyMarket(), mint: cleanMint({ mint: ray }), holders: null, errors: {} } }), "check")?.verified).toBe(true);
+    expect(feedItemFromCheck(check(), "check")?.verified).toBe(false);
+  });
+
+  it("reads records stored before these fields existed", () => {
+    const old: Record<string, unknown> = { ...item(MINT, "2026-12-13T10:00:00.000Z") };
+    delete old.poolCreatedAt;
+    delete old.verified;
+    expect(parseStoredFeed([old])[0]).toMatchObject({ poolCreatedAt: null, verified: false });
   });
 });
 

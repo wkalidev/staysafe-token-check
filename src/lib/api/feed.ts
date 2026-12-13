@@ -66,6 +66,8 @@ const publicItem = (i: FeedItem) => ({
   reasons: i.reasons.map((r) => ({ severity: r.severity, label: r.label })),
   impersonation: i.impersonation,
   newPool: i.newPool,
+  poolCreatedAt: i.poolCreatedAt,
+  verified: i.verified,
   source: i.source,
   checks: i.checks,
   firstSeenAt: i.firstSeenAt,
