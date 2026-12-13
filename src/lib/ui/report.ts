@@ -96,3 +96,22 @@ export function shareLinks(verdict: Verdict, mint: string): { url: string; x: st
     telegram: `https://t.me/share/url?${q({ url, text })}`,
   };
 }
+
+type HolderSourceInfo = { source: "coingecko" | "rpc"; ownersChecked: boolean; holders: readonly { infrastructure: boolean }[] };
+
+/**
+ * The note under "Largest holders", naming where each part of the data came from. With CoinGecko listing the token, the
+ * holder list is CoinGecko's and only the pool/program tags come from the Solana RPC; otherwise the whole list is read
+ * on-chain, and those token accounts are not grouped by owner.
+ */
+export function holderSourceNote(holders: HolderSourceInfo): string {
+  const pools = holders.holders.some((h) => h.infrastructure)
+    ? "Pools and programs (marked “pool”) hold tokens for trading, not for one person. "
+    : "";
+  if (holders.source === "rpc") {
+    return `${pools}Largest token accounts read directly from the Solana RPC: CoinGecko had no holder data for this token. One owner can hold several accounts.`;
+  }
+  return holders.ownersChecked
+    ? `${pools}Holder data by CoinGecko API. Pool and program owners checked on the Solana RPC.`
+    : `${pools}Holder data by CoinGecko API.`;
+}

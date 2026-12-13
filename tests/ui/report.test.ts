@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { NO_SIGNALS_EXPLANATION, SIGNAL_EXPLANATIONS } from "@/lib/explain/content";
 import {
   holderBars,
+  holderSourceNote,
   meterStep,
   ruleBasedSummary,
   shareLinks,
@@ -92,5 +93,26 @@ describe("share links", () => {
     expect(new URL(links.x).searchParams.get("url")).toBe(links.url);
     expect(new URL(links.telegram).hostname).toBe("t.me");
     expect(new URL(links.telegram).searchParams.get("text")).toBe(shareText("high_risk", MINT));
+  });
+});
+
+describe("holderSourceNote", () => {
+  const pool = { infrastructure: true };
+  const person = { infrastructure: false };
+
+  it("credits CoinGecko for its holder list, and the RPC only for the owner check it did", () => {
+    expect(holderSourceNote({ source: "coingecko", ownersChecked: true, holders: [pool, person] })).toBe(
+      "Pools and programs (marked “pool”) hold tokens for trading, not for one person. Holder data by CoinGecko API. Pool and program owners checked on the Solana RPC.",
+    );
+    expect(holderSourceNote({ source: "coingecko", ownersChecked: false, holders: [person] })).toBe(
+      "Holder data by CoinGecko API.",
+    );
+  });
+
+  it("never credits CoinGecko for holders read from the Solana RPC", () => {
+    const note = holderSourceNote({ source: "rpc", ownersChecked: false, holders: [person, person] });
+    expect(note).toContain("read directly from the Solana RPC");
+    expect(note).not.toContain("by CoinGecko");
+    expect(note).not.toContain("“pool”");
   });
 });

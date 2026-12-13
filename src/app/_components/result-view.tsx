@@ -17,7 +17,7 @@ import {
   verdictCopy,
   type Tone,
 } from "@/lib/ui/format";
-import { holderBars, ruleBasedSummary, signalCounts, whyItMatters } from "@/lib/ui/report";
+import { holderBars, holderSourceNote, ruleBasedSummary, signalCounts, whyItMatters } from "@/lib/ui/report";
 import type { Severity } from "@/lib/score/types";
 import { signalTag } from "@/lib/ui/content";
 import { CopyAddress } from "./copy-address";
@@ -221,10 +221,7 @@ export function ResultView({ result }: { result: CheckResult }) {
               <span className="text-muted">{holderShareSuffix(holders)}</span>
             </p>
             <HolderChart holders={holders.holders} />
-            <p className="text-xs text-muted">
-              Pools and programs (marked “pool”) hold tokens for trading, not for one person.
-              {holders.source === "coingecko" && " Holder data by CoinGecko API."}
-            </p>
+            <p className="text-xs text-muted">{holderSourceNote(holders)}</p>
           </div>
         ) : (
           <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">Holder data was not available.</p>
