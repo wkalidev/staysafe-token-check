@@ -26,10 +26,11 @@ export function TipBanner() {
   if (closed || storedDismissed) return null;
 
   return (
-    <aside aria-label="Safety tip" className="tip-banner flex items-start gap-3 rounded-xl border border-ok/30 bg-ok-bg/60 px-4 py-3 text-sm">
-      <Icon name="bulb" className="mt-0.5 size-4 text-ok" />
-      <p className="min-w-0 flex-1">
-        <span className="mr-1.5 font-mono text-xs font-semibold tracking-wider text-ok">TIP</span>
+    <aside aria-label="Safety tip" className="flex items-start gap-3 border-b border-border pb-3 text-sm">
+      <Icon name="bulb" className="mt-0.5 size-4 shrink-0 text-warning" />
+      {/* Two lines reserved on a phone, so a longer tip never pushes the page down. */}
+      <p className="min-h-[2lh] min-w-0 flex-1 sm:min-h-0">
+        <span className="mr-1.5 font-semibold">From the tower:</span>
         {/* Changes every few seconds: not announced, so screen readers are not interrupted. */}
         <span key={index} className="tip-text">
           {SAFETY_TIPS[index]}

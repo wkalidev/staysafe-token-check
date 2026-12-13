@@ -6,7 +6,7 @@ import { feedBadges, type FeedFilter, type FeedSourceFilter } from "@/lib/feed/q
 import { truncateAddress, rateLimitMessage } from "@/lib/ui/format";
 import { fetchFeed, type FeedCard, type FeedOutcome } from "@/lib/ui/feed-api";
 import { EMPTY_FEED, FEED_TABS, feedTokenName, relativeTime } from "@/lib/ui/hub";
-import { Badge, GLASS, Identicon, LiveDot, VerdictPill } from "./hub-bits";
+import { Badge, Identicon, LiveDot, VerdictPill } from "./hub-bits";
 import { Icon } from "./icons";
 
 const SOURCES: { id: FeedSourceFilter; label: string }[] = [
@@ -125,22 +125,24 @@ export function LiveFeed() {
 
   return (
     <section id="feed" aria-labelledby={`${tabsId}-title`} className="flex scroll-mt-6 flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id={`${tabsId}-title`} className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-col gap-2">
+          <h2 id={`${tabsId}-title`} className="display flex items-center gap-3 text-4xl sm:text-5xl">
+            The logbook
             <LiveDot />
-            Live feed
           </h2>
-          <p className="text-sm text-muted">Tokens checked here and by the daily new-pool scout. Newest first.</p>
+          <p className="max-w-[52ch] text-sm text-muted">
+            Every token checked here or spotted by the daily scout, newest first. Live: it refreshes every minute.
+          </p>
         </div>
-        <div id="scout" role="group" aria-label="Source" className="flex scroll-mt-6 gap-1 rounded-lg border border-border bg-surface/70 p-1">
+        <div id="scout" role="group" aria-label="Source" className="flex scroll-mt-6 gap-4 text-sm">
           {SOURCES.map((s) => (
             <button
               key={s.id}
               type="button"
               aria-pressed={source === s.id}
               onClick={() => setSource(s.id)}
-              className="rounded-md px-2.5 py-1 text-xs text-muted transition-colors hover:text-foreground aria-pressed:bg-surface-2 aria-pressed:text-foreground"
+              className="text-muted underline-offset-4 transition-colors hover:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:underline aria-pressed:decoration-accent aria-pressed:decoration-2"
             >
               {s.label}
             </button>
@@ -148,7 +150,8 @@ export function LiveFeed() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Feed" className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
+      {/* Wraps instead of scrolling: no scrollbar of its own on any width. */}
+      <div role="tablist" aria-label="Feed" className="flex flex-wrap gap-x-1 border-b border-border">
         {FEED_TABS.map((tab, i) => {
           const selected = tab.id === filter;
           return (
@@ -165,7 +168,7 @@ export function LiveFeed() {
               tabIndex={selected ? 0 : -1}
               onClick={() => setFilter(tab.id)}
               onKeyDown={(e) => onTabKey(e, i)}
-              className={`relative -mb-px shrink-0 border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors ${
+              className={`relative -mb-px border-b-2 px-2.5 py-2 text-sm whitespace-nowrap transition-colors ${
                 selected ? "border-accent font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
               }`}
             >
@@ -175,10 +178,10 @@ export function LiveFeed() {
         })}
       </div>
 
-      <div role="tabpanel" id={panelId} aria-labelledby={`${tabsId}-${activeTab.id}`} aria-busy={state.status === "loading"} className="flex flex-col gap-3">
+      <div role="tabpanel" id={panelId} aria-labelledby={`${tabsId}-${activeTab.id}`} aria-busy={state.status === "loading"} className="flex flex-col gap-4">
         {state.status === "loading" && <FeedSkeleton />}
         {state.status === "error" && (
-          <div className={`${GLASS} flex flex-col items-start gap-2 p-5 text-sm`}>
+          <div className="flex flex-col items-start gap-2 border-l-2 border-warning py-2 pl-4 text-sm">
             <p className="font-medium">Feed unavailable</p>
             <p className="text-muted">{state.message}</p>
             <button type="button" onClick={() => setReload((n) => n + 1)} className="font-medium underline underline-offset-4">
@@ -187,17 +190,17 @@ export function LiveFeed() {
           </div>
         )}
         {state.status === "ready" && state.items.length === 0 && (
-          <div className={`${GLASS} flex items-start gap-3 p-5 text-sm`}>
+          <div className="flex items-start gap-3 py-6 text-sm">
             <Icon name="radar" className="mt-0.5 size-5 text-ok" />
             <p className="text-muted">{EMPTY_FEED[filter]}</p>
           </div>
         )}
         {state.status === "ready" && state.items.length > 0 && (
           <>
-            <ol className="flex flex-col gap-3">
+            <ol className="flex flex-col">
               {state.items.map((item) => (
-                <li key={item.mint}>
-                  <Thread item={item} now={now} />
+                <li key={item.mint} className="border-b border-border">
+                  <LogLine item={item} now={now} />
                 </li>
               ))}
             </ol>
@@ -223,63 +226,56 @@ export function LiveFeed() {
   );
 }
 
-function Thread({ item, now }: { item: FeedCard; now: number }) {
+/**
+ * One logbook line: when and by whom it was spotted, the token, the stamp and the top reasons. Token text is only
+ * ever a React text node (escaped); the face is drawn from the mint, never from token metadata.
+ */
+function LogLine({ item, now }: { item: FeedCard; now: number }) {
   const name = feedTokenName(item);
-  const badges = feedBadges(item, now);
+  const badges = feedBadges(item, now).filter((b) => b !== "hot");
+  const spotted = item.source === "scout" ? "by the scout" : "here";
   return (
-    <article className={`${GLASS} thread group flex gap-3 p-4`}>
-      <Identicon mint={item.mint} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <h3 className="min-w-0 text-sm leading-snug">
-            <span className={`font-semibold break-words ${item.nameHidden ? "italic text-muted" : ""}`}>{name}</span>
-            {item.symbol && !item.nameHidden && item.name && (
-              <span className="ml-1.5 font-mono text-xs text-muted">{item.symbol}</span>
-            )}
-            <span className="ml-1.5 font-mono text-xs text-muted">· {truncateAddress(item.mint)}</span>
-          </h3>
-          <VerdictPill verdict={item.verdict} />
-        </div>
+    <article className="group grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-2 py-4 transition-colors sm:grid-cols-[7rem_minmax(0,1fr)_auto]">
+      <p className="flex items-baseline gap-2 text-xs text-muted sm:flex-col sm:gap-0.5 sm:pt-0.5">
+        <time dateTime={item.checkedAt} className="font-mono text-sm text-foreground">
+          {relativeTime(item.checkedAt, now)}
+        </time>
+        <span>spotted {spotted}</span>
+      </p>
 
-        {(badges.length > 0 || item.reasons.length > 0) && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Badges and reasons">
-            {badges.map((b) => (
-              <li key={b}>
-                <Badge badge={b} />
-              </li>
-            ))}
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <Identicon mint={item.mint} size={20} />
+          <span className={`font-semibold break-words ${item.nameHidden ? "italic text-muted" : ""}`}>{name}</span>
+          {item.symbol && !item.nameHidden && item.name && <span className="font-mono text-xs text-muted">{item.symbol}</span>}
+          <span className="font-mono text-xs text-muted">{truncateAddress(item.mint)}</span>
+          {badges.map((b) => (
+            <Badge key={b} badge={b} />
+          ))}
+        </h3>
+        {item.reasons.length > 0 && (
+          <ul className="flex flex-col gap-0.5 text-sm text-muted" aria-label="Top reasons">
             {item.reasons.map((r) => (
-              <li key={r.label} className="max-w-full truncate rounded-md border border-border bg-surface-2/70 px-2 py-0.5 text-xs text-muted">
-                {r.label}
+              <li key={r.label} className="flex gap-2">
+                <span aria-hidden="true">–</span>
+                <span className="min-w-0">{r.label}</span>
               </li>
             ))}
           </ul>
         )}
+        {item.checks > 1 && <p className="text-xs text-muted">Seen {item.checks} times</p>}
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <time dateTime={item.checkedAt}>{relativeTime(item.checkedAt, now)}</time>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1">
-              <Icon name={item.source === "scout" ? "radar" : "search"} className="size-3.5" />
-              {item.source === "scout" ? "Scout" : "Checked"}
-            </span>
-            {item.checks > 1 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>recorded {item.checks}×</span>
-              </>
-            )}
-          </p>
-          <Link
-            href={`/?mint=${encodeURIComponent(item.mint)}`}
-            className="inline-flex items-center gap-1 font-medium text-ok underline-offset-4 hover:underline"
-            aria-label={`View full check of ${name}`}
-          >
-            View full check
-            <Icon name="arrow" className="size-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" />
-          </Link>
-        </div>
+      <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-start">
+        <VerdictPill verdict={item.verdict} />
+        <Link
+          href={`/?mint=${encodeURIComponent(item.mint)}`}
+          className="inline-flex items-center gap-1 text-sm font-medium text-ok underline-offset-4 hover:underline"
+          aria-label={`Read the full report on ${name}`}
+        >
+          Full report
+          <Icon name="arrow" className="size-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" />
+        </Link>
       </div>
     </article>
   );
@@ -287,21 +283,18 @@ function Thread({ item, now }: { item: FeedCard; now: number }) {
 
 function FeedSkeleton() {
   return (
-    <ol className="flex flex-col gap-3" aria-hidden="true">
+    <ol className="flex flex-col" aria-hidden="true">
       {[0, 1, 2].map((i) => (
-        <li key={i} className={`${GLASS} flex animate-pulse gap-3 p-4`}>
-          <div className="size-10 rounded-lg bg-surface-2" />
-          <div className="flex flex-1 flex-col gap-2">
-            <div className="flex justify-between gap-3">
-              <div className="h-4 w-1/2 rounded bg-surface-2" />
-              <div className="h-5 w-20 rounded-full bg-surface-2" />
-            </div>
-            <div className="h-5 w-3/4 rounded bg-surface-2" />
-            <div className="h-3 w-1/3 rounded bg-surface-2" />
+        <li key={i} className="grid animate-pulse gap-x-5 gap-y-2 border-b border-border py-4 sm:grid-cols-[7rem_minmax(0,1fr)_auto]">
+          <div className="h-3 w-20 rounded-sm bg-surface-2" />
+          <div className="flex flex-col gap-2">
+            <div className="h-4 w-1/2 rounded-sm bg-surface-2" />
+            <div className="h-3 w-3/4 rounded-sm bg-surface-2" />
+            <div className="h-3 w-2/3 rounded-sm bg-surface-2" />
           </div>
+          <div className="h-6 w-24 rounded-sm bg-surface-2" />
         </li>
       ))}
     </ol>
   );
 }
-

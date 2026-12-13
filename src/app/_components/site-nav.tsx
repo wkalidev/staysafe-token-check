@@ -18,7 +18,7 @@ const NAV: NavItem[] = [
 
 const SECTIONS = ["check", "feed", "how-it-works"] as const;
 
-/** Sidebar on wide screens, a scrolling row of chips on small ones. The section in view is marked current. */
+/** The left rail's links on wide screens, a wrapping row on small ones. The section in view is marked current. */
 export function SiteNav() {
   const [active, setActive] = useState<string>("check");
 
@@ -40,23 +40,31 @@ export function SiteNav() {
 
   return (
     <nav aria-label="Main">
-      <ul className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0 lg:pb-0">
+      {/* Wraps on small screens instead of scrolling sideways: one page scroll, no scrollbar of its own. */}
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 lg:flex-col lg:gap-0">
         {NAV.map((item, i) => {
           const current = item.section !== undefined && item.section === active;
+          const firstExternal = item.external && !NAV[i - 1]?.external;
           return (
-            <li key={item.label} className={item.external && !NAV[i - 1]?.external ? "lg:mt-4 lg:border-t lg:border-border lg:pt-4" : ""}>
+            <li
+              key={item.label}
+              // External links live in the footer and the channel block on small screens; the rail shows them all.
+              className={`${item.external ? "hidden lg:block" : ""} ${firstExternal ? "lg:mt-5 lg:border-t lg:border-border lg:pt-5" : ""}`}
+            >
               <a
                 href={item.href}
                 onClick={() => item.section && setActive(item.section === "scout" ? "feed" : item.section)}
                 {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 aria-current={current ? "location" : undefined}
-                className={`nav-link group relative flex items-center gap-2.5 rounded-lg border px-3 py-1.5 text-sm whitespace-nowrap transition-colors lg:border-transparent lg:py-2 ${
-                  current
-                    ? "border-ok/40 bg-ok-bg/70 font-medium text-foreground lg:border-ok/30"
-                    : "border-border bg-surface/60 text-muted hover:bg-surface-2 hover:text-foreground lg:bg-transparent"
+                className={`relative flex items-center gap-2.5 py-1 text-sm whitespace-nowrap transition-colors lg:py-1.5 lg:pl-3 ${
+                  current ? "font-semibold text-foreground" : "text-muted hover:text-foreground"
                 }`}
               >
-                <Icon name={item.icon} className={`size-4 transition-colors ${current ? "text-ok" : "group-hover:text-ok"}`} />
+                <span
+                  aria-hidden="true"
+                  className={`absolute bottom-0 left-0 h-0.5 w-full bg-accent transition-opacity lg:top-1.5 lg:bottom-1.5 lg:h-auto lg:w-0.5 ${current ? "opacity-100" : "opacity-0"}`}
+                />
+                <Icon name={item.icon} className={`hidden size-4 lg:block ${current ? "text-ok" : ""}`} />
                 {item.label}
                 {item.external && <span className="sr-only"> (opens in a new tab)</span>}
               </a>

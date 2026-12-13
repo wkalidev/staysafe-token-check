@@ -96,10 +96,10 @@ export const VERDICT_PILL: Record<Verdict, string> = {
 export const BADGE_TEXT: Record<FeedBadge, string> = { new: "NEW", hot: "HOT", impersonation: "IMPERSONATION" };
 
 export const EMPTY_FEED: Record<FeedFilter, string> = {
-  latest: "No tokens in the feed yet. Checks run on this page and the daily scout fill it: paste a mint above to add one.",
-  flagged: "Nothing flagged in the feed right now. That can change with the next new pool.",
-  ok: "No token in the feed passed every check yet.",
-  impersonation: "No impersonation attempts in the feed right now.",
+  latest: "Quiet shoreline. Paste a mint above and it lands here, or wait for the daily scout.",
+  flagged: "Nothing flagged right now. The next new pool may change that.",
+  ok: "No token has cleared every check yet.",
+  impersonation: "No impersonators spotted right now.",
 };
 
 /** Display name for a feed token. Names are hostile text: callers render this as text, never as HTML. */

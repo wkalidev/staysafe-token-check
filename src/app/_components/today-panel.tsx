@@ -5,15 +5,15 @@ import { useEffect, useState } from "react";
 import { fetchFeed, type FeedResult } from "@/lib/ui/feed-api";
 import { feedTokenName } from "@/lib/ui/hub";
 import { COINGECKO_API_URL } from "@/lib/ui/content";
-import { GLASS, Identicon } from "./hub-bits";
-import { Icon, type IconName } from "./icons";
+import { Identicon } from "./hub-bits";
+
 import { CountUp } from "./motion";
 
-const STATS: { key: keyof FeedResult["stats"]; label: string; icon: IconName; tone: string }[] = [
-  { key: "scanned", label: "Tokens scanned", icon: "radar", tone: "text-foreground" },
-  { key: "flagged", label: "Flagged", icon: "triangle", tone: "text-warning" },
-  { key: "impersonation", label: "Impersonation attempts", icon: "mask", tone: "text-danger" },
-  { key: "ok", label: "No major red flags", icon: "check", tone: "text-ok" },
+const STATS: { key: keyof FeedResult["stats"]; label: string; tone: string }[] = [
+  { key: "scanned", label: "Tokens scanned", tone: "text-foreground" },
+  { key: "flagged", label: "Flagged", tone: "text-warning" },
+  { key: "impersonation", label: "Impersonators", tone: "text-danger" },
+  { key: "ok", label: "No major red flags", tone: "text-ok" },
 ];
 
 const whole = (n: number) => String(Math.round(n));
@@ -36,21 +36,18 @@ export function TodayPanel() {
 
   return (
     <>
-      <section aria-labelledby="today-title" className={`${GLASS} flex flex-col gap-4 p-4`}>
+      <section aria-labelledby="today-title" className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 id="today-title" className="text-base font-semibold">
+          <h2 id="today-title" className="display text-3xl">
             Today
           </h2>
           <span className="text-xs text-muted">last 24 hours</span>
         </div>
-        <dl className="grid grid-cols-2 gap-2">
-          {STATS.map((s) => (
-            <div key={s.key} className="stat-tile flex flex-col gap-1 rounded-lg border border-border bg-surface-2/60 p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-muted">
-                <Icon name={s.icon} className={`size-3.5 ${s.tone}`} />
-                {s.label}
-              </dt>
-              <dd className={`font-mono text-2xl font-semibold tabular-nums ${s.tone}`}>
+        <dl className="grid grid-cols-2 border-t border-border">
+          {STATS.map((s, i) => (
+            <div key={s.key} className={`flex flex-col-reverse gap-1 border-b border-border py-3 ${i % 2 === 0 ? "pr-3" : "border-l pl-3"}`}>
+              <dt className="text-xs text-muted">{s.label}</dt>
+              <dd className={`display text-4xl tabular-nums ${s.tone}`}>
                 {result ? <CountUp value={result.stats[s.key]} format={whole} /> : <span className="text-muted">{data === "error" ? "—" : "·"}</span>}
               </dd>
             </div>
@@ -65,15 +62,15 @@ export function TodayPanel() {
         </p>
       </section>
 
-      <section aria-labelledby="shame-title" className={`${GLASS} flex flex-col gap-3 p-4`}>
-        <h2 id="shame-title" className="flex items-center gap-2 text-base font-semibold">
-          <Icon name="skull" className="size-4 text-danger" />
+      <section aria-labelledby="shame-title" className="rule flex flex-col gap-3 pt-5">
+        <h2 id="shame-title" className="display text-3xl">
           Riskiest new tokens today
         </h2>
+        <p className="-mt-1 text-xs text-muted">Flagged, first pool under a week old. Known projects never make this list.</p>
         {!result && data !== "error" && (
           <ol className="flex animate-pulse flex-col gap-2" aria-hidden="true">
             {[0, 1, 2].map((i) => (
-              <li key={i} className="h-10 rounded-lg bg-surface-2" />
+              <li key={i} className="h-10 rounded-sm bg-surface-2" />
             ))}
           </ol>
         )}
@@ -82,23 +79,26 @@ export function TodayPanel() {
           <p className="text-sm text-muted">No flagged token with a pool under a week old in the last 24 hours. Yet.</p>
         )}
         {result && result.hallOfShame.length > 0 && (
-          <ol className="flex flex-col gap-1">
+          <ol className="flex flex-col">
             {result.hallOfShame.map((entry, i) => {
               const name = feedTokenName(entry);
               return (
-                <li key={entry.mint}>
+                <li key={entry.mint} className="border-b border-border last:border-b-0">
                   <Link
                     href={`/?mint=${encodeURIComponent(entry.mint)}`}
-                    className="flex items-center gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-surface-2"
-                    aria-label={`${i + 1}. ${name}: ${entry.mainFlag}. View full check`}
+                    className="group flex items-start gap-3 py-2.5"
+                    aria-label={`${i + 1}. ${name}: ${entry.mainFlag}. Read the full report`}
                   >
-                    <span aria-hidden="true" className="w-4 text-center font-mono text-xs text-muted">
+                    <span aria-hidden="true" className="display w-5 text-2xl text-muted tabular-nums">
                       {i + 1}
                     </span>
-                    <Identicon mint={entry.mint} size={28} />
                     <span className="flex min-w-0 flex-col" aria-hidden="true">
-                      <span className={`truncate text-sm font-medium ${entry.nameHidden ? "italic text-muted" : ""}`}>{name}</span>
-                      <span className="truncate text-xs text-danger">{entry.mainFlag}</span>
+                      <span className="flex items-center gap-2">
+                        <Identicon mint={entry.mint} size={16} />
+                        <span className={`truncate text-sm font-semibold group-hover:underline ${entry.nameHidden ? "italic text-muted" : ""}`}>{name}</span>
+                      </span>
+                      {/* Red only when a critical signal fired; a caution token's top reason is a warning. */}
+                      <span className={`text-xs ${entry.critical > 0 ? "text-danger" : "text-warning"}`}>{entry.mainFlag}</span>
                     </span>
                   </Link>
                 </li>
