@@ -115,6 +115,7 @@ export function detectImpersonation(mint: string, token: { name: string; symbol:
 export const CATEGORY_TEXT: Record<TermCategory, string> = {
   person: "a well-known person",
   ai_tech: "a well-known AI or tech brand",
+  brand: "a well-known brand",
   token: "a major token",
   exchange: "a well-known exchange or wallet",
 };

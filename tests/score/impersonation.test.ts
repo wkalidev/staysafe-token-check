@@ -199,3 +199,112 @@ describe("config", () => {
     expect(verdict).toBe("caution");
   });
 });
+
+describe("extended list: each category is caught", () => {
+  it.each([
+    // Tech founders, billionaires and crypto figures
+    ["Bill Gates", "GATES", "billgates", "person"],
+    ["Jeff Bezos Coin", "BEZOS", "bezos", "person"],
+    ["Zuck Inu", "ZUCK", "zuck", "person"],
+    ["Mark Zuckerberg", "MARK", "zuckerberg", "person"],
+    ["Sam Altman", "SAM", "samaltman", "person"],
+    ["Altman AI", "ALT", "altman", "person"],
+    ["Vitalik Buterin", "VB", "vitalik", "person"],
+    ["Founder Coin", "CZ", "cz", "person"],
+    ["Changpeng Zhao", "CPZ", "changpeng", "person"],
+    ["Anatoly Fan Club", "TOLYFAN", "anatoly", "person"],
+    ["Michael Saylor", "MSTR", "saylor", "person"],
+    ["Cathie Wood Ark", "ARKY", "cathiewood", "person"],
+    // Heads of state and politicians
+    ["Xi Jinping", "XI", "xijinping", "person"],
+    ["Modi Coin", "MODI", "modi", "person"],
+    ["Macron Moon", "MACR", "macron", "person"],
+    ["Bukele Bitcoin City", "BUKE", "bukele", "person"],
+    ["Kim Jong Un", "KJU", "kimjongun", "person"],
+    ["RFK Jr", "BOBBY", "rfk", "person"],
+    // Brands
+    ["Google Token", "GOOG", "google", "ai_tech"],
+    ["Microsoft", "MSFT", "microsoft", "ai_tech"],
+    ["Amazon Prime Coin", "PRIME", "amazon", "ai_tech"],
+    ["Meta Coin", "MCOIN", "meta", "ai_tech"],
+    ["Nike Shoes", "SHOE", "nike", "brand"],
+    ["Disney Plus", "DPLUS", "disney", "brand"],
+    ["Netflix Token", "NFLX", "netflix", "brand"],
+    ["TikTok Coin", "TIK", "tiktok", "brand"],
+    // Crypto projects
+    ["Dogecoin", "DOGE2", "dogecoin", "token"],
+    ["Moon", "DOGE", "doge", "token"],
+    ["Chainlink", "LNK", "chainlink", "token"],
+    ["Ripple Labs", "RPL", "ripple", "token"],
+    ["Cardano", "CRD", "cardano", "token"],
+    ["Hyperliquid", "HYPE", "hyperliquid", "token"],
+    ["Frog", "PEPE", "pepe", "token"],
+    ["Pi Network", "PI", "pinetwork", "token"],
+    ["PayPal USD", "PYUSD", "paypal", "brand"],
+  ])("%s (%s) borrows '%s' (%s)", (name, symbol, term, category) => {
+    const found = detectImpersonation(MINT, { name, symbol });
+    expect(found).toMatchObject({ kind: "term", term: { term, category } });
+  });
+
+  it("Bill Gates, as stored by the scout, is no longer green and leads with the borrowed name", () => {
+    const { verdict, signals } = verdictFor({ name: "Bill Gates", symbol: "GATES" });
+    expect(verdict).toBe("caution");
+    expect(signals[0]).toMatchObject({ id: "impersonation", label: IMPERSONATION_LABEL });
+    expect(signals[0]!.detail).toContain("Bill Gates (a well-known person)");
+  });
+
+  it("brands read as brands in the explanation", () => {
+    const { signals } = verdictFor({ name: "Nike Shoes", symbol: "SHOE" });
+    expect(signals[0]!.detail).toContain("Nike (a well-known brand)");
+  });
+});
+
+describe("extended list: false positives that must stay clear", () => {
+  it.each([
+    ["Gates of Heaven", "GATE"], // "gates" alone is a common word: only "Bill Gates" matches
+    ["Salt Man", "SALT"], // "altman" only as a whole word
+    ["Modified Dog", "MDOG"], // "modi" only as a whole word
+    ["Nikel Cat", "NIKL"], // "nike" only as a whole word
+    ["Metaverse Cat", "MVC"], // "meta" only as a whole word
+    ["Adam the Cat", "ADAM"], // "ada" only as the whole name or symbol
+    ["Unicorn", "HORN"], // "uni" likewise
+    ["Linky", "LNKY"], // "link" likewise
+    ["Pepe Frog Classic", "PFC"], // "pepe" only as the whole name or symbol
+    ["Doge Moon Dog", "DMD"], // "doge" likewise
+    ["Electron", "ELEC"], // "tron" likewise
+    ["Suit Up", "SUIT"], // "sui" likewise
+    ["Macaroni", "MAC"], // not "macron"
+    ["Triple Shot", "TRIP"], // not "ripple"
+    ["Buffet Dinner", "FOOD"], // "buffett" has two t's
+    ["Czech Cat", "CZK"], // "cz" only as the whole name or symbol
+    ["Vancey", "VNC"], // "vance" only as a whole word
+  ])("%s (%s) reads clear", (name, symbol) => {
+    expect(detectImpersonation(MINT, { name, symbol })).toBeNull();
+    expect(verdictFor({ name, symbol }).verdict).toBe("looks_ok");
+  });
+});
+
+describe("extended list: genuine mints stay exempt by address", () => {
+  it.each([
+    ["6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN", "OFFICIAL TRUMP", "TRUMP"],
+    ["LinkhB3afbBKb2EQQu7s7umdZceV3wcvAUJhQAfQ23L", "Chainlink", "LINK"],
+    ["2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo", "PayPal USD", "PYUSD"],
+    ["DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT", "Ethena USDe", "USDe"],
+    ["9zNQRsGLjNKwCUU5Gq5LR8beUCPzQMVMqKAi3SSZh54u", "First Digital USD", "FDUSD"],
+    ["2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv", "Pudgy Penguins", "PENGU"],
+  ])("the official %s mint (%s) is never flagged", (mint, name, symbol) => {
+    expect(detectImpersonation(mint, { name, symbol })).toBeNull();
+  });
+
+  it("the same names on any other mint are flagged", () => {
+    for (const [name, symbol] of [["Chainlink", "LINK"], ["PayPal USD", "PYUSD"], ["Official Trump", "TRUMP"]]) {
+      expect(detectImpersonation(MINT, { name: name!, symbol: symbol! }), name).toMatchObject({ kind: "term" });
+    }
+  });
+
+  it("short terms (four letters or fewer) match only as a word or the whole name or symbol", () => {
+    for (const t of IMPERSONATION_TERMS) {
+      if (t.term.length <= 4 && !["usdc", "usdt"].includes(t.term)) expect(t.match, t.term).not.toBe("substring");
+    }
+  });
+});
