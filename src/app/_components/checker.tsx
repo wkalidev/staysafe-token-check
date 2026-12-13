@@ -195,9 +195,10 @@ export function Checker() {
           <button
             type="submit"
             disabled={loading}
-            className={`rounded-md bg-accent px-6 py-3 text-sm font-semibold text-accent-fg transition-transform duration-150 hover:opacity-90 disabled:opacity-60 motion-safe:active:scale-[0.98] ${readyToCheck ? "ring-2 ring-accent/40 ring-offset-2 ring-offset-background" : ""}`}
+            className={`relative overflow-hidden rounded-md bg-accent px-6 py-3 text-sm font-semibold text-accent-fg transition-transform duration-150 hover:opacity-90 disabled:opacity-60 motion-safe:active:translate-y-px motion-safe:active:scale-[0.97] ${readyToCheck ? "ring-2 ring-accent/40 ring-offset-2 ring-offset-background" : ""}`}
           >
-            {loading ? "Scanning…" : "Check it"}
+            {loading && <span aria-hidden="true" className="btn-scan" />}
+            <span className="relative">{loading ? "Scanning…" : "Check it"}</span>
           </button>
         </div>
         <p id={hintId} className="text-xs text-muted">

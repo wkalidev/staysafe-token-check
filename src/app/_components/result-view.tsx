@@ -19,6 +19,7 @@ import {
 import { holderBars, holderSourceNote, reportDate, ruleBasedSummary, signalCounts, topReasons, whyItMatters } from "@/lib/ui/report";
 import type { Severity } from "@/lib/score/types";
 import { signalTag } from "@/lib/ui/content";
+import { useTilt } from "./motion";
 import { CopyAddress } from "./copy-address";
 import { TONE_TEXT, VerdictPill } from "./hub-bits";
 import { Icon } from "./icons";
@@ -45,6 +46,7 @@ export function ResultView({ result }: { result: CheckResult }) {
   const mintOk = mint?.status === "ok" ? mint : null;
   const counts = signalCounts(result.signals);
   const reasons = topReasons(result.signals);
+  const tiltRef = useTilt<HTMLElement>();
   const signals = sortSignals(result.signals);
   // A new check replays the count-up even when the numbers are the same.
   const runKey = `${result.mint}@${result.checkedAt}`;
@@ -53,8 +55,9 @@ export function ResultView({ result }: { result: CheckResult }) {
     <div className="flex flex-col gap-8">
       {/* The watch report: what a share card shows too (see /api/report-image). Token text is plain React text. */}
       <section
+        ref={tiltRef}
         aria-labelledby="verdict-title"
-        className={`verdict-in relative flex flex-col gap-5 rounded-md border border-border bg-surface p-5 sm:p-7 ${result.verdict === "high_risk" ? "flash-danger" : ""}`}
+        className={`verdict-in tilt relative flex flex-col gap-5 rounded-md border border-border bg-surface p-5 sm:p-7 ${result.verdict === "high_risk" ? "flash-danger" : ""}`}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-dashed border-border pb-3">
           <p className="display text-2xl">Watch report</p>
@@ -79,7 +82,7 @@ export function ResultView({ result }: { result: CheckResult }) {
           <div className="flex flex-col items-start gap-3 sm:items-end">
             <h2 id="verdict-title">
               <span className="sr-only">Verdict: </span>
-              <VerdictPill verdict={result.verdict} size="lg" />
+              <VerdictPill verdict={result.verdict} size="lg" className="stamp-in" />
             </h2>
             <RiskMeter verdict={result.verdict} counts={counts} />
           </div>

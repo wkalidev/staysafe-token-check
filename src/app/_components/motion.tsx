@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { countUpValue, typewriterStep, type TypewriterState } from "@/lib/ui/motion";
+import { countUpValue, tiltAngles, typewriterStep, type TypewriterState } from "@/lib/ui/motion";
+import { SCENE_MEDIA } from "@/lib/ui/scene-gate";
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -21,15 +22,33 @@ export function useReducedMotion(): boolean {
 }
 
 /**
- * Counts from 0 to `value` in ~600ms. The animated text is aria-hidden; screen readers
- * get only the final value. Mount with a new `key` to replay.
+ * Counts from 0 to `value` in ~600ms, starting when it first scrolls into view. The animated text is aria-hidden;
+ * screen readers get only the final value. Mount with a new `key` to replay.
  */
 export function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(() => countUpValue(value, 0, { reducedMotion: reduced }));
+  const [inView, setInView] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (reduced) return;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        setInView(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (reduced || !inView) return;
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -39,12 +58,14 @@ export function CountUp({ value, format }: { value: number; format: (n: number) 
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [value, reduced]);
+  }, [value, reduced, inView]);
 
   const final = format(value);
   return (
     <>
-      <span aria-hidden="true">{reduced ? final : format(shown)}</span>
+      <span ref={ref} aria-hidden="true">
+        {reduced ? final : format(shown)}
+      </span>
       <span className="sr-only">{final}</span>
     </>
   );
@@ -100,5 +121,34 @@ export function useRevealOnce<T extends HTMLElement>() {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  return ref;
+}
+
+/**
+ * A slight 3D tilt toward the pointer (CSS .tilt reads --tilt-x / --tilt-y). Desktop with a mouse only, and never
+ * under reduced motion. Writes CSS variables directly, so moving the mouse never re-renders the card.
+ */
+export function useTilt<T extends HTMLElement>(maxDeg = 3) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia(`${SCENE_MEDIA} and (prefers-reduced-motion: no-preference)`).matches) return;
+    const set = (x: number, y: number) => {
+      el.style.setProperty("--tilt-x", `${x}deg`);
+      el.style.setProperty("--tilt-y", `${y}deg`);
+    };
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const { rotateX, rotateY } = tiltAngles((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, maxDeg);
+      set(rotateX, rotateY);
+    };
+    const leave = () => set(0, 0);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", leave);
+    return () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+    };
+  }, [maxDeg]);
   return ref;
 }

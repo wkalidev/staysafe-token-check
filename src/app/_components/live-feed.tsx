@@ -1,5 +1,6 @@
 "use client";
 
+import { arrivedMints } from "@/lib/ui/motion";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { feedBadges, type FeedFilter, type FeedSourceFilter } from "@/lib/feed/query";
@@ -19,7 +20,15 @@ const SOURCES: { id: FeedSourceFilter; label: string }[] = [
 const REFRESH_MS = 60_000;
 
 type Settled =
-  | { status: "ready"; items: FeedCard[]; nextPage: number | null; total: number; more: "idle" | "loading" | "error" }
+  | {
+      status: "ready";
+      items: FeedCard[];
+      nextPage: number | null;
+      total: number;
+      more: "idle" | "loading" | "error";
+      /** Mints the last quiet refresh brought in: those lines slide in. */
+      arrived: string[];
+    }
   | { status: "error"; message: string };
 type State = { status: "loading" } | Settled;
 
@@ -66,7 +75,14 @@ export function LiveFeed() {
         key,
         value:
           outcome.kind === "ok"
-            ? { status: "ready", items: outcome.result.items, nextPage: outcome.result.nextPage, total: outcome.result.total, more: "idle" }
+            ? {
+                status: "ready",
+                items: outcome.result.items,
+                nextPage: outcome.result.nextPage,
+                total: outcome.result.total,
+                more: "idle",
+                arrived: [],
+              }
             : { status: "error", message: errorMessage(outcome) },
       });
     });
@@ -84,7 +100,16 @@ export function LiveFeed() {
         if (outcome.kind !== "ok") return;
         setSettled((prev) =>
           prev?.key === key && prev.value.status === "ready" && prev.value.items.length <= outcome.result.items.length
-            ? { key, value: { ...prev.value, items: outcome.result.items, nextPage: outcome.result.nextPage, total: outcome.result.total } }
+            ? {
+                key,
+                value: {
+                  ...prev.value,
+                  items: outcome.result.items,
+                  nextPage: outcome.result.nextPage,
+                  total: outcome.result.total,
+                  arrived: arrivedMints(prev.value.items, outcome.result.items),
+                },
+              }
             : prev,
         );
       });
@@ -200,7 +225,7 @@ export function LiveFeed() {
             <ol className="flex flex-col">
               {state.items.map((item) => (
                 <li key={item.mint} className="border-b border-border">
-                  <LogLine item={item} now={now} />
+                  <LogLine item={item} now={now} arrived={state.arrived.includes(item.mint)} />
                 </li>
               ))}
             </ol>
@@ -230,12 +255,12 @@ export function LiveFeed() {
  * One logbook line: when and by whom it was spotted, the token, the stamp and the top reasons. Token text is only
  * ever a React text node (escaped); the face is drawn from the mint, never from token metadata.
  */
-function LogLine({ item, now }: { item: FeedCard; now: number }) {
+function LogLine({ item, now, arrived }: { item: FeedCard; now: number; arrived: boolean }) {
   const name = feedTokenName(item);
   const badges = feedBadges(item, now).filter((b) => b !== "hot");
   const spotted = item.source === "scout" ? "by the scout" : "here";
   return (
-    <article className="group grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-2 py-4 transition-colors sm:grid-cols-[7rem_minmax(0,1fr)_auto]">
+    <article className={`log-line group ${arrived ? "log-in" : ""} grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-2 py-4 transition-colors sm:grid-cols-[7rem_minmax(0,1fr)_auto]`}>
       <p className="flex items-baseline gap-2 text-xs text-muted sm:flex-col sm:gap-0.5 sm:pt-0.5">
         <time dateTime={item.checkedAt} className="font-mono text-sm text-foreground">
           {relativeTime(item.checkedAt, now)}
