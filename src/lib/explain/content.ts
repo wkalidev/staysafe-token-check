@@ -22,6 +22,19 @@ export const SIGNAL_EXPLANATIONS: Record<SignalId, string> = {
     "This token charges a fee on every transfer, so part of each buy, sell or send is taken before it arrives.",
   transfer_fee_authority:
     "Someone can still change the transfer fee. A fee that is low today can be raised later, up to its configured maximum.",
+  default_frozen:
+    "New token accounts start frozen. Someone has to unfreeze each buyer before they can sell, which is how many honeypots trap buyers.",
+  non_transferable:
+    "This token cannot be transferred at all, so whatever is bought cannot be sent or sold afterwards.",
+  pausable: "An authority can pause every transfer of this token, which stops all selling at once.",
+  confidential_transfers:
+    "Balances and transfer amounts can be hidden, so nobody can fully see who holds the token or how it moves.",
+  ui_amount_authority:
+    "Wallets display balances through a multiplier an authority controls, so the balance shown can differ from what actually trades.",
+  mint_close_authority:
+    "The mint account can be closed once nothing is in circulation. It does not affect tokens already held.",
+  unknown_extension:
+    "The token uses a token program extension our checks do not cover, so we cannot tell what it lets the creator do. Treat it as unchecked.",
   low_liquidity:
     "There is little money in the trading pools, so even a modest sale moves the price a lot, and the pools can be emptied quickly.",
   implausible_pools:

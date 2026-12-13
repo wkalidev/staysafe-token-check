@@ -32,6 +32,13 @@ export type MintSecurity = {
   extensions: string[];
   /** Token-2022 transfer fee config, or null when the mint has no such extension. */
   transferFee: TransferFee | null;
+  /**
+   * Token-2022 default account state: "frozen" means every new holder account starts frozen.
+   * null when the extension is absent, "unreadable" when it is present but its state could not be read.
+   */
+  defaultAccountState: "frozen" | "initialized" | "unreadable" | null;
+  /** Token-2022 pausable extension: true when transfers are paused now; null when absent or unreadable. */
+  paused: boolean | null;
 };
 
 /**
@@ -132,10 +139,35 @@ export async function getMintSecurity(
     supply: info.supply,
     extensions: (info.extensions ?? []).map((e) => e.extension),
     transferFee: isToken2022 ? readTransferFee(info.extensions ?? []) : null,
+    defaultAccountState: isToken2022 ? readDefaultAccountState(info.extensions ?? []) : null,
+    paused: isToken2022 ? readPaused(info.extensions ?? []) : null,
   };
 }
 
-function readTransferFee(extensions: { extension: string; state?: unknown }[]): TransferFee | null {
+type RawExtension = { extension: string; state?: unknown };
+
+const DefaultStateSchema = z.object({ accountState: z.string() });
+
+/** Fail closed: a present but unreadable state is reported as such, and the rules treat it like frozen. */
+function readDefaultAccountState(extensions: RawExtension[]): MintSecurity["defaultAccountState"] {
+  const ext = extensions.find((e) => e.extension === "defaultAccountState");
+  if (!ext) return null;
+  const parsed = DefaultStateSchema.safeParse(ext.state);
+  if (!parsed.success) return "unreadable";
+  const state = parsed.data.accountState.toLowerCase();
+  return state === "initialized" ? "initialized" : state === "frozen" ? "frozen" : "unreadable";
+}
+
+const PausableSchema = z.object({ paused: z.boolean() });
+
+function readPaused(extensions: RawExtension[]): boolean | null {
+  const ext = extensions.find((e) => e.extension === "pausableConfig");
+  if (!ext) return null;
+  const parsed = PausableSchema.safeParse(ext.state);
+  return parsed.success ? parsed.data.paused : null;
+}
+
+function readTransferFee(extensions: RawExtension[]): TransferFee | null {
   const ext = extensions.find((e) => e.extension === "transferFeeConfig");
   if (!ext) return null;
   // The extension is there but unreadable: report it as a bad payload rather than "no fee".

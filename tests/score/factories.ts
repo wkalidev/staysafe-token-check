@@ -18,6 +18,8 @@ export function cleanMint(overrides: Partial<MintSecurity> = {}): MintSecurity {
     supply: "1000000000000000",
     extensions: [],
     transferFee: null,
+    defaultAccountState: null,
+    paused: null,
     ...overrides,
   };
 }

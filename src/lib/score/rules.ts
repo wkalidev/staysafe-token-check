@@ -1,8 +1,9 @@
 import type { TokenMarket, TokenMarketResult } from "@/lib/coingecko/market";
 import type { MintSecurity, TransferFee } from "@/lib/solana/mint";
+import { extensionRules } from "./extensions";
 import { bridgeOf, copiedAsset, type Bridge } from "./known-assets";
 import { regulatedIssuer } from "./regulated";
-import type { Severity, Signal, Verdict } from "./types";
+import type { Severity, Signal, SignalId, Verdict } from "./types";
 
 // Pure rules: no I/O, no clock. Tune risk levels here only.
 export const THRESHOLDS = {
@@ -409,6 +410,7 @@ export function evaluateRules({ address, mint, market, holders }: RuleInput): Si
       transferHookRule(mint),
       transferFeeRule(mint),
       transferFeeAuthorityRule(mint),
+      ...extensionRules(mint),
     );
   }
   if (market) {
@@ -440,15 +442,22 @@ export function holdersUncheckedRule(market: TokenMarketResult | null, holdersCh
 }
 
 /**
+ * Warnings that are enough on their own for "caution": each one means the token can never read as clear.
+ * holders_unchecked: too new to judge without its holders. unknown_extension: a Token-2022 extension we
+ * cannot evaluate.
+ */
+export const CAUTION_ON_ITS_OWN: ReadonlySet<SignalId> = new Set(["holders_unchecked", "unknown_extension"]);
+
+/**
  * Evidence escalates, missing data never clears:
- * any critical -> high_risk; enough warnings -> caution; missing core data -> unknown; else looks_ok.
+ * any critical -> high_risk; enough warnings, or one that forces it -> caution; missing core data -> unknown;
+ * else looks_ok.
  */
 export function computeVerdict(signals: Signal[], options: { coreDataMissing?: boolean } = {}): Verdict {
   if (signals.some((s) => s.severity === "critical")) return "high_risk";
   const warnings = signals.filter((s) => s.severity === "warn").length;
   if (warnings >= THRESHOLDS.warningsForCaution) return "caution";
-  // Too new to judge without its holders: never "looks_ok" (see holdersUncheckedRule).
-  if (signals.some((s) => s.id === "holders_unchecked")) return "caution";
+  if (signals.some((s) => s.severity === "warn" && CAUTION_ON_ITS_OWN.has(s.id))) return "caution";
   if (options.coreDataMissing) return "unknown";
   return "looks_ok";
 }

@@ -31,6 +31,8 @@ describe("getMintSecurity", () => {
       supply: "1000000000000000",
       extensions: [],
       transferFee: null,
+      defaultAccountState: null,
+      paused: null,
     });
     expect(getAccountInfo).toHaveBeenCalledWith(MINT, { encoding: "jsonParsed" });
   });
@@ -63,6 +65,36 @@ describe("getMintSecurity", () => {
         newerMaximumFee: "5000000000",
         configAuthority: "62GjCVmrEgsR3QPd634C6bRppZCx9oxwfg1jyAVqA97L",
       },
+    });
+  });
+
+  describe("security F3: dangerous Token-2022 extension states", () => {
+    function withExtensions(extensions: { extension: string; state?: unknown }[]) {
+      const payload = structuredClone(mintToken2022) as unknown as {
+        value: { data: { parsed: { info: { extensions: unknown[] } } } };
+      };
+      payload.value.data.parsed.info.extensions = extensions;
+      return rpcReturning(payload as never).rpc;
+    }
+
+    it.each([
+      [{ accountState: "frozen" }, "frozen"],
+      [{ accountState: "Frozen" }, "frozen"],
+      [{ accountState: "initialized" }, "initialized"],
+      [{ accountState: "something-new" }, "unreadable"],
+      [undefined, "unreadable"],
+    ])("reads defaultAccountState %j as %s (fail closed when unreadable)", async (state, expected) => {
+      const result = await getMintSecurity(MINT, withExtensions([{ extension: "defaultAccountState", state }]));
+      expect(result).toMatchObject({ defaultAccountState: expected });
+    });
+
+    it("reads the pausable flag, null when unreadable", async () => {
+      expect(
+        await getMintSecurity(MINT, withExtensions([{ extension: "pausableConfig", state: { authority: MINT, paused: true } }])),
+      ).toMatchObject({ paused: true, extensions: ["pausableConfig"] });
+      expect(
+        await getMintSecurity(MINT, withExtensions([{ extension: "pausableConfig", state: { authority: MINT } }])),
+      ).toMatchObject({ paused: null });
     });
   });
 
