@@ -9,7 +9,7 @@ const okBody = {
   signals: [],
   data: { market: { status: "not_listed" }, mint: { status: "not_found" }, holders: null, errors: { market: "timeout" } },
   checkedAt: "2026-12-08T12:00:00.000Z",
-  attribution: "Data by Coingecko API",
+  attribution: "Data by CoinGecko API",
 };
 
 // The browser calls a relative URL, so tests/helpers mockFetch (which parses absolute URLs) is not used here.
@@ -61,7 +61,7 @@ describe("fetchFreshPool", () => {
   const A = "DdM3tRNwKHCH9nUDyMkPvRu6Fpktuy3tDt1Rw2Lhpump";
 
   it("returns the mint from our own route", async () => {
-    const fn = mockFetch(() => jsonResponse({ mint: A, attribution: "Data by Coingecko API" }));
+    const fn = mockFetch(() => jsonResponse({ mint: A, attribution: "Data by CoinGecko API" }));
     expect(await fetchFreshPool()).toEqual({ kind: "ok", mint: A });
     expect(fn.mock.calls[0]?.[0]).toBe("/api/fresh-pool");
   });

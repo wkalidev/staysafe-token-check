@@ -21,7 +21,7 @@ import { parseMintAddress } from "@/lib/address";
 import { reportUrl } from "@/lib/site";
 
 export { SITE_URL, reportUrl } from "@/lib/site";
-export const ATTRIBUTION_LINE = "Data by Coingecko API";
+export const ATTRIBUTION_LINE = "Data by CoinGecko API";
 /** Same honesty line as the website. */
 export const HONESTY_LINE = HONESTY_NOTE;
 

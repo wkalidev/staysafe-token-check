@@ -59,4 +59,4 @@ The wording never promises anything: a clean result says "no major red flags", n
 
 ## Short summary (under 280 characters)
 
-Stay Safe Token Check: paste a Solana mint, see if the dev can still mint or freeze, how much real liquidity there is (spam pools removed) and who holds the supply. Web and Telegram, read-only, no wallet. Data by Coingecko API. check.wkalidev.com
+Stay Safe Token Check: paste a Solana mint, see if the dev can still mint or freeze, how much real liquidity there is (spam pools removed) and who holds the supply. Web and Telegram, read-only, no wallet. Data by CoinGecko API. check.wkalidev.com

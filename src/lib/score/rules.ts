@@ -348,7 +348,7 @@ export function holderConcentrationRule(holders: HolderSnapshot, mintAddress?: s
         `Above ${base === "critical" ? critical : warn}%. A few wallets can move the price a lot by selling.` +
         (holders.ownersChecked
           ? ""
-          : " On-chain ownership could not be checked, so only pools labelled by Coingecko were left out."),
+          : " On-chain ownership could not be checked, so only pools labelled by CoinGecko were left out."),
     };
   }
 

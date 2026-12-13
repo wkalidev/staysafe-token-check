@@ -14,16 +14,16 @@ import {
 } from "@/lib/ui/content";
 
 // Official dark-background logo files, used unmodified; width follows each file's aspect ratio.
-// Solana's wordmark fills its box edge to edge, so it renders smaller (16px) to match Coingecko's weight at 20px.
+// Solana's wordmark fills its box edge to edge, so it renders smaller (16px) to match CoinGecko's weight at 20px.
 const BUILT_WITH = [
-  { label: "Coingecko API", href: COINGECKO_API_URL, src: "/brand/coingecko.svg", ratio: 1000 / 219, height: 20 },
+  { label: "CoinGecko API", href: COINGECKO_API_URL, src: "/brand/coingecko.svg", ratio: 1000 / 219, height: 20 },
   { label: "Solana", href: "https://solana.com", src: "/brand/solana.svg", ratio: 646 / 96, height: 16 },
 ] as const;
 
 // icon: official file in public/brand/, decorative (the link text is the accessible name).
 // onDark: the file is white (made for dark backgrounds), so light theme puts it on a dark chip instead of recolouring it.
 const FOOTER_LINKS: { label: string; href: string; icon?: string; onDark?: boolean }[] = [
-  { label: "Data by Coingecko API", href: COINGECKO_API_URL },
+  { label: "Data by CoinGecko API", href: COINGECKO_API_URL },
   { label: "Daily scam alerts", href: TELEGRAM_ALERTS_URL, icon: "/brand/telegram.svg" },
   { label: "Telegram bot", href: TELEGRAM_BOT_URL, icon: "/brand/telegram.svg" },
   { label: "GitHub", href: REPO_URL, icon: "/brand/github.svg", onDark: true },

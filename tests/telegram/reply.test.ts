@@ -148,7 +148,7 @@ describe("formatCheckReply", () => {
     );
     expect(text).toContain("Top 10 token accounts: 99\\.59%");
     expect(text).toContain("Liquidity: —");
-    expect(text).toContain("Market data \\(Coingecko\\) was unavailable\\.");
+    expect(text).toContain("Market data \\(CoinGecko\\) was unavailable\\.");
     expect(text).not.toContain("Token:");
     expect(lint(text)).toEqual({ ok: true, bare: [] });
   });
@@ -181,7 +181,7 @@ describe("CoinGecko attribution on AI and rule-based messages", () => {
 
   it("a plain glossary definition, which uses no CoinGecko data, does not", () => {
     expect(formatFollowUp({ text: "Rug pull: a definition.", source: "rules" }, { aboutCheck: false })).not.toContain(
-      "Coingecko",
+      "CoinGecko",
     );
   });
 });

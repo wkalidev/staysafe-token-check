@@ -6,7 +6,7 @@ Paste a Solana token's mint address and see, in a few seconds, what its creator 
 - **Telegram:** [@wkalidev_tokencheck_bot](https://t.me/wkalidev_tokencheck_bot)
 - **Demo video (2 min):** [youtu.be/_kqTK9ckdGI](https://youtu.be/_kqTK9ckdGI)
 
-> Data by Coingecko API
+> Data by CoinGecko API
 
 ![Home page, desktop](docs/images/home-desktop.png)
 
@@ -53,7 +53,7 @@ These are numbers we measured on the live site during development, not estimates
 
 ![USDC result, with the spam pool listed as ignored](docs/images/usdc-desktop.png)
 
-## How Coingecko API is used
+## How CoinGecko API is used
 
 All calls are server-side, from `src/lib/coingecko/`, and every response is validated with zod before use.
 
@@ -65,7 +65,7 @@ All calls are server-side, from `src/lib/coingecko/`, and every response is vali
 | `GET /onchain/networks/solana/new_pools` | The "Fresh pool" button: picks a token from a pool created in the last few minutes. Also the scout's fallback source |
 | `GET /onchain/pools/megafilter` | The daily scout: Solana pools created in the last 24 hours with at least $2,000 of liquidity and $1,000 of 24h volume, most traded first |
 
-Every screen and message built on this data says "Data by Coingecko API": the web page, each bot report, explanation and follow-up about a token, and the scout's daily brief.
+Every screen and message built on this data says "Data by CoinGecko API": the web page, each bot report, explanation and follow-up about a token, and the scout's daily brief.
 
 ## How Solana is used
 
@@ -86,7 +86,7 @@ The **new-pool scout** runs on its own once a day and posts a short brief to a T
 1. **Find.** Vercel Cron calls `/api/scout` at 12:00 UTC. The scout asks CoinGecko's megafilter for Solana pools created in the last 24 hours with real liquidity and trading (falling back to `new_pools`), skips the quote side (SOL, USDC, USDT) and keeps the first 20 base tokens.
 2. **Check.** Each token goes through the same `checkToken` as the site and the bot, three at a time, sharing its cache. A check that fails is counted and logged by error kind, and the run goes on.
 3. **Rank.** High risk first, then the tokens with more critical and warning findings, then thinner liquidity. Tokens where nothing fired are listed by liquidity.
-4. **Post.** One message: the five worst flagged tokens with their top two reasons, up to three with "No major red flags found (not a guarantee)", each linked to its full check on [check.wkalidev.com](https://check.wkalidev.com), and "Data by Coingecko API" at the end.
+4. **Post.** One message: the five worst flagged tokens with their top two reasons, up to three with "No major red flags found (not a guarantee)", each linked to its full check on [check.wkalidev.com](https://check.wkalidev.com), and "Data by CoinGecko API" at the end.
 
 It is built to be trusted without anyone watching:
 

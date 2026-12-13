@@ -200,7 +200,7 @@ export function ResultView({ result }: { result: CheckResult }) {
           </div>
         ) : (
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-            <p>{market?.status === "not_listed" ? "Coingecko lists no pools for this token." : "Market data was not available."}</p>
+            <p>{market?.status === "not_listed" ? "CoinGecko lists no pools for this token." : "Market data was not available."}</p>
             <Attribution />
           </div>
         )}
@@ -223,7 +223,7 @@ export function ResultView({ result }: { result: CheckResult }) {
             <HolderChart holders={holders.holders} />
             <p className="text-xs text-muted">
               Pools and programs (marked “pool”) hold tokens for trading, not for one person.
-              {holders.source === "coingecko" && " Holder data by Coingecko API."}
+              {holders.source === "coingecko" && " Holder data by CoinGecko API."}
             </p>
           </div>
         ) : (
@@ -273,7 +273,7 @@ function Attribution() {
         rel="noopener noreferrer"
         className="underline underline-offset-4 hover:text-foreground"
       >
-        Data by Coingecko API
+        Data by CoinGecko API
       </a>
     </p>
   );

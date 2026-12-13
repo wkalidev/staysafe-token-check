@@ -118,13 +118,13 @@ describe("sortSignals", () => {
 describe("sourceDownMessages", () => {
   it("names each failed source in a fixed order", () => {
     expect(sourceDownMessages({ holders: "rpc", market: "timeout" })).toEqual([
-      "Market data (Coingecko) was unavailable.",
+      "Market data (CoinGecko) was unavailable.",
       "Holder data (Solana RPC) was unavailable.",
     ]);
   });
   it("mentions rate limiting", () => {
     expect(sourceDownMessages({ market: "rate_limited" })).toEqual([
-      "Market data (Coingecko) was unavailable (rate limited).",
+      "Market data (CoinGecko) was unavailable (rate limited).",
     ]);
   });
   it("is empty when nothing failed", () => {

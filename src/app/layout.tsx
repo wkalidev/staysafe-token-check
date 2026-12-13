@@ -12,7 +12,7 @@ const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subset
 const TITLE = "Stay Safe Token Check · wkalidev";
 // Same text as the GitHub repository's About section.
 const DESCRIPTION =
-  "Read-only Solana token risk checker: mint/freeze authority, liquidity, pool age, holder concentration. Data by Coingecko API.";
+  "Read-only Solana token risk checker: mint/freeze authority, liquidity, pool age, holder concentration. Data by CoinGecko API.";
 
 // Icons, the Open Graph image and the Twitter image come from the file conventions in this folder
 // (icon.svg, apple-icon.png, opengraph-image.tsx, twitter-image.tsx). metadataBase makes their URLs, the

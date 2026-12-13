@@ -80,12 +80,12 @@ export function sortSignals<T extends { severity: Severity }>(signals: readonly 
 export type SourceErrors = { market?: string; mint?: string; holders?: string };
 
 const SOURCE_NAME: Record<keyof SourceErrors, string> = {
-  market: "Market data (Coingecko)",
+  market: "Market data (CoinGecko)",
   mint: "On-chain mint data (Solana RPC)",
   holders: "Holder data (Solana RPC)",
 };
 
-/** One line per source that failed, e.g. "Market data (Coingecko) was unavailable." */
+/** One line per source that failed, e.g. "Market data (CoinGecko) was unavailable." */
 export function sourceDownMessages(errors: SourceErrors): string[] {
   return (Object.keys(SOURCE_NAME) as (keyof SourceErrors)[])
     .filter((key) => errors[key] !== undefined)
