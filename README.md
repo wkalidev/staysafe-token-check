@@ -33,7 +33,9 @@ not in the feed gets the generic card. Details in [AUDIT.md](AUDIT.md#4c-report-
 On a desktop the hero is a small 3D scene: a lighthouse whose searchlight sweeps a shoreline of floating blocks.
 Run a check and the beam spins up, locks onto a block, and the block lights up in the verdict's color. It is built
 with three.js from code primitives (no downloaded models or textures), fetched only after the page is usable, paused
-when off screen, and never loaded on phones, under reduced motion or without WebGL: those get the SVG radar.
+when off screen, and never loaded on phones, under reduced motion, without WebGL or on a software renderer (VMs,
+machines without a GPU): those get the SVG radar. If the scene still averages under 30 fps, it hands back to the radar
+for the rest of the visit.
 
 ![The 3D hero reacting to a check](docs/images/hero-3d.gif)
 
