@@ -8,8 +8,8 @@ import "./globals.css";
 // next/font self-hosts the files at build time: no request to Google from the browser.
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
-// Headlines only: a free condensed grotesk (SIL Open Font License), two static weights.
-const display = Barlow_Condensed({ variable: "--font-display-condensed", subsets: ["latin"], weight: ["600", "700"] });
+// Headlines only: a free condensed grotesk (SIL Open Font License), the one bold weight the page uses.
+const display = Barlow_Condensed({ variable: "--font-display-condensed", subsets: ["latin"], weight: "700" });
 
 // Icons, the Open Graph image and the Twitter image come from the file conventions in this folder
 // (icon.svg, apple-icon.png, opengraph-image.tsx, twitter-image.tsx). metadataBase makes their URLs, the
