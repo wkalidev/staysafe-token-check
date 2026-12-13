@@ -1,7 +1,7 @@
 // Decorative inline icons. Always paired with visible text, so they are aria-hidden.
 import type { CheckIcon } from "@/lib/ui/content";
 
-type IconName =
+export type IconName =
   | "octagon"
   | "triangle"
   | "check"
@@ -13,6 +13,19 @@ type IconName =
   | "send"
   | "clipboard"
   | "chevron"
+  | "search"
+  | "activity"
+  | "radar"
+  | "book"
+  | "megaphone"
+  | "bot"
+  | "code"
+  | "flame"
+  | "sparkle"
+  | "mask"
+  | "bulb"
+  | "arrow"
+  | "skull"
   | CheckIcon;
 
 const PATHS: Record<IconName, string> = {
@@ -27,6 +40,20 @@ const PATHS: Record<IconName, string> = {
   send: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
   clipboard: "M9 4h6v3H9zM9 5H6v16h12V5h-3",
   chevron: "m6 9 6 6 6-6",
+  // Home page hub
+  search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35",
+  activity: "M22 12h-4l-3 9L9 3l-3 9H2",
+  radar: "M12 12 19 5M21.9 11A10 10 0 1 1 13 2.1M17.7 9.9A6 6 0 1 1 14.1 6.3M12 12h.01",
+  book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",
+  megaphone: "M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14",
+  bot: "M12 8V4H8M4 8h16v12H4zM2 14h2M20 14h2M9 13v2M15 13v2",
+  code: "m16 18 6-6-6-6M8 6l-6 6 6 6",
+  flame: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3 0 1.38 1.12 2.5 2.5 2.5z",
+  sparkle: "M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2zM19 3v4M21 5h-4",
+  mask: "M2 8c3-2 7-2 10 0 3-2 7-2 10 0v4a10 10 0 0 1-20 0zM7 11h2M15 11h2M9 16c2 1 4 1 6 0",
+  bulb: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  skull: "M12 2a9 9 0 0 0-6 15.7V21h12v-3.3A9 9 0 0 0 12 2zM9 12h.01M15 12h.01M10 21v-3M14 21v-3",
   // "What we check" cards
   key: "M7.5 20a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM10.7 12.3 21 2M17 6l3 3M14.5 8.5l2 2",
   snowflake: "M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9.5 3.5 12 5l2.5-1.5M9.5 20.5 12 19l2.5 1.5M3.5 10.5 5 12l-1.5 2.5M20.5 10.5 19 12l1.5 2.5",
