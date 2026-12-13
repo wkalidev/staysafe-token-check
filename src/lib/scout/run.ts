@@ -85,7 +85,7 @@ export function createScout(deps: ScoutDeps) {
     if (deps.record) {
       await deps.record(checks).catch((err: unknown) => console.error("[scout] feed record failed", { kind: deps.errorKind(err) }));
     }
-    // Nothing checked: "none flagged" would mislead, so say so plainly instead of summarising.
+    // Nothing checked: "none flagged" would mislead, so say so plainly instead of summarizing.
     const summary: Explanation =
       mints.length > 0 && checks.length === 0
         ? { text: "None of today's new tokens could be checked. The scout runs again tomorrow.", source: "rules" }

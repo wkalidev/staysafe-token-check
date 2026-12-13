@@ -1,5 +1,5 @@
-// One emoji per verdict and per severity, shared by the bot, the daily brief and the share text, so a colour
-// always means the same thing. Each emoji always sits next to words: colour is never the only cue.
+// One emoji per verdict and per severity, shared by the bot, the daily brief and the share text, so a color
+// always means the same thing. Each emoji always sits next to words: color is never the only cue.
 import type { Severity, Verdict } from "@/lib/score/types";
 
 export const VERDICT_EMOJI: Record<Verdict, string> = {

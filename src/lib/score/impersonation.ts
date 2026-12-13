@@ -1,7 +1,7 @@
 // Name and symbol impersonation: a token whose name or symbol borrows a famous person, brand, major token or
 // exchange is a common scam pattern, whatever the rest of its on-chain data says. Pure, no I/O.
 //
-// Matching runs on a normalised form so tricks do not slip through: Unicode NFKC (fullwidth and "math bold"
+// Matching runs on a normalized form so tricks do not slip through: Unicode NFKC (fullwidth and "math bold"
 // letters), accents removed, invisible characters removed, Cyrillic/Greek look-alike letters mapped to Latin,
 // camelCase split into words, and basic leetspeak (0→o, 1→i/l, 3→e, 4→a, 5→s, 7→t, $→s, @→a).
 import { KNOWN_ASSETS } from "./known-assets";

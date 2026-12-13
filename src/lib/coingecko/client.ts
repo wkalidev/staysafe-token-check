@@ -55,7 +55,7 @@ function isOutage(err: unknown): boolean {
 
 /**
  * GET a CoinGecko Pro endpoint and validate the JSON body with `schema`.
- * Retries once on 429 and 5xx with backoff and jitter, honouring Retry-After (capped). Behind a circuit
+ * Retries once on 429 and 5xx with backoff and jitter, honoring Retry-After (capped). Behind a circuit
  * breaker: after repeated outages, calls fail fast with kind "unavailable" until a trial call succeeds.
  */
 export async function coingeckoGet<T>(

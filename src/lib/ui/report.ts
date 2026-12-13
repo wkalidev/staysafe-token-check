@@ -54,7 +54,7 @@ export function ruleBasedSummary(signals: readonly UiSignal[], mint: string): st
 export type HolderBar = { key: string; label: string; percentage: number; infrastructure: boolean };
 
 /**
- * Bars for the holder chart: the top holders (labelled when CoinGecko knows them) and one "Everyone else" bar,
+ * Bars for the holder chart: the top holders (labeled when CoinGecko knows them) and one "Everyone else" bar,
  * so the bars always add up to 100%. Percentages are clamped to 0..100.
  */
 export function holderBars(

@@ -26,7 +26,7 @@ export type MintSecurity = {
   /** null = revoked: nobody can freeze holder accounts. */
   freezeAuthority: string | null;
   decimals: number;
-  /** Raw supply in base units, as a decimal string (safe to serialise). */
+  /** Raw supply in base units, as a decimal string (safe to serialize). */
   supply: string;
   /** Token-2022 extension names, e.g. "transferFeeConfig", "permanentDelegate". Empty for SPL Token. */
   extensions: string[];

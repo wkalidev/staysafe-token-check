@@ -11,7 +11,7 @@ describe("icon.svg", () => {
     expect(iconSvg).toContain(`stroke-width="${WK_MARK.strokeWidth}"`);
   });
 
-  it("uses the brand colours and nothing that can run or load", () => {
+  it("uses the brand colors and nothing that can run or load", () => {
     expect(iconSvg).toContain(`fill="${BRAND.ink}"`);
     expect(iconSvg).toContain(`stroke="${BRAND.lime}"`);
     expect(iconSvg).not.toMatch(/<script|<image|<foreignObject|href=|on[a-z]+=/i);

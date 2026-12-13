@@ -79,7 +79,7 @@ describe("truncateAddress / formatAuthority", () => {
 describe("verdict copy", () => {
   const verdicts: Verdict[] = ["high_risk", "caution", "looks_ok", "unknown"];
 
-  it("maps each verdict to a tone and an icon, so colour is never the only signal", () => {
+  it("maps each verdict to a tone and an icon, so color is never the only signal", () => {
     expect(verdicts.map((v) => [verdictCopy(v).tone, verdictCopy(v).icon])).toEqual([
       ["danger", "octagon"],
       ["warning", "triangle"],

@@ -1,5 +1,5 @@
 /**
- * The search card at the top of the centre column: the hero text and the mint input. No photo (it was the page's
+ * The search card at the top of the center column: the hero text and the mint input. No photo (it was the page's
  * largest paint on phones); the animated page background and the card's glow carry the look.
  */
 export function SearchCard({ hero, children }: { hero: React.ReactNode; children: React.ReactNode }) {

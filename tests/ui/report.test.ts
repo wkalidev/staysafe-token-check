@@ -46,7 +46,7 @@ describe("whyItMatters and ruleBasedSummary", () => {
     expect(whyItMatters(sig("toString", "warn"), MINT)).toBe("detail of toString");
   });
 
-  it("summarises the top three, most severe first, without repeats", () => {
+  it("summarizes the top three, most severe first, without repeats", () => {
     const text = ruleBasedSummary(
       [sig("low_liquidity", "warn"), sig("mint_authority_active", "critical"), sig("low_liquidity", "warn")],
       "x".repeat(43),

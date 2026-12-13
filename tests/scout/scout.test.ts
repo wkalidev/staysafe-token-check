@@ -72,7 +72,7 @@ describe("ranking and facts", () => {
     ]);
   });
 
-  it("summarises with words and our own phrases, each finding with its own share, never names or figures", () => {
+  it("summarizes with words and our own phrases, each finding with its own share, never names or figures", () => {
     const facts = scoutFacts(checks);
     expect(facts).toEqual({
       flagged: "most",

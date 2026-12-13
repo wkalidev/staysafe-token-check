@@ -15,7 +15,7 @@ export type HolderRow = {
   address: string;
   label: string | null;
   percentage: number;
-  /** Labelled "LP" by CoinGecko or owned by a program: left out of the concentration figure. */
+  /** Labeled "LP" by CoinGecko or owned by a program: left out of the concentration figure. */
   infrastructure: boolean;
 };
 

@@ -139,7 +139,7 @@ export async function handleUpdateSafely(bot: Bot, update: Update): Promise<void
 let ready: Promise<Bot> | null = null;
 
 /**
- * The webhook's bot, built once per server instance from env and initialised (one getMe call).
+ * The webhook's bot, built once per server instance from env and initialized (one getMe call).
  * Null when the bot is not configured: the web app runs without the Telegram variables.
  */
 export function getBot(): Promise<Bot> | null {

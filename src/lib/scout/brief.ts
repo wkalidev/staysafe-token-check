@@ -27,7 +27,7 @@ export const SCOUT_AI_NOTE = "Summary written by AI from the checks below. It ca
 
 export const BRIEF_FOOTER = "Automated checks, not an audit and not financial advice.";
 
-/** Plain-text title of the brief for a UTC day; also how a retry recognises today's post. */
+/** Plain-text title of the brief for a UTC day; also how a retry recognizes today's post. */
 export function briefMarker(day: string): string {
   return `New-pool scout · ${day}`;
 }

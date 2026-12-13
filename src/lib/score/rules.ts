@@ -40,8 +40,8 @@ export type HolderSnapshot = {
   source: "coingecko" | "rpc";
   top10Share: number;
   /**
-   * CoinGecko only: top 10 share without infrastructure (holders labelled "LP" and, when `ownersChecked`,
-   * addresses owned by a known DEX/perps program). Unlabelled wallets and unknown programs always count.
+   * CoinGecko only: top 10 share without infrastructure (holders labeled "LP" and, when `ownersChecked`,
+   * addresses owned by a known DEX/perps program). Unlabeled wallets and unknown programs always count.
    * null for the RPC source.
    */
   otherShare: number | null;
@@ -49,7 +49,7 @@ export type HolderSnapshot = {
   ownersChecked: boolean;
 };
 
-/** A snapshot with, when known, the rows behind it: used only to recognise documented project wallets. */
+/** A snapshot with, when known, the rows behind it: used only to recognize documented project wallets. */
 export type HolderInput = HolderSnapshot & {
   holders?: readonly { address: string; percentage: number; infrastructure: boolean }[];
 };
@@ -341,7 +341,7 @@ export function volumeToLiquidityRule(market: TokenMarket): Signal | null {
 
 /**
  * CoinGecko source: measured on the top 10 minus infrastructure (pools and known DEX/perps program accounts),
- * so an unlabelled dev wallet always counts. For allowlisted regulated issuers the signal is capped at
+ * so an unlabeled dev wallet always counts. For allowlisted regulated issuers the signal is capped at
  * warn: their top wallets are often the issuer's treasury, which we cannot verify, so we never say so.
  */
 export function holderConcentrationRule(holders: HolderInput, mintAddress?: string): Signal | null {
@@ -369,7 +369,7 @@ export function holderConcentrationRule(holders: HolderInput, mintAddress?: stri
   if (holders.source === "coingecko") {
     const share = holders.otherShare ?? holders.top10Share;
     if (share <= warn) return null;
-    const excluded = holders.ownersChecked ? "pools and programs" : "labelled pools";
+    const excluded = holders.ownersChecked ? "pools and programs" : "labeled pools";
     const regulated = mintAddress ? regulatedIssuer(mintAddress) : null;
     if (regulated) {
       return {
@@ -388,7 +388,7 @@ export function holderConcentrationRule(holders: HolderInput, mintAddress?: stri
         `Above ${base === "critical" ? critical : warn}%. A few wallets can move the price a lot by selling.` +
         (holders.ownersChecked
           ? ""
-          : " On-chain ownership could not be checked, so only pools labelled by CoinGecko were left out."),
+          : " On-chain ownership could not be checked, so only pools labeled by CoinGecko were left out."),
     };
   }
 

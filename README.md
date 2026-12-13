@@ -12,7 +12,7 @@ Paste a Solana token's mint address and see, in a few seconds, what its creator 
 
 ## Live feed
 
-The home page is a live security hub. Its centre column is a forum-style feed of the tokens checked on the site and
+The home page is a live security hub. Its center column is a forum-style feed of the tokens checked on the site and
 by the daily new-pool scout: one thread per token with an identicon drawn from the mint, the name and symbol, a
 verdict pill, NEW (first pool under 24 hours old) / HOT / IMPERSONATION badges, up to three reasons and a link to the full check. Tabs filter it
 (Latest, Flagged, No major red flags, Impersonation) and a toggle shows the scout's tokens only. The side panel counts
@@ -36,7 +36,7 @@ All of this is public onchain, but reading it takes an explorer, a market data s
 | --- | --- | --- |
 | Mint authority | Solana RPC | Whether someone can still create new tokens. On a listed bridged mint (Wormhole WBTC, WETH, WBNB) it is noted as info only when the authority is exactly the bridge's own account; any other authority stays critical |
 | Freeze authority | Solana RPC | Whether someone can freeze holders' tokens |
-| Token-2022 extensions | Solana RPC | Permanent delegate, transfer hook, transfer fee and who can change it, accounts that start frozen, non-transferable and pausable tokens, confidential transfers, changeable displayed balances, mint close authority. An extension we do not recognise is a warning, never ignored |
+| Token-2022 extensions | Solana RPC | Permanent delegate, transfer hook, transfer fee and who can change it, accounts that start frozen, non-transferable and pausable tokens, confidential transfers, changeable displayed balances, mint close authority. An extension we do not recognize is a warning, never ignored |
 | Liquidity | CoinGecko onchain | Total USD in the pools, with spam pools left out |
 | Pool age | CoinGecko onchain | How long the oldest of the top pools has existed |
 | Volume vs liquidity | CoinGecko onchain | Trading far above liquidity, a common wash-trading sign |
@@ -104,7 +104,7 @@ The **new-pool scout** runs on its own once a day and posts a short brief to a T
 
 It is built to be trusted without anyone watching:
 
-- **Every figure comes from the checks.** Reasons are the check's own findings, word for word ("Mint authority is active", "Total liquidity is $4,662", "Top 10 token accounts hold 88.18% of supply"). The optional one-line AI summary sees only words of ours: the share of tokens flagged and the commonest findings, each with its own share ("most", "some"), and never a token name or a number. It goes through the same validator as the bot, with one corrective retry, and falls back to a rule-based sentence. It is labelled as written by AI.
+- **Every figure comes from the checks.** Reasons are the check's own findings, word for word ("Mint authority is active", "Total liquidity is $4,662", "Top 10 token accounts hold 88.18% of supply"). The optional one-line AI summary sees only words of ours: the share of tokens flagged and the commonest findings, each with its own share ("most", "some"), and never a token name or a number. It goes through the same validator as the bot, with one corrective retry, and falls back to a rule-based sentence. It is labeled as written by AI.
 - **Once a day, even if retried.** Each brief is pinned in the channel, and a run first reads the pinned message: if today's brief is there, it stops before spending any API call. The same instance also remembers the last day it posted, and concurrent triggers share one run.
 - **Never public.** `/api/scout` answers only with `Authorization: Bearer <CRON_SECRET>`, compared in constant time. Without `CRON_SECRET` the route does not exist (404).
 - **Untrusted names stay inert.** Token names only appear inside code spans, so a name like `SAFE 100x](https://…)` can neither format the message nor create a link.
@@ -161,13 +161,13 @@ Security was audited before the UI work and gated it: every Critical and High fi
 
 ## AI layer
 
-The bot can add a short explanation after each report and answer follow-up questions. The website shows the rule-based explanation only, labelled as such: an AI call there would be a public, unauthenticated path to the model quota (see the trade-offs in AUDIT.md). It uses Groq's free tier (`openai/gpt-oss-20b` by default). It is optional: without a key, or when Groq is slow (8 second timeout), rate-limited, returns an error or writes an answer the validator rejects, the bot uses its rule-based explanations and glossary. AI text is always labelled as written by AI, and the verdict is never the model's.
+The bot can add a short explanation after each report and answer follow-up questions. The website shows the rule-based explanation only, labeled as such: an AI call there would be a public, unauthenticated path to the model quota (see the trade-offs in AUDIT.md). It uses Groq's free tier (`openai/gpt-oss-20b` by default). It is optional: without a key, or when Groq is slow (8 second timeout), rate-limited, returns an error or writes an answer the validator rejects, the bot uses its rule-based explanations and glossary. AI text is always labeled as written by AI, and the verdict is never the model's.
 
 The prompt tells the model to explain what the findings mean for someone thinking of buying, and what the check cannot see (the team, other programs' logic, whether large holders will sell). It never says a token is "safe".
 
 ## Limitations
 
-- **Token accounts are not wallets.** When CoinGecko has no holder data, the RPC fallback counts token accounts. One person can own several, and pool vaults are included, so the figure is labelled "Top 10 token accounts" and can overstate or understate real concentration.
+- **Token accounts are not wallets.** When CoinGecko has no holder data, the RPC fallback counts token accounts. One person can own several, and pool vaults are included, so the figure is labeled "Top 10 token accounts" and can overstate or understate real concentration.
 - **Pool age is the oldest of the top pools**, the 20 most traded. A token with more pools may have an older one we did not see. The label says which case applies.
 - **Rate limits live in memory**, per server instance, with no shared store. The per-mint CDN cache and the global per-instance limit absorb most abuse; a platform firewall rule is the backstop.
 - **Risk meter, not a score.** The gauge shows which verdict band a token falls in. The checks are rules, not a calibrated probability, so the page never shows a precise-looking number.

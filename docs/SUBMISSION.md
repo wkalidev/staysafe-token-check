@@ -25,7 +25,7 @@ The interesting part is what the model is not allowed to do:
 - The verdict comes from fixed scoring rules. The model sees it as final and cannot change it.
 - Every answer goes through a validator. It is thrown away if it says "safe", gives buy or sell advice, predicts prices, or writes any figure in digits or words, since figures must come from the report itself. An early live answer turned a $1.3M liquidity figure into "about one and a half million dollars"; that answer is now a regression test.
 - Token names are written by whoever made the token. They reach the model only as cleaned, length-capped data in a field marked untrusted, and in Telegram they only appear inside a code span.
-- When the model is off, slow, rate-limited or rejected, the bot falls back to written explanations and a glossary. AI text is always labelled.
+- When the model is off, slow, rate-limited or rejected, the bot falls back to written explanations and a glossary. AI text is always labeled.
 
 It is read-only: no wallet, no signatures, no keys, no transactions.
 

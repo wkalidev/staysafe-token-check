@@ -129,6 +129,6 @@ export function formatTransferFee(fee: FeeFact): string {
  */
 export function holderShareSuffix(h: { top10Share: number; otherShare: number | null; ownersChecked: boolean }): string {
   if (h.otherShare === null || Math.abs(h.otherShare - h.top10Share) < 0.005) return "";
-  const what = h.ownersChecked ? "pools and programs" : "labelled pools";
+  const what = h.ownersChecked ? "pools and programs" : "labeled pools";
   return ` (${formatPercent(h.otherShare)} excluding ${what})`;
 }

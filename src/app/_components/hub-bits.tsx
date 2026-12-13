@@ -12,7 +12,7 @@ export const PILL_TONE: Record<Tone, string> = {
   neutral: "border-border bg-neutral-bg text-neutral",
 };
 
-/** Verdict as colour, icon and text together, so it never relies on colour alone. */
+/** Verdict as color, icon and text together, so it never relies on color alone. */
 export function VerdictPill({ verdict, className = "" }: { verdict: Verdict; className?: string }) {
   const { tone, icon } = verdictCopy(verdict);
   return (

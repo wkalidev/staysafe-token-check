@@ -23,12 +23,12 @@ export function TodayPanel() {
   const [data, setData] = useState<FeedResult | null | "error">(null);
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     fetchFeed({ filter: "latest", source: "all", page: 0 }).then((outcome) => {
-      if (!cancelled) setData(outcome.kind === "ok" ? outcome.result : "error");
+      if (!canceled) setData(outcome.kind === "ok" ? outcome.result : "error");
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, []);
 

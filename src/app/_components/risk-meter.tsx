@@ -3,7 +3,7 @@ import type { SignalCounts } from "@/lib/ui/report";
 import { meterStep } from "@/lib/ui/report";
 
 // A half-circle gauge in four bands. The needle marks the verdict's band, not a computed score: the checks are
-// rules, and a precise-looking number would promise more than they know. Colour is never the only cue: the
+// rules, and a precise-looking number would promise more than they know. Color is never the only cue: the
 // verdict title and the counts sit next to it in text.
 
 const BANDS = ["stroke-ok", "stroke-warning", "stroke-warning", "stroke-danger"] as const;

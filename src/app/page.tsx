@@ -29,7 +29,7 @@ const BUILT_WITH = [
 ] as const;
 
 // icon: official file in public/brand/, decorative (the link text is the accessible name).
-// onDark: the file is white (made for dark backgrounds), so light theme puts it on a dark chip instead of recolouring it.
+// onDark: the file is white (made for dark backgrounds), so light theme puts it on a dark chip instead of recoloring it.
 const FOOTER_LINKS: { label: string; href: string; icon?: string; onDark?: boolean }[] = [
   { label: "Data by CoinGecko API", href: COINGECKO_API_URL },
   { label: "Daily scam alerts", href: TELEGRAM_ALERTS_URL, icon: "/brand/telegram.svg" },
@@ -74,7 +74,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
         </header>
 
-        {/* Centre: tip, search, result, live feed, how it works. */}
+        {/* Center: tip, search, result, live feed, how it works. */}
         <main className="flex min-w-0 flex-col gap-8 lg:py-6">
           <TipBanner />
           {/* useSearchParams needs a Suspense boundary so the rest of the page can prerender. */}
@@ -95,7 +95,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       <footer className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
         <div className="flex flex-col items-center gap-3 border-t border-border py-6 text-center text-muted">
-          {/* Row 1: logos in their original colours, never filtered. Light theme puts them on a dark chip so the white wordmarks stay visible. */}
+          {/* Row 1: logos in their original colors, never filtered. Light theme puts them on a dark chip so the white wordmarks stay visible. */}
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <span className="font-mono text-xs font-normal uppercase tracking-wider text-muted">Built with</span>
             {BUILT_WITH.map((logo) => (
@@ -208,7 +208,7 @@ function Legend() {
   return (
     <section aria-labelledby="legend-title" className={`${GLASS} flex flex-col gap-3 p-4`}>
       <h2 id="legend-title" className="text-base font-semibold">
-        Verdict colours
+        Verdict colors
       </h2>
       <ul className="flex flex-col gap-2">
         {LEGEND.map((row) => {

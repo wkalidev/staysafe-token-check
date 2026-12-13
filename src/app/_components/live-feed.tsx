@@ -58,9 +58,9 @@ export function LiveFeed() {
     setSettled((prev) => (prev && prev.key === key ? { key, value: update(prev.value) } : prev));
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     fetchFeed({ filter, source, page: 0 }, { fresh: reload > 0 }).then((outcome) => {
-      if (cancelled) return;
+      if (canceled) return;
       setNow(Date.now());
       setSettled({
         key,
@@ -71,7 +71,7 @@ export function LiveFeed() {
       });
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [key, filter, source, reload]);
 

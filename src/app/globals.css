@@ -72,7 +72,7 @@
 
 body {
   background-color: var(--background);
-  /* Subtle 32px grid, faded out towards the bottom so long results stay calm. */
+  /* Subtle 32px grid, faded out toward the bottom so long results stay calm. */
   background-image:
     linear-gradient(to bottom, transparent, var(--background) 70%),
     linear-gradient(var(--grid-line) 1px, transparent 1px),
@@ -86,7 +86,7 @@ body {
 }
 
 /*
-  Home page hub background: two soft colour fields that drift very slowly behind everything (transform only, on a
+  Home page hub background: two soft color fields that drift very slowly behind everything (transform only, on a
   fixed layer, so it never repaints the content). Decorative; hidden under reduced motion's static fallback below.
 */
 .hub-bg {

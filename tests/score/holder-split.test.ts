@@ -68,7 +68,7 @@ describe("Wrapped SOL (2 LP labels, Jupiter Perps and Orca owners, 2 unknown pro
     const r = await checkToken(WSOL);
 
     expect(r.data.holders).toMatchObject({ otherShare: 27.2235, ownersChecked: false });
-    expect(holderShareSuffix(r.data.holders!)).toBe(" (27.22% excluding labelled pools)");
+    expect(holderShareSuffix(r.data.holders!)).toBe(" (27.22% excluding labeled pools)");
   });
 });
 
@@ -96,7 +96,7 @@ describe("PYUSD (no labels, its one program-owned holder is not an allowlisted D
   });
 });
 
-describe("scam-like token: one unlabelled dev wallet holds 60%", () => {
+describe("scam-like token: one unlabeled dev wallet holds 60%", () => {
   const holders: CoinGeckoTopHolders = {
     holders: [
       { rank: 1, address: "DevWa11et111111111111111111111111111111111111", label: null, percentage: 60 },
@@ -108,7 +108,7 @@ describe("scam-like token: one unlabelled dev wallet holds 60%", () => {
     lastUpdatedAt: null,
   };
 
-  it("stays critical: unlabelled wallets always count", async () => {
+  it("stays critical: unlabeled wallets always count", async () => {
     setup(SCAM, holders);
     vi.mocked(getOwnerKinds).mockResolvedValue(new Map(holders.holders.map((h) => [h.address, "wallet" as const])));
     const r = await checkToken(SCAM);
