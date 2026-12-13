@@ -73,9 +73,14 @@ export function parseCheckQuery(params: URLSearchParams): string | null {
  * (Vercel overwrites it); behind an untrusted proxy it is spoofable, which only weakens this
  * best-effort limit. All callers without an IP share one bucket.
  */
+/**
+ * The caller's IP for rate limiting. Vercel sets x-vercel-forwarded-for and x-real-ip itself and overwrites a
+ * client-sent X-Forwarded-For, so on Vercel none can be spoofed. They are read in that order; the first
+ * X-Forwarded-For entry is the fallback for other hosts.
+ */
 export function clientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
+  const first = (name: string) => headers.get(name)?.split(",")[0]?.trim();
+  return first("x-vercel-forwarded-for") || first("x-real-ip") || first("x-forwarded-for") || "unknown";
 }
 
 const ERROR_KINDS = new Set([
