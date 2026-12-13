@@ -6,20 +6,31 @@ import { BADGE_TEXT, VERDICT_PILL, identicon } from "@/lib/ui/hub";
 import { Icon } from "./icons";
 
 export const PILL_TONE: Record<Tone, string> = {
-  danger: "border-danger/40 bg-danger-bg text-danger",
-  warning: "border-warning/40 bg-warning-bg text-warning",
-  ok: "border-ok/40 bg-ok-bg text-ok",
-  neutral: "border-border bg-neutral-bg text-neutral",
+  danger: "bg-danger-bg text-danger",
+  warning: "bg-warning-bg text-warning",
+  ok: "bg-ok-bg text-ok",
+  neutral: "bg-neutral-bg text-neutral",
 };
 
-/** Verdict as color, icon and text together, so it never relies on color alone. */
-export function VerdictPill({ verdict, className = "" }: { verdict: Verdict; className?: string }) {
+/** Text color per tone, for stamps and inline marks. */
+export const TONE_TEXT: Record<Tone, string> = {
+  danger: "text-danger",
+  warning: "text-warning",
+  ok: "text-ok",
+  neutral: "text-neutral",
+};
+
+/**
+ * Verdict as an inked stamp: color, icon and words together, so it never relies on color alone.
+ * `size="lg"` is the watch report's stamp, tilted; the default is the small one used in lists.
+ */
+export function VerdictPill({ verdict, size = "sm", className = "" }: { verdict: Verdict; size?: "sm" | "lg"; className?: string }) {
   const { tone, icon } = verdictCopy(verdict);
+  const scale =
+    size === "lg" ? "stamp-tilt gap-2 px-3 py-1.5 text-2xl sm:text-3xl" : "gap-1 border px-1.5 py-0.5 text-sm";
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${PILL_TONE[tone]} ${className}`}
-    >
-      <Icon name={icon} className="size-3.5" />
+    <span className={`stamp inline-flex shrink-0 items-center whitespace-nowrap ${TONE_TEXT[tone]} ${scale} ${className}`}>
+      <Icon name={icon} className={size === "lg" ? "size-6" : "size-3.5"} />
       {VERDICT_PILL[verdict]}
     </span>
   );
@@ -35,7 +46,7 @@ export function Badge({ badge }: { badge: FeedBadge }) {
   const { tone, icon } = BADGE_STYLE[badge];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider ${PILL_TONE[tone]}`}
+      className={`inline-flex items-center gap-1 rounded-sm px-1 font-mono text-[11px] font-semibold tracking-wide ${PILL_TONE[tone]}`}
     >
       <Icon name={icon} className="size-3" />
       {BADGE_TEXT[badge]}
@@ -54,7 +65,7 @@ export function Identicon({ mint, size = 40 }: { mint: string; size?: number }) 
       aria-hidden="true"
       focusable="false"
       shapeRendering="crispEdges"
-      className="shrink-0 rounded-lg border border-border"
+      className="shrink-0 rounded-sm"
       style={{ backgroundColor: `hsl(${hue} 30% 14%)` }}
     >
       {cells.map((on, i) =>
@@ -74,5 +85,5 @@ export function LiveDot() {
   );
 }
 
-export const GLASS =
-  "rounded-xl border border-border/80 bg-surface/75 backdrop-blur-sm shadow-[0_1px_0_0_rgb(255_255_255/0.03)_inset]";
+/** A plain panel, for the few places that need one (errors, empty states). Most structure is lines and space. */
+export const GLASS = "rounded-md border border-border bg-surface";

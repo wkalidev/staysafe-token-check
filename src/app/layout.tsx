@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Barlow_Condensed, Inter, JetBrains_Mono } from "next/font/google";
 import { SITE_URL } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/ui/theme-script";
 import "./globals.css";
@@ -8,6 +8,8 @@ import "./globals.css";
 // next/font self-hosts the files at build time: no request to Google from the browser.
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
+// Headlines only: a free condensed grotesk (SIL Open Font License), two static weights.
+const display = Barlow_Condensed({ variable: "--font-display-condensed", subsets: ["latin"], weight: ["600", "700"] });
 
 const TITLE = "Stay Safe Token Check · wkalidev";
 // Same text as the GitHub repository's About section.
@@ -27,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0d0c",
+  themeColor: "#12110e",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -39,7 +41,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       data-theme="dark"
       // THEME_SCRIPT may switch data-theme before React hydrates <html>.
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${display.variable} h-full antialiased`}
     >
       <head>
         {/*

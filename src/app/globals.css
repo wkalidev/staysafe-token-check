@@ -1,52 +1,54 @@
 @import "tailwindcss";
 
-/* Brand tokens. Dark is the default; [data-theme="light"] on <html> switches. */
+/*
+  "The Watchtower" palette. Warm near-black and paper, off-white ink. Lime is a signal only (verdicts, the primary
+  button, the live dot, focus); amber is the one secondary accent, for warnings. Dark is the default;
+  [data-theme="light"] on <html> switches.
+*/
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #0b0d0c;
-  --surface: #141716;
-  --surface-2: #1c201e;
-  --border: #2a2f2c;
-  --foreground: #eef1ee;
-  --muted: #9aa39d;
+  --background: #12110e;
+  --surface: #1a1915;
+  --surface-2: #23211c;
+  --border: #34312a;
+  --foreground: #f1ece1;
+  --muted: #a9a294;
   --accent: #b8f400;
-  --accent-fg: #0b0d0c;
-  --danger: #ff6b6b;
-  --danger-bg: #2a1414;
-  --warning: #ffb547;
-  --warning-bg: #2a1f0e;
+  --accent-fg: #12110e;
+  --danger: #ff7a5c;
+  --danger-bg: #2b1610;
+  --warning: #f2a93b;
+  --warning-bg: #2a1d0b;
   --ok: #b8f400;
-  --ok-bg: #1a2208;
-  --neutral: #a3aaa6;
-  --neutral-bg: #1c201e;
-  --grid-line: rgb(255 255 255 / 0.035);
-  --blob-opacity: 0.16;
-  --glow: rgb(184 244 0 / 0.12);
+  --ok-bg: #1c2209;
+  --neutral: #b3ac9e;
+  --neutral-bg: #23211c;
+  --grain-opacity: 0.06;
+  --sweep: rgb(184 244 0 / 0.22);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --background: #f7f8f6;
-  --surface: #ffffff;
-  --surface-2: #eef0ec;
-  --border: #d9ddd7;
-  --foreground: #111412;
-  --muted: #5b625d;
-  /* Lime fails contrast as text on white: --accent stays for fills, --ok is a darker lime for text. */
+  --background: #f2eee4;
+  --surface: #f8f5ee;
+  --surface-2: #e8e2d4;
+  --border: #d3cab8;
+  --foreground: #1a1814;
+  --muted: #5b5548;
+  /* Lime fails contrast as text on paper: --accent stays for fills, --ok is a darker lime for text. */
   --accent: #b8f400;
-  --accent-fg: #111412;
-  --danger: #b42318;
-  --danger-bg: #fdecea;
-  --warning: #9a5b00;
-  --warning-bg: #fff4e0;
-  --ok: #4a6b00;
-  --ok-bg: #f1fbd6;
-  --neutral: #59605b;
-  --neutral-bg: #eef0ec;
-  --grid-line: rgb(17 20 18 / 0.05);
-  --blob-opacity: 0.22;
-  --glow: rgb(184 244 0 / 0.22);
+  --accent-fg: #1a1814;
+  --danger: #b0281a;
+  --danger-bg: #f8e3dc;
+  --warning: #8a5300;
+  --warning-bg: #f6e8cc;
+  --ok: #3f5f00;
+  --ok-bg: #e9f2c8;
+  --neutral: #5b5548;
+  --neutral-bg: #e8e2d4;
+  --grain-opacity: 0.08;
+  --sweep: rgb(63 95 0 / 0.2);
 }
 
 @theme inline {
@@ -68,97 +70,65 @@
   --color-neutral-bg: var(--neutral-bg);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
+  --font-display: var(--font-display-condensed);
 }
 
 body {
   background-color: var(--background);
-  /* Subtle 32px grid, faded out toward the bottom so long results stay calm. */
-  background-image:
-    linear-gradient(to bottom, transparent, var(--background) 70%),
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    32px 32px,
-    32px 32px;
-  background-attachment: fixed;
   color: var(--foreground);
 }
 
 /*
-  Home page hub background: two soft color fields that drift very slowly behind everything (transform only, on a
-  fixed layer, so it never repaints the content). Decorative; hidden under reduced motion's static fallback below.
+  Grain: one small SVG noise tile (a data: image, allowed by img-src), fixed over the page at low opacity. Painted
+  once and tiled, never animated; pointer-events none, so it never gets in the way.
 */
-.hub-bg {
+body::before {
+  content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
-  overflow: hidden;
+  z-index: 50;
   pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.hub-bg::before,
-.hub-bg::after {
-  content: "";
-  position: absolute;
-  width: 60vmax;
-  height: 60vmax;
-  border-radius: 9999px;
-  filter: blur(60px);
-  opacity: var(--blob-opacity);
-  animation: drift 38s ease-in-out infinite alternate;
-  will-change: transform;
+
+/* Headlines: the condensed display face, tight and big. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
 }
-.hub-bg::before {
-  top: -25vmax;
-  left: -15vmax;
-  background: radial-gradient(circle, rgb(184 244 0 / 0.55), transparent 65%);
+
+/* Fine line rules for the editorial layout: structure with lines and space, not boxes. */
+.rule {
+  border-top: 1px solid var(--border);
 }
-.hub-bg::after {
-  right: -20vmax;
-  bottom: -30vmax;
-  background: radial-gradient(circle, rgb(56 189 248 / 0.45), transparent 65%);
-  animation-duration: 46s;
-  animation-direction: alternate-reverse;
-}
-@keyframes drift {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(8vmax, 6vmax, 0) scale(1.12);
+
+/*
+  Sticky side rails, only where they fit: on a short screen they scroll with the page instead of hiding their end.
+  One page scroll everywhere: neither rail has a scrollbar of its own.
+*/
+@media (min-width: 1024px) and (min-height: 720px) {
+  .rail {
+    position: sticky;
+    top: 0;
+    align-self: start;
   }
 }
 
-/* Search card: a lime glow in the top corner, inside the card so it never touches text contrast. */
-.search-card-glow {
-  background:
-    radial-gradient(120% 80% at 100% 0%, var(--glow), transparent 55%),
-    radial-gradient(80% 60% at 0% 100%, rgb(56 189 248 / 0.06), transparent 60%);
+/* Verdict stamp: inked border, condensed capitals, a slight tilt. The words carry the meaning, color repeats it. */
+.stamp {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  line-height: 1;
 }
-
-/* Telegram call to action: a stronger tint than other cards. */
-.channel-card {
-  background:
-    radial-gradient(120% 100% at 100% 0%, var(--glow), transparent 60%),
-    var(--surface);
-}
-
-/* Feed threads and stat tiles: a soft glow and a 2px lift on hover. */
-.thread,
-.stat-tile {
-  transition:
-    transform 150ms ease,
-    box-shadow 150ms ease,
-    border-color 150ms ease;
-}
-.thread:hover,
-.thread:focus-within {
-  border-color: color-mix(in srgb, var(--ok) 35%, var(--border));
-  box-shadow: 0 10px 30px -14px var(--glow), 0 0 0 1px var(--glow);
-  transform: translateY(-2px);
-}
-.stat-tile:hover {
-  border-color: color-mix(in srgb, var(--ok) 30%, var(--border));
+.stamp-tilt {
+  transform: rotate(-3deg);
 }
 
 /* "Live" dot: one ring expanding and fading out. */
@@ -174,10 +144,65 @@ body {
   animation: live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-/* Tip banner: each new tip fades in. */
+/* Tip line: each new tip fades in. */
 .tip-text {
   display: inline;
   animation: scan-in 320ms ease-out both;
+}
+
+/*
+  Radar. The sweep turns on the compositor (transform only); blocks on the shoreline light up as it passes
+  (opacity only, each delayed by its angle, set in --delay). [data-scanning] while a check runs: the sweep speeds
+  up and a ring pulses out once per turn. Under reduced motion everything stands still (see the end of the file).
+*/
+.radar-sweep {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+  animation: radar-turn 6s linear infinite;
+}
+@keyframes radar-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.radar-blip {
+  opacity: 0;
+  animation: radar-blip 6s linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes radar-blip {
+  0% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+  }
+}
+.radar-pulse {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+  opacity: 0;
+}
+[data-scanning] .radar-sweep,
+[data-scanning] .radar-blip {
+  animation-duration: 1.5s;
+}
+[data-scanning] .radar-blip {
+  animation-delay: calc(var(--delay, 0s) / 4);
+}
+[data-scanning] .radar-pulse {
+  animation: radar-pulse 1.5s ease-out infinite;
+}
+@keyframes radar-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(0.15);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
 }
 
 /* Footer logos: official dark-background files on the dark page as is; on a dark chip in light theme. */
@@ -192,21 +217,6 @@ body {
 .icon-chip {
   padding: 2px;
   border-radius: 9999px;
-}
-
-/* Faint lime glow behind the input. Decorative: sits under content, never affects contrast of text. */
-.glow {
-  position: relative;
-  isolation: isolate;
-}
-.glow::before {
-  content: "";
-  position: absolute;
-  inset: -40px -24px;
-  z-index: -1;
-  background: radial-gradient(ellipse at center, var(--glow), transparent 65%);
-  filter: blur(8px);
-  pointer-events: none;
 }
 
 /* Scan-style reveal: each line fades in after the one before. Set --i on each item. */
@@ -235,30 +245,6 @@ body {
   Everything below is switched off by the prefers-reduced-motion block at the end of this file.
 */
 
-/* 3a. Check button: soft lime pulse while the input holds a valid mint. Animates a pseudo-element's opacity. */
-@keyframes pulse-lime {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-.pulse-lime {
-  position: relative;
-}
-.pulse-lime::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 4px rgb(184 244 0 / 0.25), 0 0 18px 2px rgb(184 244 0 / 0.3);
-  opacity: 0;
-  pointer-events: none;
-  animation: pulse-lime 2.5s ease-in-out infinite;
-}
-
 /* 3b. Loading: thin lime line sweeping left to right across the input. */
 @keyframes sweep {
   from {
@@ -273,7 +259,6 @@ body {
   inset: 0;
   pointer-events: none;
   border-right: 2px solid var(--accent);
-  box-shadow: 6px 0 14px -4px var(--glow);
   animation: sweep 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
@@ -371,13 +356,14 @@ body {
     opacity: 1 !important;
   }
   .scan-sweep,
-  .pulse-lime::after,
   .flash-danger::after,
-  .live-ping {
+  .live-ping,
+  .radar-blip,
+  .radar-pulse {
     display: none;
   }
-  .thread:hover,
-  .thread:focus-within {
-    transform: none;
+  /* The sweep stays as a still wedge, pointing up and to the right. */
+  .radar-sweep {
+    transform: rotate(40deg);
   }
 }
