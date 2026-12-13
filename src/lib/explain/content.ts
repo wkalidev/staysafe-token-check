@@ -5,6 +5,7 @@
 import type { TokenCheck } from "@/lib/score/check";
 import { bridgeOf } from "@/lib/score/known-assets";
 import { regulatedIssuer } from "@/lib/score/regulated";
+import { establishedToken } from "@/lib/score/established";
 import type { Signal, SignalId } from "@/lib/score/types";
 import { sortSignals } from "@/lib/ui/format";
 
@@ -92,7 +93,18 @@ export function bridgeExplanation(bridge: string): string {
 
 const BRIDGE_IDS: ReadonlySet<SignalId> = new Set(["mint_authority_active", "freeze_authority_active"]);
 
+/** A verified established project (see established.ts): its own treasury and reserves hold the power. */
+export function establishedMintExplanation(project: string): string {
+  return `${project}'s treasury multisig can still create new tokens. Using it takes the signers' approval under ${project} governance, not one developer's click, but supply is not fixed by code. You are trusting ${project} governance.`;
+}
+export function establishedHoldersExplanation(project: string): string {
+  return `The big balances belong to ${project} itself: reserves, treasury and staking that it documents publicly. They can still move, so watch for large unlocks or sales, but they are not an anonymous whale.`;
+}
+
 export function explainSignal(signal: Signal, mint: string): string {
+  const project = signal.severity === "info" ? establishedToken(mint) : null;
+  if (project && signal.id === "mint_authority_active") return establishedMintExplanation(project.project);
+  if (project && signal.id === "holder_concentration") return establishedHoldersExplanation(project.project);
   if (signal.severity === "info" && REGULATED_IDS.has(signal.id) && regulatedIssuer(mint)) {
     if (signal.id === "mint_authority_active") return REGULATED_MINT_EXPLANATION;
     if (signal.id === "freeze_authority_active") return REGULATED_FREEZE_EXPLANATION;

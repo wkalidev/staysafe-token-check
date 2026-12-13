@@ -3,6 +3,7 @@ import type { MintSecurity, TransferFee } from "@/lib/solana/mint";
 import { extensionRules } from "./extensions";
 import { CATEGORY_TEXT, detectImpersonation } from "./impersonation";
 import { bridgeOf, copiedAsset, type Bridge } from "./known-assets";
+import { establishedToken, type EstablishedToken } from "./established";
 import { regulatedIssuer } from "./regulated";
 import type { Severity, Signal, SignalId, Verdict } from "./types";
 
@@ -48,6 +49,11 @@ export type HolderSnapshot = {
   ownersChecked: boolean;
 };
 
+/** A snapshot with, when known, the rows behind it: used only to recognise documented project wallets. */
+export type HolderInput = HolderSnapshot & {
+  holders?: readonly { address: string; percentage: number; infrastructure: boolean }[];
+};
+
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const pct = (n: number) => `${Number(n.toFixed(2))}%`;
 
@@ -74,8 +80,23 @@ function holdingBridge(mint: MintSecurity, power: "mint" | "freeze"): Bridge | n
   return expected !== null && actual === expected ? bridge : null;
 }
 
+/** The established project, only when the mint authority is exactly the account it documents. */
+function holdingProject(mint: MintSecurity): EstablishedToken | null {
+  const project = establishedToken(mint.mint);
+  return project?.mintAuthority && project.mintAuthority.address === mint.mintAuthority ? project : null;
+}
+
 export function mintAuthorityRule(mint: MintSecurity): Signal | null {
   if (mint.mintAuthority === null) return null;
+  const project = holdingProject(mint);
+  if (project?.mintAuthority) {
+    return {
+      id: "mint_authority_active",
+      severity: "info",
+      label: `Mint authority held by the ${project.project} treasury`,
+      detail: `${project.mintAuthority.holder} can still create new ${project.symbol}. That is a governance decision, not a single developer's switch, but it is a power you rely on ${project.project} not to misuse.`,
+    };
+  }
   const regulated = regulatedIssuer(mint.mint);
   if (regulated) {
     return {
@@ -323,8 +344,27 @@ export function volumeToLiquidityRule(market: TokenMarket): Signal | null {
  * so an unlabelled dev wallet always counts. For allowlisted regulated issuers the signal is capped at
  * warn: their top wallets are often the issuer's treasury, which we cannot verify, so we never say so.
  */
-export function holderConcentrationRule(holders: HolderSnapshot, mintAddress?: string): Signal | null {
+export function holderConcentrationRule(holders: HolderInput, mintAddress?: string): Signal | null {
   const { warn, critical } = THRESHOLDS.top10SharePct;
+
+  const project = mintAddress ? establishedToken(mintAddress) : null;
+  if (project && holders.holders) {
+    const share = holders.source === "coingecko" ? (holders.otherShare ?? holders.top10Share) : holders.top10Share;
+    const documented = new Set(project.wallets.map((w) => w.address));
+    const inProjectWallets = holders.holders
+      .filter((h) => !h.infrastructure && documented.has(h.address))
+      .reduce((sum, h) => sum + h.percentage, 0);
+    const rest = share - inProjectWallets;
+    // Only the documented wallets are left out; if anyone else still holds too much, the usual rule applies.
+    if (share > warn && inProjectWallets > 0 && rest <= warn) {
+      return {
+        id: "holder_concentration",
+        severity: "info",
+        label: `${pct(inProjectWallets)} of supply sits in documented ${project.project} wallets`,
+        detail: `The top 10 hold ${pct(share)}. ${project.holdersSummary} The other top holders own ${pct(Math.max(0, rest))}.`,
+      };
+    }
+  }
 
   if (holders.source === "coingecko") {
     const share = holders.otherShare ?? holders.top10Share;
@@ -430,7 +470,7 @@ export type RuleInput = {
   address?: string;
   mint: MintSecurity | null;
   market: TokenMarketResult | null;
-  holders: HolderSnapshot | null;
+  holders: HolderInput | null;
 };
 
 /** Runs every rule on the data that is available. Missing inputs simply skip their rules. */
