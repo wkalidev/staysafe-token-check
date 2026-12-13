@@ -10,6 +10,19 @@ Paste a Solana token's mint address and see, in a few seconds, what its creator 
 
 ![Home page, desktop](docs/images/home-desktop.png)
 
+## Live feed
+
+The home page is a live security hub. Its centre column is a forum-style feed of the tokens checked on the site and
+by the daily new-pool scout: one thread per token with an identicon drawn from the mint, the name and symbol, a
+verdict pill, NEW / HOT / IMPERSONATION badges, up to three reasons and a link to the full check. Tabs filter it
+(Latest, Flagged, No major red flags, Impersonation) and a toggle shows the scout's tokens only. The side panel counts
+the last 24 hours and keeps a hall of shame of the five worst new tokens.
+
+There is nothing visitors can post. Every record is built by our code from a finished check, holds no personal data
+(no IP, no wallet, nothing about who ran the check) and is served read-only by `/api/feed`, rate limited and cached
+for 60 seconds. Token names are hostile input: they are cleaned, shortened, withheld when they carry a link and never
+rendered as HTML; token images are never loaded. Details in [AUDIT.md](AUDIT.md#4b-live-feed-apifeed-added-after-the-audit).
+
 ## The problem
 
 Most people who lose money on new Solana tokens never had a chance to see it coming. A creator who keeps the mint authority can print new supply and sell it into the pool. A creator who keeps the freeze authority can lock your tokens so you can never sell. And a token can look liquid when the "liquidity" is a spam pool priced against a fake coin, so the first real sale finds almost nothing on the other side.
@@ -206,6 +219,8 @@ npm run dev
 | `STAYSAFE_LLM_MODEL` | no | Groq model (default `openai/gpt-oss-20b`) |
 | `CRON_SECRET` | for the scout | At least 16 characters. Vercel Cron sends it; manual runs must too |
 | `SCOUT_CHANNEL_ID` | for the scout | `@channelname` or `-100…` id of the channel the bot posts the brief to |
+| `KV_REST_API_URL` | no | Upstash Redis REST URL for the live feed (https). Without it the feed is kept per instance |
+| `KV_REST_API_TOKEN` | no | Upstash Redis REST token for the live feed |
 
 All variables are server side; there are no `NEXT_PUBLIC_` variables.
 
@@ -216,7 +231,7 @@ npm run scan:secrets && npm run lint && npm run typecheck && npm test
 npm run build && npm run check:bundle
 ```
 
-There are over 650 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are over 700 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 

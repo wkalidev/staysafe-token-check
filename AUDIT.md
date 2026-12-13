@@ -88,6 +88,31 @@ headers, so browsers block cross-origin reads), SSRF (no URL from data is ever f
 - **In-memory rate limits.** No shared store (KV/Redis) is configured, so limits are per serverless instance. The
   per-mint caches (instance and CDN) and the Vercel firewall rule cover the gap.
 
+## 4b. Live feed (`/api/feed`), added after the audit
+
+The home page shows a feed of recent verdicts. It was designed against the same threat model:
+
+- **No user-generated content.** Visitors cannot post, comment, like or type anything that is shown to others. The
+  feed only holds records our own code builds from finished checks (`src/lib/feed/item.ts`).
+- **No personal data.** A record holds the mint, the token's cleaned name and symbol, the verdict, up to three of our
+  own reasons, two timestamps and a count. The IP, user agent and anything else about the caller never reach the
+  recorder, so they cannot be stored. An address that is not a mint (a pasted wallet) is never recorded.
+- **Feed poisoning.** Token names are attacker-chosen. A visitor's check is only recorded when CoinGecko lists the
+  token (creating a listed pool costs money; minting an unlisted token is free). Names are cleaned at ingest (F6),
+  capped at 40 characters, and withheld entirely when they carry a link, domain or @handle. They are rendered as
+  React text nodes, never as HTML, and token images or metadata URLs are never loaded: avatars are identicons drawn
+  from the mint. The impersonation flag is shown on the card.
+- **Abuse and cost.** `/api/feed` is read only, has its own per-IP limit (60 a minute) plus the global limit, a strict
+  query schema (unknown tab, repeated parameter or page out of range: 400) and a 60-second CDN cache; errors and
+  429s are `no-store`. Writes are batched to one every 30 seconds per instance, a mint is skipped for ten minutes
+  after it is recorded, and the list is capped at 200 items, so a flood of checks costs the store almost nothing.
+- **Store.** Optional Upstash Redis over REST (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, server-only, https only). The
+  token travels in a header, never a URL; errors are logged by kind. Stored records are validated one by one with
+  zod on read, and the browser validates the response again with zod/mini before rendering.
+- **Accepted trade-offs.** The whole list is one value written back after a merge: two instances writing in the same
+  moment can drop one batch. Without the Redis variables the feed lives in each instance's memory. Neither affects
+  verdicts, which never read the feed.
+
 ## 5. Red-team log
 
 Run on 2026-12-13 after the fixes, against a local production build (`next build && next start`) with the
