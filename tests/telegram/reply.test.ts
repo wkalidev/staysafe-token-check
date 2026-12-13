@@ -122,7 +122,7 @@ describe("formatCheckReply", () => {
     const text = formatCheckReply(check({ verdict: "looks_ok", signals: [] }));
     const lines = text.split("\n");
     expect(lines.slice(0, 2)).toEqual([
-      "🟢 *No major red flags found*",
+      "🟢 *No major red flags found \\(not a guarantee\\)*",
       escapeMarkdownV2("None of our automated checks fired. This is not an audit and does not rule out risk."),
     ]);
     expect(text).not.toContain("Top signals:");

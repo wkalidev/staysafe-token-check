@@ -47,6 +47,7 @@ const FINDING_PHRASE: Partial<Record<SignalId, string>> = {
   holder_concentration: "concentrated holders",
   holders_unchecked: "holders that could not be checked",
   copycat_name: "names copied from well-known assets",
+  impersonation: "names borrowed from famous people or brands",
 };
 
 // Every candidate comes from a pool created in the last 24 hours, as the brief says: "the oldest pool is under
@@ -153,7 +154,7 @@ export function formatBrief({ day, candidates, checks, failed, summary }: BriefI
   }
 
   if (passed.length > 0) {
-    lines.push("", `*${escapeMarkdownV2("No major red flags (not an audit)")}*`);
+    lines.push("", `*${escapeMarkdownV2("No major red flags found (not a guarantee)")}*`);
     for (const c of passed.slice(0, BRIEF_LIMITS.passed)) lines.push(tokenLine(c, "🟢"));
   }
 

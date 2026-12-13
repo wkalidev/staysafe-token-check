@@ -111,7 +111,7 @@ describe("formatBrief", () => {
   });
 
   it("lists the passed tokens as no major red flags, not an audit", () => {
-    expect(text(brief)).toContain("*No major red flags (not an audit)*");
+    expect(text(brief)).toContain("*No major red flags found (not a guarantee)*");
     expect(text(brief)).toContain("🟢 `Deep pool (TST)`");
   });
 

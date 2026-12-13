@@ -1,6 +1,7 @@
 import type { TokenMarket, TokenMarketResult } from "@/lib/coingecko/market";
 import type { MintSecurity, TransferFee } from "@/lib/solana/mint";
 import { extensionRules } from "./extensions";
+import { CATEGORY_TEXT, detectImpersonation } from "./impersonation";
 import { bridgeOf, copiedAsset, type Bridge } from "./known-assets";
 import { regulatedIssuer } from "./regulated";
 import type { Severity, Signal, SignalId, Verdict } from "./types";
@@ -380,6 +381,38 @@ export function copycatNameRule(market: TokenMarket, mintAddress: string): Signa
   };
 }
 
+export const IMPERSONATION_LABEL = "Name copies a well-known person/brand — common scam pattern";
+
+/**
+ * A name or symbol borrowing a famous person, brand, major token or exchange (see impersonation-terms.ts), or
+ * mixing look-alike letters from other alphabets. Skipped when copycatNameRule already fired, which says it
+ * more precisely. computeVerdict never lets this read as clear.
+ */
+export function impersonationRule(market: TokenMarket, mintAddress: string): Signal | null {
+  if (!market.token || copiedAsset(mintAddress, market.token)) return null;
+  const found = detectImpersonation(mintAddress, market.token);
+  if (!found) return null;
+  if (found.kind === "mixed_script") {
+    return {
+      id: "impersonation",
+      severity: "warn",
+      label: "Name mixes look-alike letters from different alphabets",
+      detail:
+        "A word in the name or symbol mixes Latin letters with Cyrillic or Greek ones that look the same, a common trick to pass a token off as a famous one.",
+    };
+  }
+  const { term, lookalike } = found;
+  return {
+    id: "impersonation",
+    severity: "warn",
+    label: IMPERSONATION_LABEL,
+    detail:
+      `The name or symbol uses ${term.display} (${CATEGORY_TEXT[term.category]}), but this is not an official token of theirs. ` +
+      "Scam tokens borrow famous names to look official or connected." +
+      (lookalike ? " It also uses look-alike letters from another alphabet." : ""),
+  };
+}
+
 export function notListedRule(market: TokenMarketResult): Signal | null {
   if (market.status !== "not_listed") return null;
   return {
@@ -417,7 +450,7 @@ export function evaluateRules({ address, mint, market, holders }: RuleInput): Si
     results.push(notListedRule(market));
     if (market.status === "listed") {
       results.push(liquidityRule(market), implausiblePoolsRule(market), poolAgeRule(market), volumeToLiquidityRule(market));
-      if (mintAddress) results.push(copycatNameRule(market, mintAddress));
+      if (mintAddress) results.push(copycatNameRule(market, mintAddress), impersonationRule(market, mintAddress));
     }
   }
   if (holders) results.push(holderConcentrationRule(holders, mint?.mint));
@@ -444,9 +477,14 @@ export function holdersUncheckedRule(market: TokenMarketResult | null, holdersCh
 /**
  * Warnings that are enough on their own for "caution": each one means the token can never read as clear.
  * holders_unchecked: too new to judge without its holders. unknown_extension: a Token-2022 extension we
- * cannot evaluate.
+ * cannot evaluate. copycat_name and impersonation: a borrowed famous name is a scam pattern on its own.
  */
-export const CAUTION_ON_ITS_OWN: ReadonlySet<SignalId> = new Set(["holders_unchecked", "unknown_extension"]);
+export const CAUTION_ON_ITS_OWN: ReadonlySet<SignalId> = new Set([
+  "holders_unchecked",
+  "unknown_extension",
+  "copycat_name",
+  "impersonation",
+]);
 
 /**
  * Evidence escalates, missing data never clears:

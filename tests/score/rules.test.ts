@@ -221,8 +221,11 @@ describe("wording", () => {
   });
 
   it("verdict texts never read as a guarantee", () => {
+    // "not a guarantee" is the one allowed use of the word: it says the opposite of a promise.
+    const NEGATED = /\(not a guarantee\)/g;
+    expect(VERDICT_TEXT.looks_ok.title).toBe("No major red flags found (not a guarantee)");
     for (const { title, note } of Object.values(VERDICT_TEXT)) {
-      expect(title).not.toMatch(BANNED);
+      expect(title.replace(NEGATED, "")).not.toMatch(BANNED);
       expect(note).not.toMatch(BANNED);
     }
     expect(VERDICT_TEXT.looks_ok.note).toMatch(/not an audit/);

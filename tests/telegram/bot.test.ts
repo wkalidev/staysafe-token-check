@@ -168,7 +168,7 @@ describe("commands", () => {
     expect(check).toHaveBeenCalledWith(MINT);
     expect(calls.map((c) => c.method)).toEqual(["sendChatAction", "sendMessage", "sendMessage"]);
     const report = String(sent()[0]?.payload.text);
-    expect(report).toContain("🟢 *No major red flags found*");
+    expect(report).toContain("🟢 *No major red flags found \\(not a guarantee\\)*");
     expect(report).toContain(`?mint\\=${MINT}`);
     expect(sent()[0]?.payload).toMatchObject({ parse_mode: "MarkdownV2", link_preview_options: { is_disabled: true } });
     // No key: the rule-based explanation, with no AI note.

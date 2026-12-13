@@ -51,6 +51,8 @@ export const SIGNAL_EXPLANATIONS: Record<SignalId, string> = {
     "Holder data could not be loaded, so we cannot tell whether a few wallets control most of the supply. Without it the check gives no clear result.",
   copycat_name:
     "The token uses the name or symbol of a well-known asset, but it is not that asset's official token. Copies borrow a famous name so buyers think they are getting the real thing.",
+  impersonation:
+    "The name or symbol borrows a famous person, brand, major token or exchange, or mixes look-alike letters to copy one. This is one of the most common scam patterns: the famous name is not connected to this token.",
   not_listed:
     "No trading pool was found for this token on CoinGecko, so there is no liquidity or market data to check.",
   not_a_mint:

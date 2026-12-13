@@ -24,6 +24,7 @@ export type SignalId =
   | "holders_unchecked"
   | "holders_unavailable"
   | "copycat_name"
+  | "impersonation"
   | "not_listed"
   | "not_a_mint"
   | "mint_data_unavailable"
@@ -49,7 +50,7 @@ export const VERDICT_TEXT: Record<Verdict, { title: string; note: string }> = {
     note: "Several warning signals were found. Look closer before interacting.",
   },
   looks_ok: {
-    title: "No major red flags found",
+    title: "No major red flags found (not a guarantee)",
     note: "None of our automated checks fired. This is not an audit and does not rule out risk.",
   },
   unknown: {
