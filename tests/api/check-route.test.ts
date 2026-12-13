@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, GET, PATCH, POST, PUT } from "@/app/api/check/route";
-import { ATTRIBUTION, CHECK_RATE_LIMIT, checkRateLimiter } from "@/lib/api/check";
+import { ATTRIBUTION, CHECK_RATE_LIMIT, GLOBAL_RATE_LIMIT, checkRateLimiter, globalRateLimiter } from "@/lib/api/check";
 import { CoinGeckoError } from "@/lib/coingecko/client";
 import { checkToken, type TokenCheck } from "@/lib/score/check";
 import { SolanaDataError } from "@/lib/solana/rpc";
@@ -47,6 +47,7 @@ let logged: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.resetAllMocks();
   checkRateLimiter.reset();
+  globalRateLimiter.reset();
   check.mockResolvedValue(tokenCheck());
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -110,6 +111,30 @@ describe("GET /api/check", () => {
     expect(Number(res.headers.get("Retry-After"))).toBeLessThanOrEqual(60);
     expect(await res.json()).toEqual({ error: "Too many requests. Try again shortly." });
     expect(check).toHaveBeenCalledTimes(CHECK_RATE_LIMIT.limit);
+  });
+
+  it(`security F7: a global limit of ${GLOBAL_RATE_LIMIT.limit} per minute caps many IPs together`, async () => {
+    for (let i = 0; i < GLOBAL_RATE_LIMIT.limit; i++) {
+      expect((await GET(request(`?mint=${MINT}`, `10.1.${Math.floor(i / 250)}.${i % 250}`))).status).toBe(200);
+    }
+    const res = await GET(request(`?mint=${MINT}`, "192.0.2.99"));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(check).toHaveBeenCalledTimes(GLOBAL_RATE_LIMIT.limit);
+  });
+
+  it("security F7: a finished check is cached by the CDN per mint; errors never are", async () => {
+    const ok = await GET(request(`?mint=${MINT}`));
+    expect(ok.headers.get("Cache-Control")).toBe("public, max-age=0, s-maxage=60, stale-while-revalidate=60");
+
+    check.mockResolvedValue(tokenCheck({ data: { ...tokenCheck().data, errors: { market: "timeout" } } }));
+    const partial = await GET(request(`?mint=${MINT}`));
+    expect(partial.headers.get("Cache-Control")).toBe("public, max-age=0, s-maxage=15, stale-while-revalidate=15");
+
+    expect((await GET(request("?mint=bad"))).headers.get("Cache-Control")).toBe("no-store");
+    check.mockRejectedValue(new Error("down"));
+    expect((await GET(request(`?mint=${MINT}`))).headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("rate limits per IP, and counts invalid requests too", async () => {

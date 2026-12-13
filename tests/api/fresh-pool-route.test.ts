@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "@/app/api/fresh-pool/route";
-import { ATTRIBUTION, CHECK_RATE_LIMIT, checkRateLimiter } from "@/lib/api/check";
+import { ATTRIBUTION, CHECK_RATE_LIMIT, checkRateLimiter, globalRateLimiter } from "@/lib/api/check";
 import { CoinGeckoError } from "@/lib/coingecko/client";
 import { getFreshPoolMints } from "@/lib/coingecko/new-pools";
 
@@ -22,6 +22,7 @@ let logged: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.resetAllMocks();
   checkRateLimiter.reset();
+  globalRateLimiter.reset();
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => logged.mockRestore());
@@ -32,6 +33,8 @@ describe("GET /api/fresh-pool", () => {
     const res = await GET(request());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ mint: A, attribution: ATTRIBUTION });
+    // A random pick: never stored by a browser or the CDN.
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("404 when no recent pool qualifies", async () => {
