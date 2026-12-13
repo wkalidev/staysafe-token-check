@@ -32,6 +32,9 @@ const VIDEO = { width: 1920, height: 1080 };
 /** Pause between flows, so captures never come close to the rate limit. */
 const BETWEEN_FLOWS_MS = 8_000;
 
+/** Same value as FORCE_3D_KEY in src/lib/ui/scene-gate.ts (tests/ui/scene-gate.test.ts keeps them equal). */
+const FORCE_3D_KEY = "staysafe:force-3d";
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function newContext(browser: Browser, viewport: { width: number; height: number }, video?: string) {
@@ -46,7 +49,19 @@ async function newContext(browser: Browser, viewport: { width: number; height: n
   });
   // Dark theme regardless of anything saved: the site reads this key before first paint.
   await context.addInitScript(() => localStorage.setItem("theme", "dark"));
+  // This browser renders WebGL in software (SwiftShader), which the site rightly skips for visitors. For the README
+  // the desktop shots force the 3D hero; the flag lives in this context's sessionStorage only.
+  if (!mobile) await context.addInitScript((key) => sessionStorage.setItem(key, "1"), FORCE_3D_KEY);
   return context;
+}
+
+/** Desktop: moves the mouse (the 3D hero loads at the first move) and waits until the scene has faded in. */
+async function heroScene(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 1024) return;
+  await page.mouse.move(600, 320);
+  await page.mouse.move(820, 420, { steps: 4 });
+  await page.locator("#check canvas").waitFor({ state: "attached", timeout: 30_000 });
+  await sleep(2_500);
 }
 
 /** Waits until finite CSS animations are done (looping ones, like the hero's slow zoom, are skipped). */
@@ -78,7 +93,8 @@ async function revealAll(page: Page) {
 
 async function shot(page: Page, name: string, fullPage: boolean) {
   await settle(page);
-  const raw = await page.screenshot({ fullPage, animations: "disabled", caret: "hide" });
+  // Software WebGL makes each frame slow, so screenshots get a generous timeout.
+  const raw = await page.screenshot({ fullPage, animations: "disabled", caret: "hide", timeout: 180_000 });
   const file = join(IMAGES, `${name}.png`);
   await sharp(raw).png({ compressionLevel: 9, palette: true, quality: 90, effort: 10 }).toFile(file);
   console.log(`  ${file.replace(ROOT, ".")}`);
@@ -93,11 +109,13 @@ async function screenshots(browser: Browser) {
     const page = await context.newPage();
 
     await page.goto(SITE, { waitUntil: "networkidle" });
+    await heroScene(page);
     await shot(page, `home-${suffix}`, false);
 
     for (const [name, mint] of [["wsol", MINTS.wsol], ["usdc", MINTS.usdc], ["bonk", MINTS.bonk]] as const) {
       await page.goto(`${SITE}/?mint=${mint}`, { waitUntil: "networkidle" });
       await verdict(page);
+      await heroScene(page);
       await revealAll(page);
       await shot(page, `${name}-${suffix}`, true);
       await sleep(1_500);
@@ -112,6 +130,7 @@ async function screenshots(browser: Browser) {
       await page.goto(`${SITE}/?mint=${fresh}`, { waitUntil: "networkidle" });
       await verdict(page);
     }
+    await heroScene(page);
     await revealAll(page);
     await shot(page, `fresh-pool-${suffix}`, true);
     await context.close();
@@ -246,7 +265,8 @@ async function clips(browser: Browser) {
 async function main() {
   const args = new Set(process.argv.slice(2));
   const all = !args.has("--shots") && !args.has("--clips");
-  const browser = await chromium.launch();
+  // SwiftShader gives the headless browser WebGL, so the desktop shots can show the 3D hero.
+  const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   try {
     if (all || args.has("--shots")) {
       console.log("Screenshots:");

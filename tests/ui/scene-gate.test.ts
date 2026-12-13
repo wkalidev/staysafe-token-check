@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   FORCE_3D_KEY,
@@ -134,3 +135,9 @@ describe("software renderers", () => {
   });
 });
 
+describe("capture script", () => {
+  it("forces the 3D hero with the same key the site reads", () => {
+    const script = readFileSync("scripts/capture.ts", "utf8");
+    expect(script).toContain(`const FORCE_3D_KEY = "${FORCE_3D_KEY}";`);
+  });
+});
