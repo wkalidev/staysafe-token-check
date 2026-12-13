@@ -1,4 +1,5 @@
 // Pure display helpers for the checker UI. No React, no server-only imports: safe in the browser.
+import { prioritizeReasons } from "@/lib/score/reason-order";
 import { VERDICT_TEXT, type Severity, type Verdict } from "@/lib/score/types";
 
 export const EMPTY = "—";
@@ -70,11 +71,12 @@ export function verdictCopy(verdict: Verdict): VerdictCopy {
   return { ...VERDICT_TEXT[verdict], ...VERDICT_STYLE[verdict] };
 }
 
-const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warn: 1, info: 2 };
-
-/** Critical first, then warnings, then info. Stable within a severity. */
-export function sortSignals<T extends { severity: Severity }>(signals: readonly T[]): T[] {
-  return [...signals].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+/**
+ * The full signal list's order: the same rule as the short reason lists (an impersonation signal first), then
+ * critical, warnings, info. Stable within each group. Ordering only: no rule or verdict depends on it.
+ */
+export function sortSignals<T extends { severity: Severity; label: string; id?: string }>(signals: readonly T[]): T[] {
+  return prioritizeReasons(signals);
 }
 
 export type SourceErrors = { market?: string; mint?: string; holders?: string };
