@@ -2,6 +2,10 @@
 import { z } from "zod";
 import { parseMintAddress } from "@/lib/address";
 
+// The page runs under a strict CSP without 'unsafe-eval': zod's JIT probe (new Function) would be reported as a
+// violation on every load. Its interpreter is plenty fast for one response.
+z.config({ jitless: true });
+
 const SeveritySchema = z.enum(["critical", "warn", "info"]);
 const VerdictSchema = z.enum(["high_risk", "caution", "looks_ok", "unknown"]);
 

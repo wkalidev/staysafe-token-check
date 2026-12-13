@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { SITE_URL } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/ui/theme-script";
@@ -29,7 +30,9 @@ export const viewport: Viewport = {
   themeColor: "#0b0d0c",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Set by src/proxy.ts for this request; the CSP only lets scripts carrying it run.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="en"
@@ -45,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           loads, which is after first paint. In dev, React logs "Encountered a script tag..." for this; it is
           harmless, the script runs from the server HTML.
         */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>

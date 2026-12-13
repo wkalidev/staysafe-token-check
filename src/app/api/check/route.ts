@@ -2,7 +2,6 @@ import type { NextRequest } from "next/server";
 import { NO_STORE, checkCacheHeaders, errorKind, parseCheckQuery, rateLimitResponse, toCheckResponse } from "@/lib/api/check";
 import { checkToken } from "@/lib/score/check";
 
-// No `runtime` or `dynamic` export: with cacheComponents enabled, Next 16 rejects both.
 // The handler runs on the default Node.js runtime and is dynamic because it reads the request.
 // A finished check is cached by the CDN per URL (per mint) for as long as checkToken's own 60s/15s cache;
 // errors and rate limits are never stored.
