@@ -13,6 +13,7 @@ import {
   exampleMints,
 } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
+import { setHeroState } from "@/lib/ui/hero-signal";
 import { FORM_CELL, RESULT_ROW } from "./search-card";
 import { Icon } from "./icons";
 import { useRevealOnce, useTypewriter } from "./motion";
@@ -129,11 +130,14 @@ export function Checker() {
   const placeholderShort = useTypewriter(PLACEHOLDER_PHRASES_SHORT, input === "" && !focused);
   const readyToCheck = !loading && parseMintAddress(input) !== null;
 
-  // The radar is server-rendered outside this component; it speeds up under [data-scanning] on any ancestor.
+  // The hero is rendered outside this component. The SVG radar speeds up under [data-scanning] on any ancestor;
+  // the 3D scene listens to the hero signal (the verdict only, never token data).
+  const verdict = outcome?.kind === "ok" ? outcome.result.verdict : null;
   useEffect(() => {
     document.documentElement.toggleAttribute("data-scanning", loading);
+    setHeroState(loading ? { phase: "scanning" } : verdict ? { phase: "result", verdict } : { phase: "idle" });
     return () => document.documentElement.removeAttribute("data-scanning");
-  }, [loading]);
+  }, [loading, verdict]);
 
   return (
     <>

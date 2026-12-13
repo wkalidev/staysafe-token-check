@@ -8,6 +8,7 @@ import { Checker, CheckerFallback, WhatWeCheck } from "./_components/checker";
 import { VerdictPill } from "./_components/hub-bits";
 import { Icon } from "./_components/icons";
 import { LiveFeed } from "./_components/live-feed";
+import { HeroVisual } from "./_components/hero-visual";
 import { Radar } from "./_components/radar";
 import { SearchCard } from "./_components/search-card";
 import { SiteNav } from "./_components/site-nav";
@@ -103,7 +104,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <TipBanner />
           {/* The headline and radar render here, outside the boundary, so they paint with the first HTML.
               useSearchParams needs a Suspense boundary so the rest of the page can prerender. */}
-          <SearchCard hero={hero} radar={<Radar />}>
+          <SearchCard
+            hero={hero}
+            radar={
+              <HeroVisual>
+                <Radar />
+              </HeroVisual>
+            }
+          >
             <Suspense fallback={<CheckerFallback pendingCheck={pendingCheck} />}>
               <Checker />
             </Suspense>
