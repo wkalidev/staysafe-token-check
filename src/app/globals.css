@@ -1,10 +1,6 @@
 @import "tailwindcss";
 
 /* Brand tokens. Dark is the default; [data-theme="light"] on <html> switches. */
-:root {
-  --header-h: 4.5rem;
-}
-
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
@@ -25,12 +21,8 @@
   --neutral: #a3aaa6;
   --neutral-bg: #1c201e;
   --grid-line: rgb(255 255 255 / 0.035);
+  --blob-opacity: 0.16;
   --glow: rgb(184 244 0 / 0.12);
-  /* Hero photo overlay. Measured worst case behind hero text: muted #9aa39d at 5.1:1 (AA). */
-  --hero-tint: 0 0 0;
-  --hero-top: 0.8;
-  --hero-bottom: 0.95;
-  --hero-side: 0.4;
 }
 
 [data-theme="light"] {
@@ -53,12 +45,8 @@
   --neutral: #59605b;
   --neutral-bg: #eef0ec;
   --grid-line: rgb(17 20 18 / 0.05);
+  --blob-opacity: 0.22;
   --glow: rgb(184 244 0 / 0.22);
-  /* Lighter overlay in the page colour. Measured worst case: lime #4a6b00 at 4.6:1 (AA). */
-  --hero-tint: 247 248 246;
-  --hero-top: 0.9;
-  --hero-bottom: 0.96;
-  --hero-side: 0.4;
 }
 
 @theme inline {
@@ -98,17 +86,98 @@ body {
 }
 
 /*
-  Hero photo overlay, top layer first:
-  1. fade into the page background over the bottom 30%, so there is no hard edge;
-  2. extra tint on the left, where the title sits;
-  3. base tint from --hero-top to --hero-bottom.
-  Changing these values? Re-measure hero text contrast (WCAG AA, 4.5:1) against the photo.
+  Home page hub background: two soft colour fields that drift very slowly behind everything (transform only, on a
+  fixed layer, so it never repaints the content). Decorative; hidden under reduced motion's static fallback below.
 */
-.hero-overlay {
+.hub-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hub-bg::before,
+.hub-bg::after {
+  content: "";
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: var(--blob-opacity);
+  animation: drift 38s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.hub-bg::before {
+  top: -25vmax;
+  left: -15vmax;
+  background: radial-gradient(circle, rgb(184 244 0 / 0.55), transparent 65%);
+}
+.hub-bg::after {
+  right: -20vmax;
+  bottom: -30vmax;
+  background: radial-gradient(circle, rgb(56 189 248 / 0.45), transparent 65%);
+  animation-duration: 46s;
+  animation-direction: alternate-reverse;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(8vmax, 6vmax, 0) scale(1.12);
+  }
+}
+
+/* Search card: a lime glow in the top corner, inside the card so it never touches text contrast. */
+.search-card-glow {
   background:
-    linear-gradient(to bottom, transparent 70%, var(--background)),
-    linear-gradient(to right, rgb(var(--hero-tint) / var(--hero-side)), transparent 65%),
-    linear-gradient(to bottom, rgb(var(--hero-tint) / var(--hero-top)), rgb(var(--hero-tint) / var(--hero-bottom)));
+    radial-gradient(120% 80% at 100% 0%, var(--glow), transparent 55%),
+    radial-gradient(80% 60% at 0% 100%, rgb(56 189 248 / 0.06), transparent 60%);
+}
+
+/* Telegram call to action: a stronger tint than other cards. */
+.channel-card {
+  background:
+    radial-gradient(120% 100% at 100% 0%, var(--glow), transparent 60%),
+    var(--surface);
+}
+
+/* Feed threads and stat tiles: a soft glow and a 2px lift on hover. */
+.thread,
+.stat-tile {
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+.thread:hover,
+.thread:focus-within {
+  border-color: color-mix(in srgb, var(--ok) 35%, var(--border));
+  box-shadow: 0 10px 30px -14px var(--glow), 0 0 0 1px var(--glow);
+  transform: translateY(-2px);
+}
+.stat-tile:hover {
+  border-color: color-mix(in srgb, var(--ok) 30%, var(--border));
+}
+
+/* "Live" dot: one ring expanding and fading out. */
+@keyframes live-ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.live-ping {
+  opacity: 0.6;
+  animation: live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Tip banner: each new tip fades in. */
+.tip-text {
+  display: inline;
+  animation: scan-in 320ms ease-out both;
 }
 
 /* Footer logos: official dark-background files on the dark page as is; on a dark chip in light theme. */
@@ -165,20 +234,6 @@ body {
   Motion. Transform and opacity only (compositor, no layout shift).
   Everything below is switched off by the prefers-reduced-motion block at the end of this file.
 */
-
-/* 1. Hero photo: slow Ken Burns drift. */
-@keyframes ken-burns {
-  from {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.06) translate3d(-10px, -6px, 0);
-  }
-}
-.ken-burns {
-  animation: ken-burns 30s ease-in-out infinite alternate;
-  will-change: transform;
-}
 
 /* 3a. Check button: soft lime pulse while the input holds a valid mint. Animates a pseudo-element's opacity. */
 @keyframes pulse-lime {
@@ -317,7 +372,12 @@ body {
   }
   .scan-sweep,
   .pulse-lime::after,
-  .flash-danger::after {
+  .flash-danger::after,
+  .live-ping {
     display: none;
+  }
+  .thread:hover,
+  .thread:focus-within {
+    transform: none;
   }
 }

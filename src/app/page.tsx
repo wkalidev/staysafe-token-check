@@ -1,6 +1,12 @@
 import Image from "next/image";
 import { Suspense } from "react";
-import { Checker, CheckerFallback } from "./_components/checker";
+import { Checker, CheckerFallback, WhatWeCheck } from "./_components/checker";
+import { GLASS, PILL_TONE } from "./_components/hub-bits";
+import { Icon } from "./_components/icons";
+import { LiveFeed } from "./_components/live-feed";
+import { SiteNav } from "./_components/site-nav";
+import { TipBanner } from "./_components/tip-banner";
+import { TodayPanel } from "./_components/today-panel";
 import { BrandLogo } from "./_components/brand-logo";
 import { ThemeToggle } from "./_components/theme-toggle";
 import {
@@ -12,6 +18,8 @@ import {
   TELEGRAM_ALERTS_URL,
   TELEGRAM_BOT_URL,
 } from "@/lib/ui/content";
+import { verdictCopy } from "@/lib/ui/format";
+import { VERDICT_PILL } from "@/lib/ui/hub";
 
 // Official dark-background logo files, used unmodified; width follows each file's aspect ratio.
 // Solana's wordmark fills its box edge to edge, so it renders smaller (16px) to match CoinGecko's weight at 20px.
@@ -41,20 +49,49 @@ export default function Home() {
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* z-10 keeps the header above the hero photo, which reaches up behind it. */}
-      <header className="relative z-10 mx-auto flex h-(--header-h) w-full max-w-2xl items-center justify-between px-4 sm:px-6">
-        <BrandLogo />
-        <ThemeToggle />
-      </header>
+      <div className="hub-bg" aria-hidden="true" />
+      <div className="mx-auto grid w-full max-w-[1400px] flex-1 grid-cols-[minmax(0,1fr)] gap-6 px-4 pt-4 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)_300px] lg:gap-8 lg:pt-0">
+        {/* Left: brand and navigation. A sticky sidebar on wide screens; a header with a chip row on small ones. */}
+        <header className="flex flex-col gap-3 *:shrink-0 lg:sticky lg:top-0 lg:h-dvh lg:gap-6 lg:overflow-y-auto lg:py-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <BrandLogo />
+              <div className="flex flex-col leading-tight">
+                <span className="text-sm font-semibold">Stay Safe</span>
+                <span className="text-xs text-muted">Token Check · Solana</span>
+              </div>
+            </div>
+            <div className="lg:hidden">
+              <ThemeToggle />
+            </div>
+          </div>
+          <SiteNav />
+          <div className="mt-auto hidden flex-col gap-3 lg:flex">
+            <ThemeToggle />
+            <p className="text-xs text-muted">Read only. No wallet connection, ever.</p>
+          </div>
+        </header>
 
-      <main className="flex flex-1 flex-col">
-        {/* useSearchParams needs a Suspense boundary so the rest of the page can prerender. */}
-        <Suspense fallback={<CheckerFallback hero={hero} />}>
-          <Checker hero={hero} />
-        </Suspense>
-      </main>
+        {/* Centre: tip, search, result, live feed, how it works. */}
+        <main className="flex min-w-0 flex-col gap-8 lg:py-6">
+          <TipBanner />
+          {/* useSearchParams needs a Suspense boundary so the rest of the page can prerender. */}
+          <Suspense fallback={<CheckerFallback hero={hero} />}>
+            <Checker hero={hero} />
+          </Suspense>
+          <LiveFeed />
+          <WhatWeCheck />
+        </main>
 
-      <footer className="mx-auto w-full max-w-2xl px-4 sm:px-6">
+        {/* Right: today's numbers, hall of shame, the channel, the legend. Stacks under the feed on small screens. */}
+        <aside aria-label="Today and community" className="flex flex-col gap-4 *:shrink-0 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:py-6">
+          <TodayPanel />
+          <ChannelCard />
+          <Legend />
+        </aside>
+      </div>
+
+      <footer className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
         <div className="flex flex-col items-center gap-3 border-t border-border py-6 text-center text-muted">
           {/* Row 1: logos in their original colours, never filtered. Light theme puts them on a dark chip so the white wordmarks stay visible. */}
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
@@ -123,5 +160,69 @@ export default function Home() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function ChannelCard() {
+  return (
+    <section aria-labelledby="channel-title" className="channel-card relative isolate flex flex-col gap-3 overflow-hidden rounded-xl border border-ok/30 p-4">
+      <h2 id="channel-title" className="flex items-center gap-2 text-base font-semibold">
+        <Icon name="megaphone" className="size-4 text-ok" />
+        Join Stay Safe on Telegram
+      </h2>
+      <p className="text-sm text-muted">
+        Every day at 12:00 UTC the scout checks the newest Solana pools and posts the worst offenders. No shilling, no calls.
+      </p>
+      <a
+        href={TELEGRAM_ALERTS_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90"
+      >
+        <Icon name="send" className="size-4" />
+        Join the channel
+      </a>
+      <a
+        href={TELEGRAM_BOT_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface/70 px-4 py-2 text-sm transition-colors hover:border-ok hover:text-ok"
+      >
+        <Icon name="bot" className="size-4" />
+        Check from Telegram: open the bot
+      </a>
+    </section>
+  );
+}
+
+const LEGEND = [
+  { verdict: "high_risk", text: "At least one critical signal." },
+  { verdict: "caution", text: "Warning signals: look closer." },
+  { verdict: "looks_ok", text: "None of our checks fired. Not a guarantee." },
+  { verdict: "unknown", text: "Data missing, so no verdict." },
+] as const;
+
+function Legend() {
+  return (
+    <section aria-labelledby="legend-title" className={`${GLASS} flex flex-col gap-3 p-4`}>
+      <h2 id="legend-title" className="text-base font-semibold">
+        Verdict colours
+      </h2>
+      <ul className="flex flex-col gap-2">
+        {LEGEND.map((row) => {
+          const { tone, icon } = verdictCopy(row.verdict);
+          return (
+            <li key={row.verdict} className="flex items-start gap-2 text-xs">
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${PILL_TONE[tone]}`}>
+                <Icon name={icon} className="size-3.5" />
+                {VERDICT_PILL[row.verdict]}
+              </span>
+              <span className="pt-0.5 text-muted">{row.text}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="border-t border-border pt-3 text-xs font-medium">{DISCLAIMER}</p>
+    </section>
   );
 }

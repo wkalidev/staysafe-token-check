@@ -6,7 +6,7 @@ import { parseMintAddress } from "@/lib/address";
 import { fetchCheck, fetchFreshPool, type CheckOutcome } from "@/lib/ui/check-api";
 import { FRESH_POOL_LABEL, LOADING_LINES, PLACEHOLDER_PHRASES, WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
-import { HeroFrame } from "./hero-frame";
+import { SearchCard } from "./search-card";
 import { Icon } from "./icons";
 import { useRevealOnce, useTypewriter } from "./motion";
 import { ResultView } from "./result-view";
@@ -122,7 +122,7 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
 
   return (
     <>
-      <HeroFrame hero={hero}>
+      <SearchCard hero={hero}>
         <form onSubmit={submit} className="glow flex flex-col gap-2" noValidate>
           <label htmlFor={inputId} className="text-sm font-medium">
             Solana token mint address
@@ -207,15 +207,15 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
             )}
           </div>
         </form>
-      </HeroFrame>
+      </SearchCard>
 
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pb-12 sm:px-6">
+      {/* Idle: "contents", so the empty wrapper adds no gap to the page column (the live region is out of flow). */}
+      <div className={key === null ? "contents" : "flex flex-col gap-8"}>
         {/* Persistent live region: screen readers announce the verdict or error when it changes. */}
         <p role="status" aria-live="polite" className="sr-only">
           {announcement(loading, outcome)}
         </p>
 
-        {key === null && <WhatWeCheck />}
         {loading && <Skeleton />}
         {outcome && <OutcomeView outcome={outcome} onRetry={() => setRerun((n) => n + 1)} />}
       </div>
@@ -277,13 +277,20 @@ function ErrorBox({ title, children, onRetry }: { title: string; children: React
   );
 }
 
-function WhatWeCheck() {
+/** "How it works": the six checks, always shown under the feed. */
+export function WhatWeCheck() {
   const listRef = useRevealOnce<HTMLUListElement>();
   return (
-    <section aria-labelledby="what-we-check-title" className="flex flex-col gap-3">
-      <h2 id="what-we-check-title" className={MONO_LABEL}>
-        What we check
-      </h2>
+    <section id="how-it-works" aria-labelledby="what-we-check-title" className="flex scroll-mt-6 flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id="what-we-check-title" className="text-xl font-semibold tracking-tight">
+          How it works
+        </h2>
+        <p className="text-sm text-muted">
+          Every check reads the token&apos;s on-chain mint account and its CoinGecko pools, then runs the same six tests. No
+          wallet connection, ever.
+        </p>
+      </div>
       {/* Fades up once when scrolled into view (CSS .reveal); the lift lives on the inner card so the two transforms never fight. */}
       <ul ref={listRef} className="reveal grid grid-cols-1 gap-2 sm:grid-cols-2">
         {WHAT_WE_CHECK.map((item, i) => (
@@ -332,11 +339,11 @@ function Skeleton() {
 /** Shown while the search params resolve on first load. Same hero, placeholder input. */
 export function CheckerFallback({ hero }: { hero: React.ReactNode }) {
   return (
-    <HeroFrame hero={hero}>
+    <SearchCard hero={hero}>
       <div className="flex flex-col gap-2" aria-hidden="true">
         <div className="h-5 w-56 rounded bg-surface-2" />
         <div className="h-11 rounded-lg bg-surface-2" />
       </div>
-    </HeroFrame>
+    </SearchCard>
   );
 }
