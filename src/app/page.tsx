@@ -38,7 +38,9 @@ const FOOTER_LINKS: { label: string; href: string; icon?: string; onDark?: boole
   { label: "wkalidev.com", href: AUTHOR_SITE_URL },
 ];
 
-export default function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  // Only whether a mint is present, to size the loading placeholder; the checker itself validates the value.
+  const pendingCheck = Boolean((await searchParams).mint);
   const hero = (
     <div className="flex flex-col gap-2">
       <p className="font-mono text-xs font-medium tracking-[0.2em] text-ok">{HERO.eyebrow}</p>
@@ -76,7 +78,7 @@ export default function Home() {
         <main className="flex min-w-0 flex-col gap-8 lg:py-6">
           <TipBanner />
           {/* useSearchParams needs a Suspense boundary so the rest of the page can prerender. */}
-          <Suspense fallback={<CheckerFallback hero={hero} />}>
+          <Suspense fallback={<CheckerFallback hero={hero} pendingCheck={pendingCheck} />}>
             <Checker hero={hero} />
           </Suspense>
           <LiveFeed />

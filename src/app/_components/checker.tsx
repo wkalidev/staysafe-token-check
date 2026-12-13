@@ -338,14 +338,22 @@ function Skeleton() {
   );
 }
 
-/** Shown while the search params resolve on first load. Same hero, placeholder input. */
-export function CheckerFallback({ hero }: { hero: React.ReactNode }) {
+/**
+ * Shown while the search params resolve on first load. Same hero and the same height as the form, and, when the URL
+ * already names a mint, the same screen-tall space as the loading skeleton, so nothing below moves when it is replaced.
+ */
+export function CheckerFallback({ hero, pendingCheck = false }: { hero: React.ReactNode; pendingCheck?: boolean }) {
   return (
-    <SearchCard hero={hero}>
-      <div className="flex flex-col gap-2" aria-hidden="true">
-        <div className="h-5 w-56 rounded bg-surface-2" />
-        <div className="h-11 rounded-lg bg-surface-2" />
-      </div>
-    </SearchCard>
+    <>
+      <SearchCard hero={hero}>
+        <div className="flex flex-col gap-2" aria-hidden="true">
+          <div className="h-5 w-56 rounded bg-surface-2" />
+          <div className="h-11 rounded-lg bg-surface-2" />
+          <div className="h-4 w-64 rounded bg-surface-2" />
+          <div className="mt-1 h-7 w-72 rounded-full bg-surface-2" />
+        </div>
+      </SearchCard>
+      {pendingCheck && <div className="min-h-svh" aria-hidden="true" />}
+    </>
   );
 }
