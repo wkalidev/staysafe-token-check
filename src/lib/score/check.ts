@@ -153,12 +153,15 @@ async function runCheck(address: string): Promise<TokenCheck> {
     }
   }
 
+  const unchecked = holdersUncheckedRule(market, holders !== null);
   const signals = [
     ...evaluateRules({ address, mint: mintSecurity, market, holders }),
-    ...[holdersUncheckedRule(market, holders !== null)].filter((s): s is Signal => s !== null),
+    ...(unchecked ? [unchecked] : []),
     ...availabilitySignals(market, mintResult),
+    ...(holders === null && mintSecurity && !unchecked ? [HOLDERS_UNAVAILABLE] : []),
   ];
-  const coreDataMissing = !mintSecurity || market?.status !== "listed";
+  // Fail closed: without mint data, market data or holders, the check can never read as clear.
+  const coreDataMissing = !mintSecurity || market?.status !== "listed" || holders === null;
 
   return {
     mint: address,
@@ -168,6 +171,13 @@ async function runCheck(address: string): Promise<TokenCheck> {
     checkedAt: new Date().toISOString(),
   };
 }
+
+const HOLDERS_UNAVAILABLE: Signal = {
+  id: "holders_unavailable",
+  severity: "info",
+  label: "Holders could not be checked",
+  detail: "Holder concentration was not measured, so no verdict can say the token looks clear. Try again in a minute.",
+};
 
 function availabilitySignals(market: TokenMarketResult | null, mint: MintSecurityResult | null): Signal[] {
   const out: Signal[] = [];

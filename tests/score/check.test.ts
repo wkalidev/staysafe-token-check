@@ -127,7 +127,9 @@ describe("checkToken partial failures", () => {
     const r = await checkToken(MINT);
     expect(r.data.errors).toEqual({ holders: "rpc" });
     expect(r.data.holders).toBeNull();
-    expect(r.verdict).toBe("looks_ok");
+    // Fail closed (AUDIT F2): no holders, no green.
+    expect(ids(r)).toEqual(["holders_unavailable"]);
+    expect(r.verdict).toBe("unknown");
   });
 
   describe("holders unchecked on a pool less than a day old", () => {
@@ -160,7 +162,7 @@ describe("checkToken partial failures", () => {
       holders.mockRejectedValue(new SolanaDataError("rpc", "getTokenLargestAccounts failed"));
       const r = await checkToken(MINT);
       expect(ids(r)).not.toContain("holders_unchecked");
-      expect(r.verdict).toBe("looks_ok");
+      expect(r.verdict).toBe("unknown");
     });
 
     it("a critical signal still wins", async () => {
@@ -169,6 +171,15 @@ describe("checkToken partial failures", () => {
       mint.mockResolvedValue(cleanMint({ mintAuthority: AUTHORITY }));
       expect((await checkToken(MINT)).verdict).toBe("high_risk");
     });
+  });
+
+  it("security F2: holders missing without an error (no usable supply) is unknown, never looks_ok", async () => {
+    market.mockResolvedValue(healthyMarket({ topHolders: null, oldestPoolAgeDays: 400 }));
+    holders.mockResolvedValue(rpcHolders(null));
+    const r = await checkToken(MINT);
+    expect(r.data.errors).toEqual({});
+    expect(ids(r)).toEqual(["holders_unavailable"]);
+    expect(r.verdict).toBe("unknown");
   });
 
   it("both sources down: unknown, never throws", async () => {

@@ -34,6 +34,8 @@ export const SIGNAL_EXPLANATIONS: Record<SignalId, string> = {
     "A few wallets hold a large part of the supply. If they sell, the price can collapse, and they can coordinate to do it.",
   holders_unchecked:
     "We could not see who holds this token, and its pool is brand new. New tokens are often held mostly by their creator, so check the holders on an explorer.",
+  holders_unavailable:
+    "Holder data could not be loaded, so we cannot tell whether a few wallets control most of the supply. Without it the check gives no clear result.",
   copycat_name:
     "The token uses the name or symbol of a well-known asset, but it is not that asset's official token. Copies borrow a famous name so buyers think they are getting the real thing.",
   not_listed:
