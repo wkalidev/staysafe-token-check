@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { parseMintAddress } from "@/lib/address";
-import { FRESH_POOL_LABEL, HERO, TELEGRAM_ALERTS_URL, WHAT_WE_CHECK, exampleMints, signalTag } from "@/lib/ui/content";
+import {
+  DISCLAIMER,
+  FRESH_POOL_LABEL,
+  HERO,
+  TELEGRAM_ALERTS_URL,
+  TELEGRAM_BOT_URL,
+  WHAT_WE_CHECK,
+  exampleMints,
+  signalTag,
+} from "@/lib/ui/content";
+import { BRIEF_FOOTER } from "@/lib/scout/brief";
 
 // Same spirit as the rule wording test: copy states what we look at, never that a token is fine.
 const HYPE = /\b(safe(ty)?|secure|guarantee[sd]?|trust(ed|worthy)?|legit|scam[- ]?free|risk[- ]?free|100%|best|instantly)\b/i;
@@ -8,9 +18,9 @@ const HYPE = /\b(safe(ty)?|secure|guarantee[sd]?|trust(ed|worthy)?|legit|scam[- 
 describe("hero copy", () => {
   it("matches the agreed text", () => {
     expect(HERO).toEqual({
-      eyebrow: "STAY SAFE · SOLANA",
-      title: "Stay Safe Token Check",
-      subline: "Paste a mint. See what the dev can still do, and how thin the liquidity really is. Before you buy.",
+      eyebrow: "STAY SAFE TOKEN CHECK · SOLANA",
+      title: "Check any Solana token before you buy",
+      subline: "Paste a mint. See what the dev can still do, how thin the liquidity is and who holds the supply.",
     });
   });
 });
@@ -56,7 +66,13 @@ describe("signalTag", () => {
 });
 
 describe("links", () => {
-  it("points the Telegram alerts link at the channel", () => {
+  it("uses one disclaimer on the site and in the daily brief", () => {
+    expect(DISCLAIMER).toBe("Automated checks, not an audit and not financial advice.");
+    expect(BRIEF_FOOTER).toBe(DISCLAIMER);
+  });
+
+  it("points the Telegram links at the channel and the bot", () => {
+    expect(TELEGRAM_BOT_URL).toBe("https://t.me/wkalidev_tokencheck_bot");
     expect(TELEGRAM_ALERTS_URL).toBe("https://t.me/wkalidev_alerts");
   });
 });

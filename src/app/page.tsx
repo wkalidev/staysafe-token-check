@@ -1,11 +1,17 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import { Checker, CheckerFallback } from "./_components/checker";
+import { BrandLogo } from "./_components/brand-logo";
 import { ThemeToggle } from "./_components/theme-toggle";
-import { HERO, TELEGRAM_ALERTS_URL } from "@/lib/ui/content";
-
-const REPO_URL = "https://github.com/wkalidev/staysafe-token-check";
-const COINGECKO_API_URL = "https://www.coingecko.com/en/api";
+import {
+  AUTHOR_SITE_URL,
+  COINGECKO_API_URL,
+  DISCLAIMER,
+  HERO,
+  REPO_URL,
+  TELEGRAM_ALERTS_URL,
+  TELEGRAM_BOT_URL,
+} from "@/lib/ui/content";
 
 // Official dark-background logo files, used unmodified; width follows each file's aspect ratio.
 // Solana's wordmark fills its box edge to edge, so it renders smaller (16px) to match Coingecko's weight at 20px.
@@ -18,17 +24,17 @@ const BUILT_WITH = [
 // onDark: the file is white (made for dark backgrounds), so light theme puts it on a dark chip instead of recolouring it.
 const FOOTER_LINKS: { label: string; href: string; icon?: string; onDark?: boolean }[] = [
   { label: "Data by Coingecko API", href: COINGECKO_API_URL },
-  { label: "Get scam alerts on Telegram", href: TELEGRAM_ALERTS_URL, icon: "/brand/telegram.svg" },
+  { label: "Daily scam alerts", href: TELEGRAM_ALERTS_URL, icon: "/brand/telegram.svg" },
+  { label: "Telegram bot", href: TELEGRAM_BOT_URL, icon: "/brand/telegram.svg" },
   { label: "GitHub", href: REPO_URL, icon: "/brand/github.svg", onDark: true },
+  { label: "wkalidev.com", href: AUTHOR_SITE_URL },
 ];
-
-const AUTHOR_URL = "https://github.com/wkalidev";
 
 export default function Home() {
   const hero = (
     <div className="flex flex-col gap-2">
       <p className="font-mono text-xs font-medium tracking-[0.2em] text-ok">{HERO.eyebrow}</p>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{HERO.title}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{HERO.title}</h1>
       <p className="max-w-prose text-base text-muted">{HERO.subline}</p>
     </div>
   );
@@ -37,7 +43,7 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       {/* z-10 keeps the header above the hero photo, which reaches up behind it. */}
       <header className="relative z-10 mx-auto flex h-(--header-h) w-full max-w-2xl items-center justify-between px-4 sm:px-6">
-        <span className="font-mono text-lg font-bold text-ok">{"{wk}"}</span>
+        <BrandLogo />
         <ThemeToggle />
       </header>
 
@@ -74,16 +80,11 @@ export default function Home() {
             ))}
           </div>
 
-          {/* Row 2: one line from sm up, " · " between links. On mobile the dots drop and links wrap whole. */}
+          {/* Row 2: links wrap whole; spacing alone separates them, so a wrapped line never starts with a dot. */}
           <nav aria-label="Footer" className="text-sm">
-            <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 sm:flex-nowrap sm:gap-x-0">
-              {FOOTER_LINKS.map((link, i) => (
+            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+              {FOOTER_LINKS.map((link) => (
                 <li key={link.href} className="flex items-center whitespace-nowrap">
-                  {i > 0 && (
-                    <span aria-hidden="true" className="hidden px-3 sm:inline">
-                      ·
-                    </span>
-                  )}
                   <a
                     href={link.href}
                     target="_blank"
@@ -104,11 +105,12 @@ export default function Home() {
 
           {/* Row 3 */}
           <div className="flex flex-col items-center gap-1 text-xs">
+            <p className="font-medium text-foreground">{DISCLAIMER}</p>
             <p className="whitespace-nowrap">Read only. No wallet connection, ever.</p>
             <p className="whitespace-nowrap">
               made by{" "}
               <a
-                href={AUTHOR_URL}
+                href={AUTHOR_SITE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"

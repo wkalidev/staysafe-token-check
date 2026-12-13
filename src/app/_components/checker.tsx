@@ -75,6 +75,18 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
     run(input);
   }
 
+  /** Reads the clipboard on a click (the browser may ask first) and checks it straight away if it is a mint. */
+  async function paste() {
+    setFreshNote(null);
+    try {
+      const text = (await navigator.clipboard.readText()).trim().slice(0, 100);
+      setInput(text);
+      if (parseMintAddress(text)) run(text);
+    } catch {
+      setFreshNote("Could not read the clipboard. Paste with Ctrl+V (or ⌘V) instead.");
+    }
+  }
+
   function tryExample(exampleMint: string) {
     setFreshNote(null);
     setInput(exampleMint);
@@ -131,13 +143,23 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
                 maxLength={100}
                 aria-describedby={hintId}
                 aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
-                className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-sm focus:border-accent"
+                className="min-w-0 flex-1 rounded-lg border border-border bg-surface py-2.5 pr-20 pl-3 font-mono text-sm focus:border-accent"
               />
+              <button
+                type="button"
+                onClick={paste}
+                disabled={loading}
+                className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1 rounded-md border border-border bg-surface-2 px-2 text-xs text-muted transition-colors duration-150 hover:border-ok hover:text-ok disabled:opacity-60"
+                aria-label="Paste mint address from clipboard"
+              >
+                <Icon name="clipboard" className="size-3.5" />
+                Paste
+              </button>
               {/* Decorative animated placeholder. The <label> above is what assistive tech reads. */}
               {input === "" && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-3 flex items-center truncate font-mono text-sm text-muted"
+                  className="pointer-events-none absolute inset-y-0 right-20 left-3 flex items-center truncate font-mono text-sm text-muted"
                 >
                   {placeholder}
                 </span>

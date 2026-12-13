@@ -2,9 +2,9 @@
 import type { Severity } from "@/lib/score/types";
 
 export const HERO = {
-  eyebrow: "STAY SAFE · SOLANA",
-  title: "Stay Safe Token Check",
-  subline: "Paste a mint. See what the dev can still do, and how thin the liquidity really is. Before you buy.",
+  eyebrow: "STAY SAFE TOKEN CHECK · SOLANA",
+  title: "Check any Solana token before you buy",
+  subline: "Paste a mint. See what the dev can still do, how thin the liquidity is and who holds the supply.",
 } as const;
 
 /** Animated placeholder phrases for the mint input (decorative; the label carries the meaning). */
@@ -14,6 +14,13 @@ export const PLACEHOLDER_PHRASES = ["Paste a mint address…", "e.g. So1111…11
 export const LOADING_LINES = ["> fetching pools…", "> reading mint account…", "> scoring…"] as const;
 
 export const TELEGRAM_ALERTS_URL = "https://t.me/wkalidev_alerts";
+export const TELEGRAM_BOT_URL = "https://t.me/wkalidev_tokencheck_bot";
+export const REPO_URL = "https://github.com/wkalidev/staysafe-token-check";
+export const AUTHOR_SITE_URL = "https://wkalidev.com";
+export const COINGECKO_API_URL = "https://www.coingecko.com/en/api";
+
+/** Shown in the footer, the scout brief and the bot. */
+export const DISCLAIMER = "Automated checks, not an audit and not financial advice.";
 
 export type Example = { label: string; mint: string };
 
