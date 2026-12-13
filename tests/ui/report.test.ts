@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { NO_SIGNALS_EXPLANATION, SIGNAL_EXPLANATIONS } from "@/lib/explain/content";
+import {
+  holderBars,
+  meterStep,
+  ruleBasedSummary,
+  shareLinks,
+  shareText,
+  signalCounts,
+  whyItMatters,
+} from "@/lib/ui/report";
+
+const MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const sig = (id: string, severity: "critical" | "warn" | "info") => ({ id, severity, label: id, detail: `detail of ${id}` });
+
+describe("signalCounts and meterStep", () => {
+  it("counts by severity", () => {
+    expect(signalCounts([sig("a", "critical"), sig("b", "warn"), sig("c", "warn"), sig("d", "info")])).toEqual({
+      critical: 1,
+      warn: 2,
+      info: 1,
+    });
+  });
+
+  it("places each verdict in its band, and gives no position without enough data", () => {
+    const none = { critical: 0, warn: 0, info: 0 };
+    expect(meterStep("looks_ok", none)).toBe(0);
+    expect(meterStep("caution", { ...none, warn: 1 })).toBe(1);
+    expect(meterStep("caution", { ...none, warn: 3 })).toBe(2);
+    expect(meterStep("high_risk", { ...none, critical: 1 })).toBe(3);
+    expect(meterStep("unknown", none)).toBeNull();
+  });
+});
+
+describe("whyItMatters and ruleBasedSummary", () => {
+  it("explains known signals with the rule-based text", () => {
+    expect(whyItMatters(sig("mint_authority_active", "critical"), "x".repeat(43))).toBe(
+      SIGNAL_EXPLANATIONS.mint_authority_active,
+    );
+  });
+
+  it("falls back to the signal's own detail for an id the client does not know", () => {
+    expect(whyItMatters(sig("something_new", "warn"), MINT)).toBe("detail of something_new");
+    // Prototype keys are not signal ids.
+    expect(whyItMatters(sig("toString", "warn"), MINT)).toBe("detail of toString");
+  });
+
+  it("summarises the top three, most severe first, without repeats", () => {
+    const text = ruleBasedSummary(
+      [sig("low_liquidity", "warn"), sig("mint_authority_active", "critical"), sig("low_liquidity", "warn")],
+      "x".repeat(43),
+    );
+    expect(text).toBe(`${SIGNAL_EXPLANATIONS.mint_authority_active} ${SIGNAL_EXPLANATIONS.low_liquidity}`);
+    expect(ruleBasedSummary([], MINT)).toBe(NO_SIGNALS_EXPLANATION);
+  });
+});
+
+describe("holderBars", () => {
+  it("labels known holders, shortens the rest, sorts and adds 'Everyone else' to reach 100%", () => {
+    const bars = holderBars([
+      { address: "A".repeat(44), label: null, percentage: 10, infrastructure: false },
+      { address: "B".repeat(44), label: "Raydium pool", percentage: 30, infrastructure: true },
+    ]);
+    expect(bars.map((b) => [b.label, b.percentage])).toEqual([
+      ["Raydium pool", 30],
+      ["AAAA…AAAA", 10],
+      ["Everyone else", 60],
+    ]);
+  });
+
+  it("clamps bad percentages and caps the count", () => {
+    const many = Array.from({ length: 15 }, (_, i) => ({
+      address: `${i}`.padStart(44, "C"),
+      label: null,
+      percentage: i === 0 ? 250 : Number.NaN,
+      infrastructure: false,
+    }));
+    const bars = holderBars(many);
+    expect(bars).toHaveLength(10);
+    expect(bars.every((b) => b.percentage >= 0 && b.percentage <= 100)).toBe(true);
+    expect(holderBars([])).toEqual([]);
+  });
+});
+
+describe("share links", () => {
+  it("never include the token name, only the verdict, a short mint and the report link", () => {
+    expect(shareText("caution", MINT)).toBe("🟡 Caution for Solana token EPjF…Dt1v. Checked with StaySafe Token Check:");
+    expect(shareText("looks_ok", MINT)).toContain("(not a guarantee)");
+    const links = shareLinks("high_risk", MINT);
+    expect(links.url).toBe(`https://check.wkalidev.com/?mint=${MINT}`);
+    expect(new URL(links.x).hostname).toBe("x.com");
+    expect(new URL(links.x).searchParams.get("url")).toBe(links.url);
+    expect(new URL(links.telegram).hostname).toBe("t.me");
+    expect(new URL(links.telegram).searchParams.get("text")).toBe(shareText("high_risk", MINT));
+  });
+});
