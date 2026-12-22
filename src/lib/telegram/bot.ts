@@ -6,6 +6,7 @@ import { errorKind } from "@/lib/api/check";
 import { getEnv } from "@/lib/env";
 import { explainerFromEnv, type Explainer } from "@/lib/explain/ai";
 import { glossaryAnswer } from "@/lib/explain/content";
+import { reportError } from "@/lib/observability/spans";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit";
 import { checkToken, type TokenCheck } from "@/lib/score/check";
 import {
@@ -65,6 +66,7 @@ export function createBot(token: string, deps: BotDeps, botInfo?: BotFullInfo): 
     } catch (err) {
       // Kind only: messages can quote the RPC URL, which may embed a provider key.
       console.error("[telegram] check failed", { kind: errorKind(err) });
+      reportError("telegram.check", errorKind(err));
       await reply(ctx, ERROR_TEXT);
       return null;
     }
@@ -132,7 +134,9 @@ export async function handleUpdateSafely(bot: Bot, update: Update): Promise<void
   try {
     await bot.handleUpdate(update);
   } catch (err) {
-    console.error("[telegram] update failed", { kind: errorKind(err instanceof BotError ? err.error : err) });
+    const kind = errorKind(err instanceof BotError ? err.error : err);
+    console.error("[telegram] update failed", { kind });
+    reportError("telegram.update", kind);
   }
 }
 

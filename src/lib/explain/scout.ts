@@ -1,5 +1,5 @@
 import "server-only";
-import { answerOrFallback, cleanUntrusted, type ChatMessage, type Explanation, type LlmClient } from "./ai";
+import { answerOrFallback, cleanUntrusted, ruleBased, type ChatMessage, type Explanation, type LlmClient } from "./ai";
 
 // One-line summary for the daily new-pool scout brief. The model sees only our own words: how many of the
 // checked tokens were flagged, as a word ("most", "a few"), and the findings that came up most often, each
@@ -82,8 +82,8 @@ export function scoutSummaryMessages(facts: ScoutFacts): ChatMessage[] {
 /** AI summary when a client is configured and its answer passes the validator; else the rule-based line. */
 export async function summarizeScout(client: LlmClient | null, facts: ScoutFacts): Promise<Explanation> {
   const fallback = ruleBasedScoutSummary(facts);
-  if (!client) return { text: fallback, source: "rules" };
+  if (!client) return ruleBased(fallback, "not_configured");
   const answer = await answerOrFallback(client, scoutSummaryMessages(facts), fallback);
-  if (answer.text.length > SCOUT_SUMMARY_MAX_CHARS) return { text: fallback, source: "rules" };
+  if (answer.text.length > SCOUT_SUMMARY_MAX_CHARS) return ruleBased(fallback, "too_long");
   return answer;
 }

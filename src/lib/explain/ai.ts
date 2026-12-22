@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { getEnv } from "@/lib/env";
 import { breakers } from "@/lib/net/breaker";
+import { agentSpan, annotateAgent, modelSpan, reportError, toolSpanSync, type ModelResponse } from "@/lib/observability/spans";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit";
 import type { TokenCheck } from "@/lib/score/check";
 import { VERDICT_TEXT } from "@/lib/score/types";
@@ -62,15 +63,69 @@ const CompletionSchema = z.object({
     .min(1),
 });
 
+// For the trace only, parsed apart from the answer: a missing or odd field is left out and never fails a call.
+const tokenCount = z.number().int().nonnegative().optional().catch(undefined);
+const shortText = z.string().max(100).optional().catch(undefined);
+const CompletionMetaSchema = z.object({
+  id: shortText,
+  model: shortText,
+  choices: z.array(z.object({ finish_reason: shortText })).catch([]),
+  usage: z
+    .object({
+      prompt_tokens: tokenCount,
+      completion_tokens: tokenCount,
+      total_tokens: tokenCount,
+      prompt_tokens_details: z.object({ cached_tokens: tokenCount }).optional().catch(undefined),
+      completion_tokens_details: z.object({ reasoning_tokens: tokenCount }).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+});
+
+function completionMeta(body: unknown): ModelResponse {
+  const parsed = CompletionMetaSchema.safeParse(body);
+  if (!parsed.success) return {};
+  const { id, model, choices, usage } = parsed.data;
+  return {
+    id,
+    model,
+    finishReason: choices[0]?.finish_reason,
+    inputTokens: usage?.prompt_tokens,
+    outputTokens: usage?.completion_tokens,
+    totalTokens: usage?.total_tokens,
+    cachedTokens: usage?.prompt_tokens_details?.cached_tokens,
+    reasoningTokens: usage?.completion_tokens_details?.reasoning_tokens,
+  };
+}
+
+const llmErrorKind = (err: unknown): string => (err instanceof LlmError ? err.kind : "unexpected");
+
+const TEMPERATURE = 0.2;
+const REASONING_EFFORT = "low";
+
 /** Groq chat completions client. The key goes in a header only, never in a URL or a log line. */
 export function createGroqClient({ apiKey, model }: { apiKey: string; model: string }): LlmClient {
   const reasoning = model.startsWith("openai/gpt-oss");
+  const maxCompletionTokens = LLM.maxOutputTokens + (reasoning ? LLM.reasoningTokens : 0);
   return {
     async complete(messages) {
+      const breakerState = breakers.groq.state();
+      annotateAgent({ "staysafe.breaker.state": breakerState });
       // Behind a circuit breaker: while Groq is down, the rule-based text is used at once.
       if (!breakers.groq.allow()) throw new LlmError("unavailable", "LLM temporarily unavailable");
       try {
-        const content = await request(messages);
+        const content = await modelSpan(
+          {
+            provider: "groq",
+            model,
+            temperature: TEMPERATURE,
+            maxTokens: maxCompletionTokens,
+            reasoning: reasoning ? REASONING_EFFORT : undefined,
+          },
+          { "staysafe.breaker.state": breakerState },
+          llmErrorKind,
+          (record) => request(messages, record),
+        );
         breakers.groq.success();
         return content;
       } catch (err) {
@@ -82,7 +137,7 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
     },
   };
 
-  async function request(messages: ChatMessage[]): Promise<string> {
+  async function request(messages: ChatMessage[], record: (response: ModelResponse) => void): Promise<string> {
     let res: Response;
     try {
       res = await fetch(`${LLM.baseUrl}/chat/completions`, {
@@ -91,10 +146,10 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
         body: JSON.stringify({
           model,
           messages,
-          temperature: 0.2,
-          max_completion_tokens: LLM.maxOutputTokens + (reasoning ? LLM.reasoningTokens : 0),
+          temperature: TEMPERATURE,
+          max_completion_tokens: maxCompletionTokens,
           // gpt-oss: think briefly and do not send the reasoning back (Groq docs, "Reasoning").
-          ...(reasoning ? { reasoning_effort: "low", include_reasoning: false } : {}),
+          ...(reasoning ? { reasoning_effort: REASONING_EFFORT, include_reasoning: false } : {}),
         }),
         signal: AbortSignal.timeout(LLM.timeoutMs),
       });
@@ -103,9 +158,12 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
       if (name === "TimeoutError" || name === "AbortError") throw new LlmError("timeout", "LLM request timed out");
       throw new LlmError("network", "LLM request failed");
     }
+    record({ status: res.status });
     if (res.status === 429) throw new LlmError("rate_limited", "LLM rate limited");
     if (!res.ok) throw new LlmError("http", `LLM HTTP ${res.status}`);
-    const parsed = CompletionSchema.safeParse(await res.json().catch(() => null));
+    const body: unknown = await res.json().catch(() => null);
+    record({ status: res.status, ...completionMeta(body) });
+    const parsed = CompletionSchema.safeParse(body);
     const content = parsed.success ? parsed.data.choices[0]?.message.content?.trim() : undefined;
     if (!content) throw new LlmError("invalid_response", "LLM returned no content");
     return content;
@@ -268,6 +326,46 @@ function tidy(text: string): string {
 
 export type Explanation = { text: string; source: "ai" | "rules" };
 
+/** validateAnswer as a step of the agent's trace: accepted, or rejected and by which rule. Never the text. */
+function tracedValidation(text: string, allowedAddress?: string): Rejection | null {
+  const describe = (rejection: Rejection | null) => ({
+    "staysafe.validator.result": rejection ? "rejected" : "accepted",
+    "staysafe.validator.rule": rejection ?? undefined,
+  });
+  const rejection = toolSpanSync("validate_answer", () => validateAnswer(text, allowedAddress), describe);
+  // On the run itself: the final result, and the last rule broken even when the retry was then accepted.
+  annotateAgent(describe(rejection));
+  return rejection;
+}
+
+/** Why the rule-based text was used, in the trace. */
+export type FallbackReason =
+  | "timeout"
+  | "rate_limit"
+  | "error"
+  | "rejected"
+  | "circuit_open"
+  | "too_long"
+  | "chat_limit"
+  | "not_configured";
+
+const FALLBACK_REASONS: Partial<Record<LlmErrorKind, FallbackReason>> = {
+  timeout: "timeout",
+  rate_limited: "rate_limit",
+  rejected: "rejected",
+  unavailable: "circuit_open",
+};
+
+/** The rule-based text, as a step of the agent's trace with the reason it was needed. */
+export function ruleBased(text: string, reason: FallbackReason, errorKind?: string): Explanation {
+  const attributes = { "staysafe.fallback.reason": reason, "staysafe.fallback.error_kind": errorKind };
+  annotateAgent({ "staysafe.fallback.used": true, ...attributes });
+  return toolSpanSync("rule_based_fallback", () => ({ text, source: "rules" as const }), () => attributes);
+}
+
+/** What every agent run starts with; overwritten when a retry or the fallback happens. */
+export const AGENT_DEFAULTS = { "staysafe.retry.used": false, "staysafe.fallback.used": false } as const;
+
 /**
  * Asks the model and validates the answer. A rejected answer gets one corrective retry: the model is told
  * which rule it broke and the new answer goes through the same validator. Rules are never relaxed for it.
@@ -279,14 +377,15 @@ export async function completeValidated(
   allowedAddress?: string,
 ): Promise<string> {
   let answer = await client.complete(messages);
-  let rejection = validateAnswer(answer, allowedAddress);
+  let rejection = tracedValidation(answer, allowedAddress);
   if (rejection) {
+    annotateAgent({ "staysafe.retry.used": true });
     answer = await client.complete([
       ...messages,
       { role: "assistant", content: answer },
       { role: "user", content: RETRY_NOTE[rejection] },
     ]);
-    rejection = validateAnswer(answer, allowedAddress);
+    rejection = tracedValidation(answer, allowedAddress);
   }
   if (rejection) throw new LlmError("rejected", `answer rejected: ${rejection}`, rejection);
   return tidy(answer);
@@ -308,7 +407,10 @@ export async function answerOrFallback(
     } else {
       console.error("[explain] using rule-based text", { kind: err instanceof LlmError ? err.kind : "unexpected" });
     }
-    return { text: fallback, source: "rules" };
+    const kind = llmErrorKind(err);
+    // A rejected answer is the validator doing its job, and an open circuit was reported when it opened.
+    if (kind !== "rejected" && kind !== "unavailable") reportError("explain", kind, "warning");
+    return ruleBased(fallback, (err instanceof LlmError && FALLBACK_REASONS[err.kind]) || "error", kind);
   }
 }
 
@@ -327,16 +429,31 @@ export function createExplainer({
   perDay?: RateLimiter;
 }): Explainer {
   async function ask(messages: ChatMessage[], chatId: number, fallback: string, mint: string): Promise<Explanation> {
-    if (!client) return { text: fallback, source: "rules" };
+    if (!client) return ruleBased(fallback, "not_configured");
     const key = `chat:${chatId}`;
-    if (!perMinute.check(key).ok || !perDay.check(key).ok) return { text: fallback, source: "rules" };
+    if (!perMinute.check(key).ok || !perDay.check(key).ok) return ruleBased(fallback, "chat_limit");
     return answerOrFallback(client, messages, fallback, mint);
   }
 
+  /** One agent run per answer. Nothing about the chat, the question or the token goes on the span. */
+  function run(name: string, check: TokenCheck, answer: () => Promise<Explanation>): Promise<Explanation> {
+    const attributes = { ...AGENT_DEFAULTS, "staysafe.check.verdict": check.verdict };
+    return agentSpan(name, attributes, llmErrorKind, async () => {
+      const explanation = await answer();
+      annotateAgent({ "staysafe.answer.source": explanation.source });
+      return explanation;
+    });
+  }
+
   return {
-    explain: (check, chatId) => ask(explanationMessages(check), chatId, ruleBasedExplanation(check), check.mint),
+    explain: (check, chatId) =>
+      run("telegram-explainer", check, () =>
+        ask(explanationMessages(check), chatId, ruleBasedExplanation(check), check.mint),
+      ),
     followUp: (check, question, chatId) =>
-      ask(followUpMessages(check, question), chatId, ruleBasedFollowUp(question, check), check.mint),
+      run("telegram-follow-up", check, () =>
+        ask(followUpMessages(check, question), chatId, ruleBasedFollowUp(question, check), check.mint),
+      ),
   };
 }
 

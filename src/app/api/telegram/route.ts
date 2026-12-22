@@ -3,6 +3,7 @@ import type { Update } from "grammy/types";
 import { z } from "zod";
 import { errorKind } from "@/lib/api/check";
 import { getEnv } from "@/lib/env";
+import { reportError } from "@/lib/observability/spans";
 import { getBot, handleUpdateSafely } from "@/lib/telegram/bot";
 import { MAX_UPDATE_BYTES } from "@/lib/telegram/limits";
 import { secretTokenMatches } from "@/lib/telegram/secret";
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   } catch (err) {
     // Bot start-up (getMe) failed. Kind only: never the token or URLs.
     console.error("[api/telegram] bot unavailable", { kind: errorKind(err) });
+    reportError("telegram.start", errorKind(err));
     // 500 makes Telegram retry this update later.
     return Response.json({ error: "Unavailable." }, { status: 500 });
   }
