@@ -200,6 +200,24 @@ The bot can add a short explanation after each report and answer follow-up quest
 
 The prompt tells the model to explain what the findings mean for someone thinking of buying, and what the check cannot see (the team, other programs' logic, whether large holders will sell). It never says a token is "safe".
 
+## Observability
+
+With `SENTRY_DSN` set, the server sends traces of its two agents to [Sentry](https://docs.sentry.io/platforms/javascript/guides/nextjs/agent-tracing/). Without it nothing is sent and the app behaves the same. There is no browser SDK, session replay or profiling, so the site's JavaScript and its Content-Security-Policy are untouched.
+
+**What is traced**
+
+- **Each scout run** (`invoke_agent new-pool-scout`): the megafilter call and its `new_pools` fallback, every `checkToken` with its CoinGecko and Solana RPC requests, the model call, the validator, the retry, the rule-based fallback and the Telegram post. The run carries how many tokens were checked, partly checked, failed and flagged.
+- **Each AI answer in the bot** (`invoke_agent telegram-explainer` and `telegram-follow-up`): the same model, validator, retry and fallback steps.
+- **Model calls:** model, input, output and reasoning tokens, duration, finish reason.
+- **Decisions:** validator result and the rule that was broken, why the fallback was used (`timeout`, `rate_limit`, `error`, `rejected`, `circuit_open`, `too_long`, `chat_limit`, `not_configured`), circuit breaker state, cache hit or miss.
+- **Requests and errors:** Next.js's own request spans (route, status, duration), and failures as issues, by place and error kind.
+
+**What is never recorded**
+
+- Prompts, model answers and Telegram messages. Telegram ids, usernames and names. The token a Telegram user asked about.
+- Visitors' IP addresses, headers, cookies, request bodies and query strings.
+- Keys and secrets. The SDK's automatic HTTP tracing is off, because outgoing URLs contain the bot token and can contain the RPC key. Reported errors carry a kind, never the original message, and everything sent goes through a redaction step (`src/lib/observability/options.ts`).
+
 ## Performance
 
 Lighthouse on the live home page, median of three runs (December 14, 2026):
@@ -269,6 +287,7 @@ npm run dev
 | `SCOUT_CHANNEL_ID` | for the scout | `@channelname` or `-100…` id of the channel the bot posts the brief to |
 | `KV_REST_API_URL` | no | Upstash Redis REST URL for the live feed (https). Without it the feed is kept per instance |
 | `KV_REST_API_TOKEN` | no | Upstash Redis REST token for the live feed |
+| `SENTRY_DSN` | no | Sentry DSN for server-side traces (see Observability). Without it nothing is sent |
 
 All variables are server side; there are no `NEXT_PUBLIC_` variables.
 
