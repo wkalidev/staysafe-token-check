@@ -105,18 +105,18 @@ export function TodayPanel({ initial = null }: { initial?: InitialToday | null }
                   <Link
                     href={`/?mint=${encodeURIComponent(entry.mint)}`}
                     className="group flex items-start gap-3 py-2.5"
-                    aria-label={`${i + 1}. ${name}: ${entry.mainFlag}. Read the full report`}
                   >
                     <span aria-hidden="true" className="display w-5 text-2xl text-muted tabular-nums">
                       {i + 1}
                     </span>
-                    <span className="flex min-w-0 flex-col" aria-hidden="true">
+                    <span className="flex min-w-0 flex-col">
                       <span className="flex items-center gap-2">
                         <Identicon mint={entry.mint} size={16} />
                         <span className={`truncate text-sm font-semibold group-hover:underline ${entry.nameHidden ? "italic text-muted" : ""}`}>{name}</span>
-                      </span>
+                      </span>{" "}
                       {/* Red only when a critical signal fired; a caution token's top reason is a warning. */}
-                      <span className={`text-xs ${entry.critical > 0 ? "text-danger" : "text-warning"}`}>{entry.mainFlag}</span>
+                      <span className={`text-xs ${entry.critical > 0 ? "text-danger" : "text-warning"}`}>{entry.mainFlag}</span>{" "}
+                      <span className="sr-only">Read the full report</span>
                     </span>
                   </Link>
                 </li>

@@ -36,13 +36,15 @@ const BUILT_WITH = [
   { label: "Solana", href: "https://solana.com", src: "/brand/solana.svg", ratio: 646 / 96, height: 16 },
 ] as const;
 
-// icon: official file in public/brand/, decorative (the link text is the accessible name).
+const TELEGRAM_ICON = { src: "/brand/telegram.svg", alt: "Telegram logo" };
+
+// icon: official file in public/brand/, with the brand it stands for as its alt text.
 // onDark: the file is white (made for dark backgrounds), so light theme puts it on a dark chip instead of recoloring it.
-const FOOTER_LINKS: { label: string; href: string; icon?: string; onDark?: boolean }[] = [
+const FOOTER_LINKS: { label: string; href: string; icon?: { src: string; alt: string }; onDark?: boolean }[] = [
   { label: "Data by CoinGecko API", href: COINGECKO_API_URL },
-  { label: "Daily scam alerts", href: TELEGRAM_ALERTS_URL, icon: "/brand/telegram.svg" },
-  { label: "Telegram bot", href: TELEGRAM_BOT_URL, icon: "/brand/telegram.svg" },
-  { label: "GitHub", href: REPO_URL, icon: "/brand/github.svg", onDark: true },
+  { label: "Daily scam alerts", href: TELEGRAM_ALERTS_URL, icon: TELEGRAM_ICON },
+  { label: "Telegram bot", href: TELEGRAM_BOT_URL, icon: TELEGRAM_ICON },
+  { label: "GitHub", href: REPO_URL, icon: { src: "/brand/github.svg", alt: "GitHub logo" }, onDark: true },
   { label: "wkalidev.com", href: AUTHOR_SITE_URL },
 ];
 
@@ -101,10 +103,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <BrandLogo />
-              <div className="flex flex-col">
-                <span className="display text-2xl">Stay Safe</span>
-                <span className="text-xs text-muted">Token check · Solana</span>
-              </div>
+              {/* Two blocks on screen; the space keeps the words apart when they are read as one line. */}
+              <p>
+                <span className="display block text-2xl">Stay Safe</span>{" "}
+                <span className="block text-xs text-muted">Token check · Solana</span>
+              </p>
             </div>
             <div className="lg:hidden">
               <ThemeToggle />
@@ -157,12 +160,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 href={logo.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={logo.label}
                 className="logo-chip inline-flex items-center rounded-md"
               >
                 <Image
                   src={logo.src}
-                  alt=""
+                  alt={logo.label}
                   width={Math.round(logo.ratio * logo.height)}
                   height={logo.height}
                   unoptimized
@@ -184,8 +186,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     className="inline-flex items-center gap-1.5 transition-colors duration-150 hover:text-foreground"
                   >
                     {link.icon && (
-                      <span aria-hidden="true" className={link.onDark ? "icon-chip inline-flex" : "inline-flex"}>
-                        <Image src={link.icon} alt="" width={16} height={16} unoptimized className="size-4" />
+                      <span className={link.onDark ? "icon-chip inline-flex" : "inline-flex"}>
+                        <Image src={link.icon.src} alt={link.icon.alt} width={16} height={16} unoptimized className="size-4" />
                       </span>
                     )}
                     {link.label}
