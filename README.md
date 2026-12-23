@@ -223,12 +223,12 @@ With `SENTRY_DSN` set, the server sends traces of its two agents to [Sentry](htt
 
 ## Performance
 
-Lighthouse on the live home page, median of three runs (December 14, 2026):
+Lighthouse on the live home page, measured with PageSpeed Insights (December 23, 2026):
 
 | | Performance | Accessibility | Best practices | SEO |
 | --- | --- | --- | --- | --- |
-| Desktop | 94 | 100 | 100 | 100 |
-| Mobile | 78 | 100 | 100 | 100 |
+| Desktop | 100 | 100 | 100 | 100 |
+| Mobile | 100 | 100 | 100 | 100 |
 
 On mobile, Lighthouse simulates a phone CPU about four times slower than a laptop; what costs most there is starting
 the JavaScript (about a second) and laying out the hub. The 3D scene is never loaded on phones.
