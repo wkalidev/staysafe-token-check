@@ -10,6 +10,10 @@ updates:
       # Remove this rule when production moves to a newer Node.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # ESLint does not run with TypeScript 7: typescript-eslint (through eslint-config-next) supports only <6.1.0.
+      # Remove this rule when it supports 7: https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       # Patch and minor updates of dev tooling arrive as one pull request.
       dev-tooling:
