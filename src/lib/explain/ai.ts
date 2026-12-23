@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { getEnv } from "@/lib/env";
 import { breakers } from "@/lib/net/breaker";
-import { agentSpan, annotateAgent, modelSpan, reportError, toolSpanSync, type ModelResponse } from "@/lib/observability/spans";
+import { agentSpan, annotateAgent, modelSpan, reportError, toolSpanSync, type ModelResponse, type RateLimitInfo } from "@/lib/observability/spans";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit";
 import type { TokenCheck } from "@/lib/score/check";
 import { VERDICT_TEXT, type Signal } from "@/lib/score/types";
@@ -98,6 +98,50 @@ function completionMeta(body: unknown): ModelResponse {
   };
 }
 
+// Groq's headers (docs, "Rate Limits"): "requests" are per day, "tokens" per minute, retry-after is in seconds.
+const headerNumber = z.string().regex(/^\d+(\.\d+)?$/).transform(Number).optional().catch(undefined);
+const headerDuration = z.string().regex(/^[\dhms.]{1,20}$/).optional().catch(undefined);
+const RateLimitHeadersSchema = z.object({
+  "x-ratelimit-limit-requests": headerNumber,
+  "x-ratelimit-remaining-requests": headerNumber,
+  "x-ratelimit-reset-requests": headerDuration,
+  "x-ratelimit-limit-tokens": headerNumber,
+  "x-ratelimit-remaining-tokens": headerNumber,
+  "x-ratelimit-reset-tokens": headerDuration,
+  "retry-after": headerNumber,
+});
+
+function rateLimitInfo(headers: Headers): RateLimitInfo {
+  const h = RateLimitHeadersSchema.parse(Object.fromEntries(headers));
+  return {
+    limitRequests: h["x-ratelimit-limit-requests"],
+    remainingRequests: h["x-ratelimit-remaining-requests"],
+    resetRequests: h["x-ratelimit-reset-requests"],
+    limitTokens: h["x-ratelimit-limit-tokens"],
+    remainingTokens: h["x-ratelimit-remaining-tokens"],
+    resetTokens: h["x-ratelimit-reset-tokens"],
+    retryAfterSeconds: h["retry-after"],
+  };
+}
+
+const LIMIT_NAMES: Record<string, string> = {
+  RPM: "requests_per_minute",
+  RPD: "requests_per_day",
+  TPM: "tokens_per_minute",
+  TPD: "tokens_per_day",
+};
+const GroqErrorSchema = z.object({ error: z.object({ message: z.string() }) });
+
+/** Which limit a 429 hit. Groq names it in its message; the message itself carries the account id and is not kept. */
+function limitHit(body: unknown, info: RateLimitInfo): string {
+  const parsed = GroqErrorSchema.safeParse(body);
+  const code = parsed.success ? /\((RPM|RPD|TPM|TPD)\)/.exec(parsed.data.error.message)?.[1] : undefined;
+  if (code) return LIMIT_NAMES[code] ?? "unknown";
+  if (info.remainingRequests === 0) return "requests_per_day";
+  if (info.remainingTokens === 0) return "tokens_per_minute";
+  return "unknown";
+}
+
 const llmErrorKind = (err: unknown): string => (err instanceof LlmError ? err.kind : "unexpected");
 
 const TEMPERATURE = 0.2;
@@ -107,6 +151,21 @@ const REASONING_EFFORT = "low";
 export function createGroqClient({ apiKey, model }: { apiKey: string; model: string }): LlmClient {
   const reasoning = model.startsWith("openai/gpt-oss");
   const maxCompletionTokens = LLM.maxOutputTokens + (reasoning ? LLM.reasoningTokens : 0);
+  /** One request, as its own span. */
+  const attempt = (messages: ChatMessage[], breakerState: string): Promise<string> =>
+    modelSpan(
+      {
+        provider: "groq",
+        model,
+        temperature: TEMPERATURE,
+        maxTokens: maxCompletionTokens,
+        reasoning: reasoning ? REASONING_EFFORT : undefined,
+      },
+      { "staysafe.breaker.state": breakerState },
+      llmErrorKind,
+      (record) => request(messages, record),
+    );
+
   return {
     async complete(messages) {
       const breakerState = breakers.groq.state();
@@ -114,18 +173,7 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
       // Behind a circuit breaker: while Groq is down, the rule-based text is used at once.
       if (!breakers.groq.allow()) throw new LlmError("unavailable", "LLM temporarily unavailable");
       try {
-        const content = await modelSpan(
-          {
-            provider: "groq",
-            model,
-            temperature: TEMPERATURE,
-            maxTokens: maxCompletionTokens,
-            reasoning: reasoning ? REASONING_EFFORT : undefined,
-          },
-          { "staysafe.breaker.state": breakerState },
-          llmErrorKind,
-          (record) => request(messages, record),
-        );
+        const content = await attempt(messages, breakerState);
         breakers.groq.success();
         return content;
       } catch (err) {
@@ -158,8 +206,13 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
       if (name === "TimeoutError" || name === "AbortError") throw new LlmError("timeout", "LLM request timed out");
       throw new LlmError("network", "LLM request failed");
     }
-    record({ status: res.status });
-    if (res.status === 429) throw new LlmError("rate_limited", "LLM rate limited");
+    const rateLimit = rateLimitInfo(res.headers);
+    record({ status: res.status, rateLimit });
+    if (res.status === 429) {
+      const hit = limitHit(await res.json().catch(() => null), rateLimit);
+      record({ status: res.status, rateLimit: { ...rateLimit, hit } });
+      throw new LlmError("rate_limited", "LLM rate limited");
+    }
     if (!res.ok) throw new LlmError("http", `LLM HTTP ${res.status}`);
     const body: unknown = await res.json().catch(() => null);
     record({ status: res.status, ...completionMeta(body) });
@@ -381,24 +434,30 @@ function tracedValidation(text: string, allowedAddress?: string): Rejection | nu
 /** Why the rule-based text was used, in the trace. */
 export type FallbackReason =
   | "timeout"
-  | "rate_limit"
+  | "rate_limited"
   | "error"
   | "rejected"
   | "circuit_open"
   | "too_long"
-  | "chat_limit"
   | "not_configured";
 
 const FALLBACK_REASONS: Partial<Record<LlmErrorKind, FallbackReason>> = {
   timeout: "timeout",
-  rate_limited: "rate_limit",
+  rate_limited: "rate_limited",
   rejected: "rejected",
   unavailable: "circuit_open",
 };
 
-/** The rule-based text, as a step of the agent's trace with the reason it was needed. */
+/**
+ * The rule-based text, as a step of the agent's trace with the reason it was needed. For "rate_limited", also
+ * whose limit it was: Groq's (it answered 429, so errorKind is set) or our own per chat, before any request.
+ */
 export function ruleBased(text: string, reason: FallbackReason, errorKind?: string): Explanation {
-  const attributes = { "staysafe.fallback.reason": reason, "staysafe.fallback.error_kind": errorKind };
+  const attributes = {
+    "staysafe.fallback.reason": reason,
+    "staysafe.fallback.error_kind": errorKind,
+    "staysafe.fallback.limit_source": reason === "rate_limited" ? (errorKind ? "groq" : "internal") : undefined,
+  };
   annotateAgent({ "staysafe.fallback.used": true, ...attributes });
   return toolSpanSync("rule_based_fallback", () => ({ text, source: "rules" as const }), () => attributes);
 }
@@ -474,7 +533,7 @@ export function createExplainer({
   async function ask(messages: ChatMessage[], chatId: number, fallback: string, mint: string): Promise<Explanation> {
     if (!client) return ruleBased(fallback, "not_configured");
     const key = `chat:${chatId}`;
-    if (!perMinute.check(key).ok || !perDay.check(key).ok) return ruleBased(fallback, "chat_limit");
+    if (!perMinute.check(key).ok || !perDay.check(key).ok) return ruleBased(fallback, "rate_limited");
     return answerOrFallback(client, messages, fallback, mint);
   }
 

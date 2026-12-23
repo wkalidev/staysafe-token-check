@@ -208,9 +208,9 @@ With `SENTRY_DSN` set, the server sends traces of its two agents to [Sentry](htt
 
 - **Each scout run** (`invoke_agent new-pool-scout`): the megafilter call and its `new_pools` fallback, every `checkToken` with its CoinGecko and Solana RPC requests, the model call, the validator, the retry, the rule-based fallback and the Telegram post. The run carries how many tokens were checked, partly checked, failed and flagged.
 - **Each AI answer in the bot** (`invoke_agent telegram-explainer` and `telegram-follow-up`): the same model, validator, retry and fallback steps.
-- **Model calls:** model, input, output and reasoning tokens, duration, finish reason.
+- **Model calls:** model, input, output and reasoning tokens, duration, finish reason, and what is left of Groq's rate limits.
 - **Follow-up questions:** how the bot knew which token was meant (`staysafe.followup.trigger`): `reply`, `recent_report`, or `glossary` when it did not and sent a definition.
-- **Decisions:** validator result and the rule that was broken, why the fallback was used (`timeout`, `rate_limit`, `error`, `rejected`, `circuit_open`, `too_long`, `chat_limit`, `not_configured`), circuit breaker state, cache hit or miss.
+- **Decisions:** validator result and the rule that was broken, why the fallback was used (`timeout`, `rate_limited`, `error`, `rejected`, `circuit_open`, `too_long`, `not_configured`), for a rate limit whose it was (`groq` or `internal`), circuit breaker state, cache hit or miss.
 - **Requests and errors:** Next.js's own request spans (route, status, duration), and failures as issues, by place and error kind.
 
 **What is never recorded**

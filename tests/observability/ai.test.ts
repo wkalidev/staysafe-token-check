@@ -126,7 +126,7 @@ describe("bot answers", () => {
 
   it.each([
     ["rejected twice", () => completion(BAD), "rejected", "rejected", 0],
-    ["rate limited", () => jsonResponse({}, 429), "rate_limit", "rate_limited", 1],
+    ["rate limited", () => jsonResponse({}, 429), "rate_limited", "rate_limited", 1],
     ["an HTTP error", () => jsonResponse({}, 500), "error", "http", 1],
     ["a timeout", () => { throw Object.assign(new Error("x"), { name: "TimeoutError" }); }, "timeout", "timeout", 1],
     ["no content", () => completion(""), "error", "invalid_response", 1],
@@ -137,6 +137,43 @@ describe("bot answers", () => {
     expect(agent().attributes).toMatchObject({ "staysafe.fallback.used": true, "staysafe.answer.source": "rules", ...expected });
     expect(fake.spans.at(-1)).toMatchObject({ name: "execute_tool rule_based_fallback", attributes: expected });
     expect(fake.captureException).toHaveBeenCalledTimes(issues);
+  });
+
+  // The headers Groq really sent on 2026-12-23, when the daily quota was used up.
+  const DAILY = {
+    "retry-after": "864",
+    "x-ratelimit-limit-requests": "100",
+    "x-ratelimit-remaining-requests": "0",
+    "x-ratelimit-reset-requests": "24h0m0s",
+  };
+
+  it("a 429 shows which Groq limit was hit and what is left, without Groq's message", async () => {
+    const message = "Rate limit reached for model `m` in organization `org_private` on requests per day (RPD): Limit 100";
+    answers(() => jsonResponse({ error: { message } }, 429, DAILY));
+    await explainer().explain(CHECK, CHAT_ID);
+    expect(fake.spans[1]!.attributes).toMatchObject({
+      "staysafe.ratelimit.hit": "requests_per_day",
+      "staysafe.ratelimit.limit_requests": 100,
+      "staysafe.ratelimit.remaining_requests": 0,
+      "staysafe.ratelimit.reset_requests": "24h0m0s",
+      "staysafe.ratelimit.retry_after": 864,
+    });
+    expect(agent().attributes).toMatchObject({
+      "staysafe.fallback.reason": "rate_limited",
+      "staysafe.fallback.limit_source": "groq",
+    });
+    expect(JSON.stringify(fake.spans.map((s) => s.attributes))).not.toContain("org_private");
+  });
+
+  it.each([
+    [{ error: { message: "on tokens per day (TPD): Limit 200000" } }, DAILY, "tokens_per_day"],
+    [{}, DAILY, "requests_per_day"],
+    [{}, { "x-ratelimit-remaining-tokens": "0" }, "tokens_per_minute"],
+    [{}, {}, "unknown"],
+  ])("names the limit from the message, else from the headers", async (body, headers, hit) => {
+    answers(() => jsonResponse(body, 429, headers));
+    await explainer().explain(CHECK, CHAT_ID);
+    expect(fake.spans[1]!.attributes["staysafe.ratelimit.hit"]).toBe(hit);
   });
 
   it("an open circuit: no model span, since nothing was sent", async () => {
@@ -150,7 +187,11 @@ describe("bot answers", () => {
     const none = createRateLimiter({ limit: 1, windowMs: 60_000 });
     none.check(`chat:${CHAT_ID}`);
     await createExplainer({ client: client(), perMinute: none }).explain(CHECK, CHAT_ID);
-    expect(agent().attributes["staysafe.fallback.reason"]).toBe("chat_limit");
+    expect(agent().attributes).toMatchObject({
+      "staysafe.fallback.reason": "rate_limited",
+      "staysafe.fallback.limit_source": "internal",
+    });
+    expect(names()).not.toContain("chat openai/gpt-oss-20b");
     fake.spans.length = 0;
     await createExplainer({ client: null }).explain(CHECK, CHAT_ID);
     expect(agent().attributes["staysafe.fallback.reason"]).toBe("not_configured");

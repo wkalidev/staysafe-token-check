@@ -93,8 +93,22 @@ export function requestSpan<T>(name: string, attributes: Attributes, kindOf: Err
 
 export type ModelRequest = { provider: string; model: string; temperature: number; maxTokens: number; reasoning?: string };
 
+/** The provider's own rate limits, as reported in its response headers. */
+export type RateLimitInfo = {
+  limitRequests?: number;
+  remainingRequests?: number;
+  resetRequests?: string;
+  limitTokens?: number;
+  remainingTokens?: number;
+  resetTokens?: string;
+  retryAfterSeconds?: number;
+  /** Which limit was hit, e.g. "requests_per_day". Only on a refused request. */
+  hit?: string;
+};
+
 export type ModelResponse = {
   status?: number;
+  rateLimit?: RateLimitInfo;
   id?: string;
   model?: string;
   finishReason?: string;
@@ -129,8 +143,16 @@ export function modelSpan<T>(
   };
   return traced("gen_ai.chat", `chat ${request.model}`, all, kindOf, (span) =>
     fn((r) =>
-      span.setAttributes({
+      span.setAttributes(defined({
         "http.response.status_code": r.status,
+        "staysafe.ratelimit.limit_requests": r.rateLimit?.limitRequests,
+        "staysafe.ratelimit.remaining_requests": r.rateLimit?.remainingRequests,
+        "staysafe.ratelimit.reset_requests": r.rateLimit?.resetRequests,
+        "staysafe.ratelimit.limit_tokens": r.rateLimit?.limitTokens,
+        "staysafe.ratelimit.remaining_tokens": r.rateLimit?.remainingTokens,
+        "staysafe.ratelimit.reset_tokens": r.rateLimit?.resetTokens,
+        "staysafe.ratelimit.retry_after": r.rateLimit?.retryAfterSeconds,
+        "staysafe.ratelimit.hit": r.rateLimit?.hit,
         "gen_ai.response.id": r.id,
         "gen_ai.response.model": r.model ?? request.model,
         "gen_ai.response.finish_reasons": r.finishReason === undefined ? undefined : JSON.stringify([r.finishReason]),
@@ -139,7 +161,7 @@ export function modelSpan<T>(
         "gen_ai.usage.total_tokens": r.totalTokens,
         "gen_ai.usage.cache_read.input_tokens": r.cachedTokens,
         "gen_ai.usage.reasoning.output_tokens": r.reasoningTokens,
-      }),
+      })),
     ),
   );
 }
