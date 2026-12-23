@@ -4,6 +4,7 @@ import { parseCheckQuery } from "@/lib/api/check";
 import { initialFeed } from "@/lib/api/initial-feed";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/site";
 import { reportImageUrl } from "@/lib/ui/report-card";
+import { CaseStudy } from "./_components/case-study";
 import { Checker, CheckerFallback, WhatWeCheck } from "./_components/checker";
 import { VerdictPill } from "./_components/hub-bits";
 import { Icon } from "./_components/icons";
@@ -109,6 +110,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <Checker />
             </Suspense>
           </SearchCard>
+          <CaseStudy />
           <LiveFeed initial={feed && { items: feed.items, nextPage: feed.nextPage, total: feed.total, updatedAt: feed.updatedAt }} />
           <WhatWeCheck />
           <Legend />

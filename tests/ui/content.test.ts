@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseMintAddress } from "@/lib/address";
 import {
   DISCLAIMER,
+  FAKE_POOLS_CASE,
   FRESH_POOL_LABEL,
   HERO,
   TELEGRAM_ALERTS_URL,
@@ -86,6 +87,14 @@ describe("links", () => {
   it("points the Telegram links at the channel and the bot", () => {
     expect(TELEGRAM_BOT_URL).toBe("https://t.me/wkalidev_tokencheck_bot");
     expect(TELEGRAM_ALERTS_URL).toBe("https://t.me/wkalidev_alerts");
+  });
+});
+
+describe("fake pools case", () => {
+  it("shows the figures the README documents", () => {
+    const readme = readFileSync("README.md", "utf8");
+    expect(readme).toContain(`USDC showed ${FAKE_POOLS_CASE.before} of liquidity`);
+    expect(readme).toContain(`USDC showed ${FAKE_POOLS_CASE.after}`);
   });
 });
 

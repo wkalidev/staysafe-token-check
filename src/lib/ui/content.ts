@@ -32,6 +32,11 @@ export const AUTHOR_SITE_URL = "https://wkalidev.com";
 export const CONTACT_EMAIL = "hello@wkalidev.com";
 export const COINGECKO_API_URL = "https://www.coingecko.com/en/api";
 
+/** Measured on this site while building it (README, "What we found while testing"). Fixed figures, not live ones. */
+export const FAKE_POOLS_CASE = { before: "$56.88B", after: "$297.7M" } as const;
+export const FAKE_POOLS_POST_URL =
+  "https://dev.to/wkalidev/usdc-showed-5688b-of-liquidity-19-of-its-top-20-pools-were-fake-1dnc";
+
 /** A new GitHub issue for a result that looks wrong, with the mint filled in when there is one. */
 export function wrongResultUrl(mint?: string): string {
   const params = new URLSearchParams({
