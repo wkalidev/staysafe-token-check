@@ -106,7 +106,7 @@ export function TodayPanel({ initial = null }: { initial?: InitialToday | null }
                     href={`/?mint=${encodeURIComponent(entry.mint)}`}
                     className="group flex items-start gap-3 py-2.5"
                   >
-                    <span aria-hidden="true" className="display w-5 text-2xl text-muted tabular-nums">
+                    <span aria-hidden="true" className="display w-5 shrink-0 text-2xl text-muted tabular-nums">
                       {i + 1}
                     </span>
                     <span className="flex min-w-0 flex-col">

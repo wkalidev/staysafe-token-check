@@ -64,7 +64,7 @@ export function ResultView({ result }: { result: CheckResult }) {
         {/* The stamp lands with a short light flash in the verdict's tone, behind the text. */}
         <span aria-hidden="true" className="stamp-flash" style={{ "--flash": VERDICT_TONE_VAR[result.verdict] } as React.CSSProperties} />
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-dashed border-border pb-3">
-          <p className="display text-2xl">Watch report</p>
+          <h2 className="display text-2xl">Watch report</h2>
           <p className="font-mono text-xs text-muted">
             <time dateTime={result.checkedAt}>{reportDate(result.checkedAt)}</time>
           </p>
@@ -84,10 +84,10 @@ export function ResultView({ result }: { result: CheckResult }) {
             </p>
           </div>
           <div className="flex flex-col items-start gap-3 sm:items-end">
-            <h2 id="verdict-title">
+            <h3 id="verdict-title">
               <span className="sr-only">Verdict: </span>
               <VerdictPill verdict={result.verdict} size="lg" className="stamp-in" />
-            </h2>
+            </h3>
             <RiskMeter verdict={result.verdict} counts={counts} />
           </div>
         </div>
