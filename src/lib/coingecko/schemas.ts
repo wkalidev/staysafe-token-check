@@ -61,7 +61,7 @@ export type Pool = z.infer<typeof PoolSchema>;
 export const PoolsResponseSchema = z.object({ data: z.array(z.unknown()) });
 
 // GET /onchain/networks/solana/tokens/{mint}/top_holders (Analyst plan and above, beta).
-// These are owner wallets as labelled by CoinGecko, not raw token accounts.
+// These are owner wallets as labeled by CoinGecko, not raw token accounts.
 export const TopHoldersResponseSchema = z.object({
   data: z.object({
     attributes: z.object({

@@ -1,4 +1,5 @@
 // Pure display helpers for the checker UI. No React, no server-only imports: safe in the browser.
+import { prioritizeReasons } from "@/lib/score/reason-order";
 import { VERDICT_TEXT, type Severity, type Verdict } from "@/lib/score/types";
 
 export const EMPTY = "—";
@@ -70,22 +71,23 @@ export function verdictCopy(verdict: Verdict): VerdictCopy {
   return { ...VERDICT_TEXT[verdict], ...VERDICT_STYLE[verdict] };
 }
 
-const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warn: 1, info: 2 };
-
-/** Critical first, then warnings, then info. Stable within a severity. */
-export function sortSignals<T extends { severity: Severity }>(signals: readonly T[]): T[] {
-  return [...signals].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+/**
+ * The full signal list's order: the same rule as the short reason lists (an impersonation signal first), then
+ * critical, warnings, info. Stable within each group. Ordering only: no rule or verdict depends on it.
+ */
+export function sortSignals<T extends { severity: Severity; label: string; id?: string }>(signals: readonly T[]): T[] {
+  return prioritizeReasons(signals);
 }
 
 export type SourceErrors = { market?: string; mint?: string; holders?: string };
 
 const SOURCE_NAME: Record<keyof SourceErrors, string> = {
-  market: "Market data (Coingecko)",
+  market: "Market data (CoinGecko)",
   mint: "On-chain mint data (Solana RPC)",
   holders: "Holder data (Solana RPC)",
 };
 
-/** One line per source that failed, e.g. "Market data (Coingecko) was unavailable." */
+/** One line per source that failed, e.g. "Market data (CoinGecko) was unavailable." */
 export function sourceDownMessages(errors: SourceErrors): string[] {
   return (Object.keys(SOURCE_NAME) as (keyof SourceErrors)[])
     .filter((key) => errors[key] !== undefined)
@@ -129,6 +131,6 @@ export function formatTransferFee(fee: FeeFact): string {
  */
 export function holderShareSuffix(h: { top10Share: number; otherShare: number | null; ownersChecked: boolean }): string {
   if (h.otherShare === null || Math.abs(h.otherShare - h.top10Share) < 0.005) return "";
-  const what = h.ownersChecked ? "pools and programs" : "labelled pools";
+  const what = h.ownersChecked ? "pools and programs" : "labeled pools";
   return ` (${formatPercent(h.otherShare)} excluding ${what})`;
 }

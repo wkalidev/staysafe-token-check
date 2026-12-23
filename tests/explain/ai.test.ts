@@ -12,6 +12,7 @@ import {
   followUpMessages,
   validateAnswer,
 } from "@/lib/explain/ai";
+import { breakers } from "@/lib/net/breaker";
 import type { TokenCheck } from "@/lib/score/check";
 import { MINT, cleanMint, healthyMarket } from "../score/factories";
 import { jsonResponse, mockFetch } from "../helpers";
@@ -81,7 +82,7 @@ describe("explain", () => {
     const { fetch } = groq(GOOD);
     const e = createExplainer({ client: null });
     expect(await e.explain(check(), 1)).toEqual({ text: ruleBasedExplanation(check()), source: "rules" });
-    expect(await e.followUp(check(), "what is liquidity?", 1)).toMatchObject({ source: "rules" });
+    expect(await e.followUp(check(), "what is liquidity?", 1, "reply")).toMatchObject({ source: "rules" });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -261,6 +262,50 @@ describe("validateAnswer", () => {
     }
   });
 
+  describe("misread_pool: an ignored pool is a likely fake one, never hidden activity", () => {
+    // Live USDC answer, 2026-12-23: the check had left out a pool claiming liquidity it did not trade.
+    const LIVE =
+      "A large pool that was not fully accounted for suggests some activity may be hidden from the public view.";
+
+    it.each([
+      LIVE,
+      `The issuer can create new tokens. ${LIVE} The check cannot see who runs the project.`,
+      "A single large pool that was not fully accounted for could affect how the token moves in the market.",
+      "The ignored pool may be hiding real trades.",
+      "Some liquidity is undisclosed.",
+      "A pool was left out of the figure. This points to secret trading.",
+      "That pool wasn't accounted for.",
+    ])("rejects: %s", (text) => {
+      expect(validateAnswer(text)).toBe("misread_pool");
+    });
+
+    it.each([
+      "A pool claims liquidity it does not trade, so it is likely fake and was left out of the liquidity figure.",
+      "The pool is brand new and nobody could see who holds the token yet.",
+      "Balances and transfer amounts can be hidden, so nobody can fully see who holds the token.",
+      "The pools are thin. Balances can be hidden from other holders.",
+    ])("allows: %s", (text) => {
+      expect(validateAnswer(text)).toBeNull();
+    });
+
+    it("every finding reaches the model with its fixed meaning", () => {
+      const ignored: TokenCheck = {
+        ...check(),
+        signals: [{ id: "implausible_pools", severity: "info", label: "1 pool ignored: $1,494,983,926 claimed on little trading", detail: "" }],
+      };
+      expect(checkFacts(ignored)).toContain("claims liquidity it does not trade, so it is likely fake");
+      // Without its figures, which the model may not repeat and did ("One pool...").
+      expect(checkFacts(ignored)).not.toMatch(/1 pool|1,494,983,926/);
+      expect(checkFacts(check()).match(/"meaning"/g)).toHaveLength(check().signals.length);
+    });
+
+    it("the retry tells the model what an ignored pool is", async () => {
+      const { bodies } = groq(LIVE);
+      await createExplainer({ client: createGroqClient({ apiKey: KEY, model: "m" }) }).explain(check(), 1);
+      expect(JSON.stringify(bodies[1])).toContain("likely fake and we left it out");
+    });
+  });
+
   it("the prompts forbid restating figures", () => {
     const [system, user] = explanationMessages(check());
     expect(system?.content).toContain("Never restate or paraphrase figures");
@@ -310,7 +355,7 @@ describe("limits", () => {
 
   it("follow-ups fall back to the glossary", async () => {
     groq(null, 429);
-    expect(await explainer().followUp(check(), "what is a freeze authority?", 1)).toEqual({
+    expect(await explainer().followUp(check(), "what is a freeze authority?", 1, "reply")).toEqual({
       text: ruleBasedFollowUp("what is a freeze authority?", check()),
       source: "rules",
     });
@@ -384,6 +429,43 @@ describe("one corrective retry after a rejected answer", () => {
 
   it("errors other than a rejection are not retried", async () => {
     const { fetch } = groqSequence([429]);
+    expect((await explainer().explain(check(), 1)).source).toBe("rules");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Groq 429 with retry-after", () => {
+  const limited = (retryAfter?: string) =>
+    jsonResponse({ error: {} }, 429, retryAfter === undefined ? {} : { "retry-after": retryAfter });
+  const answered = () => jsonResponse({ choices: [{ message: { content: GOOD } }] });
+
+  it("under two seconds: waits that long, once, then answers", async () => {
+    vi.useFakeTimers();
+    try {
+      let n = 0;
+      const fetch = mockFetch(() => (n++ === 0 ? limited("1.5") : answered()));
+      const answer = explainer().explain(check(), 1);
+      await vi.advanceTimersByTimeAsync(1_400);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(await answer).toEqual({ text: GOOD, source: "ai" });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("still limited after the wait: falls back, with no third request, as one breaker failure", async () => {
+    const failure = vi.spyOn(breakers.groq, "failure");
+    const fetch = mockFetch(() => limited("0"));
+    expect((await explainer().explain(check(), 1)).source).toBe("rules");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(failure).toHaveBeenCalledTimes(1);
+    failure.mockRestore();
+  });
+
+  it.each(["2", "864", "soon", "-1", undefined])("retry-after %s: falls back at once", async (value) => {
+    const fetch = mockFetch(() => limited(value));
     expect((await explainer().explain(check(), 1)).source).toBe("rules");
     expect(fetch).toHaveBeenCalledTimes(1);
   });

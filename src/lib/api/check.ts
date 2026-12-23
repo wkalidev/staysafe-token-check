@@ -9,7 +9,7 @@ import { THRESHOLDS } from "@/lib/score/rules";
 import { SolanaDataError } from "@/lib/solana/rpc";
 import type { MintSecurityResult } from "@/lib/solana/mint";
 
-export const ATTRIBUTION = "Data by Coingecko API";
+export const ATTRIBUTION = "Data by CoinGecko API";
 
 export const CHECK_RATE_LIMIT = { limit: 20, windowMs: 60_000 } as const;
 

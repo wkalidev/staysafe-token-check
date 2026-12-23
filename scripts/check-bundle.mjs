@@ -6,6 +6,7 @@
 // Prints file names and the kind of match only, never a value.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { isPublicSolanaRpc } from "./public-rpc.mjs";
 
 const STATIC_DIR = ".next/static";
 const SECRET_VARS = [
@@ -15,6 +16,7 @@ const SECRET_VARS = [
   "TELEGRAM_WEBHOOK_SECRET",
   "STAYSAFE_LLM_KEY",
   "CRON_SECRET",
+  "SENTRY_DSN",
 ];
 // Server-only names and hosts: none should appear in browser code.
 const SERVER_ONLY_TEXT = [...SECRET_VARS, "x-cg-pro-api-key", "pro-api.coingecko.com", "api.groq.com", "api.telegram.org"];
@@ -40,8 +42,9 @@ const fromFiles = envFileValues();
 const secretValues = [];
 for (const name of SECRET_VARS) {
   const value = process.env[name] || fromFiles[name];
-  // The public RPC fallback is not a secret; short values would match by accident.
-  if (value && value.length >= 12 && !value.startsWith("https://api.mainnet-beta.solana.com")) {
+  // The public RPC fallback is not a secret (exact host match, see public-rpc.mjs); short values would match by
+  // accident.
+  if (value && value.length >= 12 && !isPublicSolanaRpc(value)) {
     secretValues.push({ name, value });
   }
 }

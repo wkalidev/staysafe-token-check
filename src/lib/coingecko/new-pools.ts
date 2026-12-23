@@ -1,5 +1,6 @@
 import "server-only";
 import { parseMintAddress } from "@/lib/address";
+import { annotateSpan, reportError, toolSpan } from "@/lib/observability/spans";
 import { CoinGeckoError, coingeckoGet } from "./client";
 import { PoolSchema, PoolsResponseSchema, type Pool } from "./schemas";
 
@@ -91,15 +92,29 @@ export type ScoutCandidates = { source: "megafilter" | "new_pools"; mints: strin
  */
 export async function getScoutCandidates(limit: number = SCOUT_MAX_CANDIDATES): Promise<ScoutCandidates> {
   try {
-    const res = await coingeckoGet("/onchain/pools/megafilter", PoolsResponseSchema, { query: MEGAFILTER_QUERY });
-    const mints = freshPoolMints(validPools(res.data)).slice(0, limit);
+    const mints = await toolSpan("coingecko_megafilter", {}, candidateErrorKind, async () => {
+      const res = await coingeckoGet("/onchain/pools/megafilter", PoolsResponseSchema, { query: MEGAFILTER_QUERY });
+      return scoutMints(res.data, limit);
+    });
     if (mints.length > 0) return { source: "megafilter", mints };
   } catch (err) {
     // Kind only. The fallback below still runs.
-    console.error("[scout] megafilter unavailable, using new_pools", {
-      kind: err instanceof CoinGeckoError ? err.kind : "unexpected",
-    });
+    console.error("[scout] megafilter unavailable, using new_pools", { kind: candidateErrorKind(err) });
+    reportError("scout.megafilter", candidateErrorKind(err), "warning");
   }
-  const res = await coingeckoGet("/onchain/networks/solana/new_pools", PoolsResponseSchema);
-  return { source: "new_pools", mints: freshPoolMints(validPools(res.data)).slice(0, limit) };
+  const mints = await toolSpan("coingecko_new_pools", {}, candidateErrorKind, async () => {
+    const res = await coingeckoGet("/onchain/networks/solana/new_pools", PoolsResponseSchema);
+    return scoutMints(res.data, limit);
+  });
+  return { source: "new_pools", mints };
+}
+
+function scoutMints(data: unknown[], limit: number): string[] {
+  const mints = freshPoolMints(validPools(data)).slice(0, limit);
+  annotateSpan({ "staysafe.pools.returned": data.length, "staysafe.tokens.candidates": mints.length });
+  return mints;
+}
+
+function candidateErrorKind(err: unknown): string {
+  return err instanceof CoinGeckoError ? err.kind : "unexpected";
 }

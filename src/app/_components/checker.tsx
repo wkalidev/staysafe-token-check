@@ -1,26 +1,37 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { parseMintAddress } from "@/lib/address";
 import { fetchCheck, fetchFreshPool, type CheckOutcome } from "@/lib/ui/check-api";
-import { FRESH_POOL_LABEL, LOADING_LINES, PLACEHOLDER_PHRASES, WHAT_WE_CHECK, exampleMints } from "@/lib/ui/content";
+import {
+  FRESH_POOL_LABEL,
+  LOADING_LINES,
+  PLACEHOLDER_PHRASES,
+  PLACEHOLDER_PHRASES_SHORT,
+  WHAT_WE_CHECK,
+  exampleMints,
+} from "@/lib/ui/content";
 import { rateLimitMessage, verdictCopy } from "@/lib/ui/format";
-import { HeroFrame } from "./hero-frame";
+import { setHeroState } from "@/lib/ui/hero-signal";
+import { pickPlaceholderSet, type PlaceholderSet } from "@/lib/ui/placeholder";
+import { FORM_CELL, RESULT_ROW } from "./search-card";
 import { Icon } from "./icons";
 import { useRevealOnce, useTypewriter } from "./motion";
 import { ResultView } from "./result-view";
+import { Term } from "./term";
 
 type Settled = { key: string; outcome: CheckOutcome };
 
-// Shared by "Try one" and "What we check" so the two labels always match. Only the hero eyebrow is lime.
-const MONO_LABEL = "font-mono text-xs font-normal uppercase tracking-wider text-muted";
+/** The example links under the input: plain words, underlined, no pills. */
+const EXAMPLE_LINK =
+  "text-sm text-foreground underline decoration-border decoration-1 underline-offset-4 transition-colors duration-150 hover:text-ok hover:decoration-ok disabled:opacity-60";
 
 /**
  * The mint lives in ?mint=, so a shared link reopens the same check.
  * Only our own /api/check and /api/fresh-pool are called; nothing here talks to CoinGecko or the RPC.
  */
-export function Checker({ hero }: { hero: React.ReactNode }) {
+export function Checker() {
   const router = useRouter();
   const pathname = usePathname();
   const mint = useSearchParams().get("mint")?.trim() ?? "";
@@ -75,6 +86,18 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
     run(input);
   }
 
+  /** Reads the clipboard on a click (the browser may ask first) and checks it straight away if it is a mint. */
+  async function paste() {
+    setFreshNote(null);
+    try {
+      const text = (await navigator.clipboard.readText()).trim().slice(0, 100);
+      setInput(text);
+      if (parseMintAddress(text)) run(text);
+    } catch {
+      setFreshNote("Could not read the clipboard. Paste with Ctrl+V (or ⌘V) instead.");
+    }
+  }
+
   function tryExample(exampleMint: string) {
     setFreshNote(null);
     setInput(exampleMint);
@@ -106,94 +129,130 @@ export function Checker({ hero }: { hero: React.ReactNode }) {
   const loading = key !== null && outcome === null;
   // Typewriter runs only while the field is empty and unfocused; it stops as soon as the user focuses it.
   const placeholder = useTypewriter(PLACEHOLDER_PHRASES, input === "" && !focused);
+  const placeholderShort = useTypewriter(PLACEHOLDER_PHRASES_SHORT, input === "" && !focused);
+  const [placeholderSlot, placeholderProbe, placeholderSet] = usePlaceholderFit(input === "");
   const readyToCheck = !loading && parseMintAddress(input) !== null;
+
+  // The hero is rendered outside this component. The SVG radar speeds up under [data-scanning] on any ancestor;
+  // the 3D scene listens to the hero signal (the verdict only, never token data).
+  const verdict = outcome?.kind === "ok" ? outcome.result.verdict : null;
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-scanning", loading);
+    setHeroState(loading ? { phase: "scanning" } : verdict ? { phase: "result", verdict } : { phase: "idle" });
+    return () => document.documentElement.removeAttribute("data-scanning");
+  }, [loading, verdict]);
 
   return (
     <>
-      <HeroFrame hero={hero}>
-        <form onSubmit={submit} className="glow flex flex-col gap-2" noValidate>
-          <label htmlFor={inputId} className="text-sm font-medium">
-            Solana token mint address
-          </label>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative flex min-w-0 flex-1 overflow-hidden rounded-lg">
-              <input
-                id={inputId}
-                name="mint"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-                autoComplete="off"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={100}
-                aria-describedby={hintId}
-                aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
-                className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-sm focus:border-accent"
-              />
-              {/* Decorative animated placeholder. The <label> above is what assistive tech reads. */}
-              {input === "" && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-3 flex items-center truncate font-mono text-sm text-muted"
-                >
-                  {placeholder}
-                </span>
-              )}
-              {loading && <span aria-hidden="true" className="scan-sweep rounded-lg" />}
-            </div>
+      <form onSubmit={submit} className={`${FORM_CELL} flex flex-col gap-2`} noValidate>
+        <label htmlFor={inputId} className="text-sm font-medium">
+          Solana token mint address
+        </label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex min-w-0 flex-1 overflow-hidden rounded-md">
+            <input
+              id={inputId}
+              name="mint"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={100}
+              aria-describedby={hintId}
+              aria-invalid={emptyHint || outcome?.kind === "invalid" ? true : undefined}
+              className="min-w-0 flex-1 rounded-md border border-border bg-surface py-3 pr-12 pl-3 font-mono text-sm focus:border-ok sm:pr-20"
+            />
             <button
-              type="submit"
+              type="button"
+              onClick={paste}
               disabled={loading}
-              className={`rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-fg hover:opacity-90 disabled:opacity-60 ${readyToCheck ? "pulse-lime" : ""}`}
+              className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1 rounded-sm px-2 text-xs text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ok disabled:opacity-60"
+              aria-label="Paste mint address from clipboard"
             >
-              {loading ? "Checking…" : "Check"}
+              <Icon name="clipboard" className="size-3.5" />
+              <span className="hidden sm:inline">Paste</span>
             </button>
-          </div>
-          <p id={hintId} className="text-xs text-muted">
-            {emptyHint
-              ? "Enter a mint address first."
-              : (freshNote ?? "Paste the token's mint address, not a wallet or pool.")}
-          </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className={MONO_LABEL}>Try one</span>
-            {exampleMints().map((example) => (
-              <button
-                key={example.mint}
-                type="button"
-                onClick={() => tryExample(example.mint)}
-                disabled={loading}
-                className="rounded-full border border-border bg-surface px-3 py-1 text-xs transition-[color,border-color,transform] duration-150 hover:border-ok hover:text-ok disabled:opacity-60 motion-safe:active:scale-[0.97]"
-                aria-label={`Check ${example.label}`}
-              >
-                {example.label}
-              </button>
-            ))}
-            {!freshHidden && (
-              // Picks a token from a pool created minutes ago, server-side. Its name is never shown here.
-              <button
-                type="button"
-                onClick={tryFreshPool}
-                disabled={loading || freshBusy}
-                className="rounded-full border border-border bg-surface px-3 py-1 text-xs transition-[color,border-color,transform] duration-150 hover:border-ok hover:text-ok disabled:opacity-60 motion-safe:active:scale-[0.97]"
-                aria-label="Check a token from a pool created in the last few minutes"
-              >
-                {freshBusy ? "Finding…" : FRESH_POOL_LABEL}
-              </button>
+            {/* Decorative animated placeholder. The <label> above is what assistive tech reads. */}
+            {/* Until the field is measured (first paint), the breakpoint picks the set; then the measured fit does. */}
+            {input === "" && (
+              <>
+                <span
+                  ref={placeholderSlot}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-12 left-3 flex items-center overflow-hidden font-mono text-sm whitespace-nowrap text-muted sm:right-20"
+                >
+                  {placeholderSet === null ? (
+                    <>
+                      <span className="sm:hidden">{placeholderShort}</span>
+                      <span className="hidden sm:inline">{placeholder}</span>
+                    </>
+                  ) : placeholderSet === "long" ? (
+                    placeholder
+                  ) : placeholderSet === "short" ? (
+                    placeholderShort
+                  ) : null}
+                </span>
+                <span ref={placeholderProbe} aria-hidden="true" className="invisible absolute font-mono text-sm">
+                  0
+                </span>
+              </>
             )}
+            {loading && <span aria-hidden="true" className="scan-sweep rounded-lg" />}
           </div>
-        </form>
-      </HeroFrame>
+          <button
+            type="submit"
+            disabled={loading}
+            className={`relative overflow-hidden rounded-md bg-accent px-6 py-3 text-sm font-semibold text-accent-fg transition-transform duration-150 hover:opacity-90 disabled:opacity-60 motion-safe:active:translate-y-px motion-safe:active:scale-[0.97] ${readyToCheck ? "ring-2 ring-accent/40 ring-offset-2 ring-offset-background" : ""}`}
+          >
+            {loading && <span aria-hidden="true" className="btn-scan" />}
+            <span className="relative">{loading ? "Scanning…" : "Check it"}</span>
+          </button>
+        </div>
+        <p id={hintId} className="text-xs text-muted">
+          {emptyHint
+            ? "Enter a mint address first."
+            : (freshNote ?? "Paste the token's mint address, not a wallet or pool.")}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
+          <span className="text-sm text-muted">Or try</span>
+          {exampleMints().map((example) => (
+            <button
+              key={example.mint}
+              type="button"
+              onClick={() => tryExample(example.mint)}
+              disabled={loading}
+              className={EXAMPLE_LINK}
+              aria-label={`Check ${example.label}`}
+            >
+              {example.label}
+            </button>
+          ))}
+          {!freshHidden && (
+            // Picks a token from a pool created minutes ago, server-side. Its name is never shown here.
+            <button
+              type="button"
+              onClick={tryFreshPool}
+              disabled={loading || freshBusy}
+              className={EXAMPLE_LINK}
+              aria-label="Fresh pool: check a token from a pool created in the last few minutes"
+            >
+              {freshBusy ? "Finding…" : FRESH_POOL_LABEL}
+            </button>
+          )}
+        </div>
+      </form>
 
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 pb-12 sm:px-6">
+      {/* Idle: "contents", so the empty wrapper takes no grid row (the live region is out of flow). */}
+      <div className={key === null ? "contents" : `${RESULT_ROW} flex flex-col gap-8`}>
         {/* Persistent live region: screen readers announce the verdict or error when it changes. */}
         <p role="status" aria-live="polite" className="sr-only">
           {announcement(loading, outcome)}
         </p>
 
-        {key === null && <WhatWeCheck />}
         {loading && <Skeleton />}
         {outcome && <OutcomeView outcome={outcome} onRetry={() => setRerun((n) => n + 1)} />}
       </div>
@@ -240,7 +299,7 @@ function OutcomeView({ outcome, onRetry }: { outcome: CheckOutcome; onRetry: () 
 
 function ErrorBox({ title, children, onRetry }: { title: string; children: React.ReactNode; onRetry?: () => void }) {
   return (
-    <div className="flex gap-3 rounded-xl border border-danger/50 bg-danger-bg p-4 text-sm">
+    <div className="flex gap-3 border-l-2 border-danger bg-danger-bg p-4 text-sm">
       <Icon name="octagon" className="mt-0.5 size-5 text-danger" />
       <div className="flex flex-col gap-2">
         <p className="font-semibold text-danger">{title}</p>
@@ -255,39 +314,52 @@ function ErrorBox({ title, children, onRetry }: { title: string; children: React
   );
 }
 
-function WhatWeCheck() {
-  const listRef = useRevealOnce<HTMLUListElement>();
+/** "How it works": the six checks, numbered, as an editorial list with fine rules. Always shown under the feed. */
+export function WhatWeCheck() {
+  const listRef = useRevealOnce<HTMLOListElement>();
   return (
-    <section aria-labelledby="what-we-check-title" className="flex flex-col gap-3">
-      <h2 id="what-we-check-title" className={MONO_LABEL}>
-        What we check
-      </h2>
-      {/* Fades up once when scrolled into view (CSS .reveal); the lift lives on the inner card so the two transforms never fight. */}
-      <ul ref={listRef} className="reveal grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <section id="how-it-works" aria-labelledby="what-we-check-title" className="flex scroll-mt-6 flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <h2 id="what-we-check-title" className="display text-4xl sm:text-5xl">
+          Six things we look at
+        </h2>
+        <p className="max-w-[60ch] text-sm text-muted">
+          Every check reads the token&apos;s on-chain mint account and its CoinGecko pools, then runs the same six
+          tests. Same rules for every token. No wallet connection, ever.
+        </p>
+      </div>
+      {/* Fades up once when scrolled into view (CSS .reveal). */}
+      <ol ref={listRef} className="reveal grid grid-cols-1 gap-x-10 sm:grid-cols-2">
         {WHAT_WE_CHECK.map((item, i) => (
-          <li key={item.title} className="reveal-item" style={{ "--i": i } as React.CSSProperties}>
-            <div className="group flex h-full gap-3 rounded-lg border border-border bg-surface/80 p-3 transition-transform duration-150 motion-safe:hover:-translate-y-0.5">
-              <Icon
-                name={item.icon}
-                className="mt-0.5 size-4 text-muted transition-colors duration-150 group-hover:text-ok group-focus-within:text-ok"
-              />
-              <div>
-                <p className="font-mono text-sm font-semibold">{item.title}</p>
-                <p className="text-sm text-muted">{item.line}</p>
-              </div>
+          <li key={item.title} className="reveal-item rule flex gap-4 py-4" style={{ "--i": i } as React.CSSProperties}>
+            <span aria-hidden="true" className="font-mono text-sm text-muted tabular-nums">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <div className="flex flex-col gap-1">
+              <p className="flex items-center gap-2 text-base font-semibold">
+                <Icon name={item.icon} className="size-4 text-muted" />
+                <Term id={item.term}>{item.title}</Term>
+              </p>
+              <p className="text-sm text-muted">{item.line}</p>
             </div>
           </li>
         ))}
-      </ul>
+      </ol>
+      <p className="text-sm text-muted">
+        We also look for <Term id="impersonation">impersonation</Term>. Together, these are the usual ingredients of a{" "}
+        <Term id="rug_pull">rug pull</Term>.
+      </p>
     </section>
   );
 }
 
 function Skeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-hidden="true">
+    // At least a screen tall: the live feed below stays out of view until the result (usually longer) replaces this,
+    // so the swap does not shift visible content (CLS).
+    <div className="flex min-h-svh flex-col gap-6" aria-hidden="true">
       {/* Decorative terminal lines. They appear on a timer, not in step with the request: no fake progress. */}
-      <div className="flex flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-3 font-mono text-sm text-muted">
+      <div className="flex flex-col gap-1 border-l-2 border-ok py-1 pl-4 font-mono text-sm text-muted">
         {LOADING_LINES.map((line, i) => (
           <p key={line} className="term-line" style={{ "--i": i } as React.CSSProperties}>
             {line}
@@ -295,26 +367,55 @@ function Skeleton() {
         ))}
       </div>
       <div className="flex animate-pulse flex-col gap-6">
-        <div className="h-32 rounded-xl bg-surface-2" />
+        <div className="h-48 rounded-md bg-surface-2" />
         <div className="flex flex-col gap-2">
-          <div className="h-4 w-24 rounded bg-surface-2" />
-          <div className="h-16 rounded-lg bg-surface-2" />
-          <div className="h-16 rounded-lg bg-surface-2" />
+          <div className="h-4 w-24 rounded-sm bg-surface-2" />
+          <div className="h-16 rounded-md bg-surface-2" />
+          <div className="h-16 rounded-md bg-surface-2" />
         </div>
-        <div className="h-40 rounded-lg bg-surface-2" />
+        <div className="h-40 rounded-md bg-surface-2" />
       </div>
     </div>
   );
 }
 
-/** Shown while the search params resolve on first load. Same hero, placeholder input. */
-export function CheckerFallback({ hero }: { hero: React.ReactNode }) {
+/**
+ * Shown while the search params resolve on first load. Same hero and the same height as the form, and, when the URL
+ * already names a mint, the same screen-tall space as the loading skeleton, so nothing below moves when it is replaced.
+ */
+export function CheckerFallback({ pendingCheck = false }: { pendingCheck?: boolean }) {
   return (
-    <HeroFrame hero={hero}>
-      <div className="flex flex-col gap-2" aria-hidden="true">
-        <div className="h-5 w-56 rounded bg-surface-2" />
-        <div className="h-11 rounded-lg bg-surface-2" />
+    <>
+      {/* Same boxes as the form: label, input and button (stacked on a phone), hint, the "Or try" row. */}
+      <div className={`${FORM_CELL} flex flex-col gap-2`} aria-hidden="true">
+        <div className="h-5 w-56 rounded-sm bg-surface-2" />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="h-[46px] flex-1 rounded-md bg-surface-2" />
+          <div className="h-[44px] rounded-md bg-surface-2 sm:h-[46px] sm:w-28" />
+        </div>
+        <div className="h-4 w-64 rounded-sm bg-surface-2" />
+        <div className="mt-2 h-6 w-72 rounded-sm bg-surface-2" />
       </div>
-    </HeroFrame>
+      {pendingCheck && <div className={`${RESULT_ROW} min-h-svh`} aria-hidden="true" />}
+    </>
   );
+}
+
+/** Measures the placeholder's free width and character width, and picks the set that fits whole (placeholder.ts). */
+function usePlaceholderFit(active: boolean) {
+  const slot = useRef<HTMLSpanElement>(null);
+  const probe = useRef<HTMLSpanElement>(null);
+  const [set, setSet] = useState<PlaceholderSet | null>(null);
+  useEffect(() => {
+    const el = slot.current;
+    const ch = probe.current;
+    if (!active || !el || !ch) return;
+    const measure = () => setSet(pickPlaceholderSet(el.clientWidth, ch.getBoundingClientRect().width));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => observer.disconnect();
+  }, [active]);
+  return [slot, probe, set] as const;
 }

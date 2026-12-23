@@ -5,6 +5,8 @@ import { getScoutCandidates } from "@/lib/coingecko/new-pools";
 import { getEnv } from "@/lib/env";
 import { llmClientFromEnv } from "@/lib/explain/ai";
 import { summarizeScout } from "@/lib/explain/scout";
+import { feedItemFromCheck } from "@/lib/feed/item";
+import { getFeedRecorder } from "@/lib/feed/store";
 import { checkToken } from "@/lib/score/check";
 import { createScout } from "./run";
 import { createTelegramChannel, telegramErrorKind } from "./telegram";
@@ -32,6 +34,11 @@ export function getScout(): ReturnType<typeof createScout> | null {
       summarize: (facts) => summarizeScout(client, facts),
       channel: createTelegramChannel(new Api(env.TELEGRAM_BOT_TOKEN), env.SCOUT_CHANNEL_ID),
       errorKind: scoutErrorKind,
+      record: (checks) =>
+        getFeedRecorder().record(
+          checks.flatMap((c) => feedItemFromCheck(c, "scout") ?? []),
+          { force: true },
+        ),
     });
   }
   return scout;

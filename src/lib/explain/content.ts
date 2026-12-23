@@ -5,8 +5,9 @@
 import type { TokenCheck } from "@/lib/score/check";
 import { bridgeOf } from "@/lib/score/known-assets";
 import { regulatedIssuer } from "@/lib/score/regulated";
+import { establishedToken } from "@/lib/score/established";
 import type { Signal, SignalId } from "@/lib/score/types";
-import { sortSignals } from "@/lib/ui/format";
+import { prioritizeReasons } from "@/lib/score/reason-order";
 
 /** One explanation per signal: what it means for someone holding or buying the token. */
 export const SIGNAL_EXPLANATIONS: Record<SignalId, string> = {
@@ -61,9 +62,15 @@ export const SIGNAL_EXPLANATIONS: Record<SignalId, string> = {
   market_data_unavailable: "Market data could not be loaded, so liquidity and pool age were not checked this time.",
 };
 
-/** For mint, freeze and extension signals on an allowlisted regulated stablecoin (reported as info). */
+/** For extension and fee signals on an allowlisted regulated stablecoin (reported as info). */
 export const REGULATED_ISSUER_EXPLANATION =
   "This is a stablecoin from a regulated issuer that keeps these powers on purpose, for example to freeze funds under sanctions or court orders. You are trusting the issuer, not code.";
+
+/** The regulated issuer's mint and freeze powers, each explained on its own card. */
+export const REGULATED_MINT_EXPLANATION =
+  "The issuer can create new tokens. A regulated stablecoin does this when it receives new deposits, so new supply should match money held in reserve. You are trusting the issuer's reserves, not code.";
+export const REGULATED_FREEZE_EXPLANATION =
+  "The issuer can freeze any holder's balance, so a frozen wallet cannot send or sell. Regulated stablecoins keep this power for sanctions and court orders. You are trusting the issuer, not code.";
 
 const REGULATED_IDS: ReadonlySet<SignalId> = new Set([
   "mint_authority_active",
@@ -86,8 +93,21 @@ export function bridgeExplanation(bridge: string): string {
 
 const BRIDGE_IDS: ReadonlySet<SignalId> = new Set(["mint_authority_active", "freeze_authority_active"]);
 
+/** A verified established project (see established.ts): its own treasury and reserves hold the power. */
+export function establishedMintExplanation(project: string): string {
+  return `${project}'s treasury multisig can still create new tokens. Using it takes the signers' approval under ${project} governance, not one developer's click, but supply is not fixed by code. You are trusting ${project} governance.`;
+}
+export function establishedHoldersExplanation(project: string): string {
+  return `The big balances belong to ${project} itself: reserves, treasury and staking that it documents publicly. They can still move, so watch for large unlocks or sales, but they are not an anonymous whale.`;
+}
+
 export function explainSignal(signal: Signal, mint: string): string {
+  const project = signal.severity === "info" ? establishedToken(mint) : null;
+  if (project && signal.id === "mint_authority_active") return establishedMintExplanation(project.project);
+  if (project && signal.id === "holder_concentration") return establishedHoldersExplanation(project.project);
   if (signal.severity === "info" && REGULATED_IDS.has(signal.id) && regulatedIssuer(mint)) {
+    if (signal.id === "mint_authority_active") return REGULATED_MINT_EXPLANATION;
+    if (signal.id === "freeze_authority_active") return REGULATED_FREEZE_EXPLANATION;
     return REGULATED_ISSUER_EXPLANATION;
   }
   // Info only when the rule matched the bridge's own authority; a critical signal keeps its usual text.
@@ -96,9 +116,40 @@ export function explainSignal(signal: Signal, mint: string): string {
   return SIGNAL_EXPLANATIONS[signal.id];
 }
 
-/** "What this means" without AI: the top three signals, explained, most severe first. */
+/** What an ignored pool is, for the model: without it, live answers called one "hidden" or "locked" money. */
+const IGNORED_POOL_MEANING =
+  "A pool claims liquidity it does not trade, so it is likely fake. Anyone can create such a pool, usually by pairing the token with another one whose price is made up. The liquidity figure in the report already leaves it out, so that figure is not inflated by it.";
+/** The info variant of new_pool: the token has more pools than we can list (see poolAgeRule). */
+const RECENT_TOP_POOLS_MEANING =
+  "The most traded pools are all recent. The token has more pools than we can list, so an older one may exist.";
+const REGULATED_HOLDERS_MEANING =
+  "A few wallets hold a large part of the supply. For a regulated stablecoin these are often the issuer's own treasury, but we cannot verify who holds them.";
+const TOKEN_ACCOUNTS_MEANING =
+  "A few token accounts hold a large part of the supply. These are accounts, not owners: pools and exchanges are included, so the real concentration may be lower.";
+
+const REGULATED_MINT_MEANING =
+  "The regulated issuer can create new tokens, normally against new deposits. Holders trust the issuer's reserves, not code.";
+const REGULATED_FREEZE_MEANING =
+  "The regulated issuer can freeze any holder's balance, normally for sanctions or court orders. A frozen wallet cannot send or sell.";
+
+/** The fixed meaning the model gets with each finding, so it explains our findings instead of guessing. No figures. */
+export function findingMeaning(signal: Signal, check: TokenCheck): string {
+  if (signal.id === "implausible_pools") return IGNORED_POOL_MEANING;
+  if (signal.id === "new_pool" && signal.severity === "info") return RECENT_TOP_POOLS_MEANING;
+  if (signal.severity === "info" && regulatedIssuer(check.mint)) {
+    if (signal.id === "mint_authority_active") return REGULATED_MINT_MEANING;
+    if (signal.id === "freeze_authority_active") return REGULATED_FREEZE_MEANING;
+  }
+  if (signal.id === "holder_concentration" && !(signal.severity === "info" && establishedToken(check.mint))) {
+    if (check.data.holders?.source === "rpc") return TOKEN_ACCOUNTS_MEANING;
+    if (regulatedIssuer(check.mint)) return REGULATED_HOLDERS_MEANING;
+  }
+  return explainSignal(signal, check.mint);
+}
+
+/** "What this means" without AI: the top three signals, explained, impersonation then most severe first. */
 export function ruleBasedExplanation(check: TokenCheck): string {
-  const top = sortSignals(check.signals).slice(0, 3);
+  const top = prioritizeReasons(check.signals).slice(0, 3);
   if (top.length === 0) return NO_SIGNALS_EXPLANATION;
   const seen = new Set<string>();
   const parts: string[] = [];
@@ -167,6 +218,11 @@ function escapeRegExp(s: string): string {
  * check it replies to.
  */
 export function ruleBasedFollowUp(question: string, check: TokenCheck): string {
+  // "why are so many pools fake?" asks about our finding: the definition of liquidity does not answer it.
+  const ignored = check.signals.find((s) => s.id === "implausible_pools");
+  if (ignored && /\bpools?\b/i.test(question) && /\b(fake|spam|ignored?|claim(s|ed|ing)?|left out)\b/i.test(question)) {
+    return `${explainSignal(ignored, check.mint)} Open the full report for every detail.`;
+  }
   return glossaryAnswer(question) ?? `${ruleBasedExplanation(check)} Open the full report for every detail.`;
 }
 

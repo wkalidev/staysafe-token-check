@@ -79,7 +79,7 @@ describe("truncateAddress / formatAuthority", () => {
 describe("verdict copy", () => {
   const verdicts: Verdict[] = ["high_risk", "caution", "looks_ok", "unknown"];
 
-  it("maps each verdict to a tone and an icon, so colour is never the only signal", () => {
+  it("maps each verdict to a tone and an icon, so color is never the only signal", () => {
     expect(verdicts.map((v) => [verdictCopy(v).tone, verdictCopy(v).icon])).toEqual([
       ["danger", "octagon"],
       ["warning", "triangle"],
@@ -104,27 +104,49 @@ describe("verdict copy", () => {
 describe("sortSignals", () => {
   it("orders critical > warn > info and keeps order within a severity", () => {
     const input = [
-      { id: "a", severity: "info" as const },
-      { id: "b", severity: "critical" as const },
-      { id: "c", severity: "warn" as const },
-      { id: "d", severity: "critical" as const },
-      { id: "e", severity: "warn" as const },
+      { id: "a", severity: "info" as const, label: "a" },
+      { id: "b", severity: "critical" as const, label: "b" },
+      { id: "c", severity: "warn" as const, label: "c" },
+      { id: "d", severity: "critical" as const, label: "d" },
+      { id: "e", severity: "warn" as const, label: "e" },
     ];
     expect(sortSignals(input).map((s) => s.id)).toEqual(["b", "d", "c", "e", "a"]);
     expect(input.map((s) => s.id)).toEqual(["a", "b", "c", "d", "e"]); // not mutated
+  });
+
+  it("puts the impersonation signals first in the full list, then orders the rest by severity", () => {
+    const input = [
+      { id: "top10_concentration", severity: "critical" as const, label: "Top 10 hold most of the supply" },
+      { id: "low_liquidity", severity: "warn" as const, label: "Thin liquidity" },
+      { id: "impersonation", severity: "warn" as const, label: "Name copies a well-known person/brand" },
+      { id: "freeze_authority", severity: "critical" as const, label: "Freeze authority is active" },
+      { id: "copycat_name", severity: "info" as const, label: "Uses the name of a known asset" },
+      { id: "young_pool", severity: "info" as const, label: "Pool is new" },
+    ];
+    const sorted = sortSignals(input);
+    expect(sorted.map((s) => s.id)).toEqual([
+      "impersonation",
+      "copycat_name",
+      "top10_concentration",
+      "freeze_authority",
+      "low_liquidity",
+      "young_pool",
+    ]);
+    // Ordering only: every signal keeps its own severity.
+    expect(sorted.map((s) => s.severity)).toEqual(["warn", "info", "critical", "critical", "warn", "info"]);
   });
 });
 
 describe("sourceDownMessages", () => {
   it("names each failed source in a fixed order", () => {
     expect(sourceDownMessages({ holders: "rpc", market: "timeout" })).toEqual([
-      "Market data (Coingecko) was unavailable.",
+      "Market data (CoinGecko) was unavailable.",
       "Holder data (Solana RPC) was unavailable.",
     ]);
   });
   it("mentions rate limiting", () => {
     expect(sourceDownMessages({ market: "rate_limited" })).toEqual([
-      "Market data (Coingecko) was unavailable (rate limited).",
+      "Market data (CoinGecko) was unavailable (rate limited).",
     ]);
   });
   it("is empty when nothing failed", () => {

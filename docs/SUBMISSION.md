@@ -18,14 +18,14 @@ Long Tail hackathon, Superteam x CoinGecko. One version per track, same facts.
 
 Paste a Solana mint address into @wkalidev_tokencheck_bot and it runs a full check: whether the creator can still mint or freeze, Token-2022 extensions such as permanent delegates and transfer hooks, liquidity with spam pools left out, pool age, and holder concentration. Market and holder data come from the CoinGecko onchain API; the token's authorities and extensions come from a Solana RPC.
 
-After the report, the bot sends a short "What this means" message written by an LLM (Groq, `openai/gpt-oss-20b`). You can reply to either message with a question, and the answer is about that token. The bot keeps no state: it reads the mint back from the message you replied to and runs the check again from cache.
+After the report, the bot sends a short "What this means" message written by an LLM (Groq, `openai/gpt-oss-20b`). Ask a question within ten minutes, or reply to either message at any time, and the answer is about that token. For a reply, the bot reads the mint back from the message you replied to; otherwise it uses the last token it reported in that chat, kept in memory only. Either way it runs the check again from cache.
 
 The interesting part is what the model is not allowed to do:
 
 - The verdict comes from fixed scoring rules. The model sees it as final and cannot change it.
 - Every answer goes through a validator. It is thrown away if it says "safe", gives buy or sell advice, predicts prices, or writes any figure in digits or words, since figures must come from the report itself. An early live answer turned a $1.3M liquidity figure into "about one and a half million dollars"; that answer is now a regression test.
 - Token names are written by whoever made the token. They reach the model only as cleaned, length-capped data in a field marked untrusted, and in Telegram they only appear inside a code span.
-- When the model is off, slow, rate-limited or rejected, the bot falls back to written explanations and a glossary. AI text is always labelled.
+- When the model is off, slow, rate-limited or rejected, the bot falls back to written explanations and a glossary. AI text is always labeled.
 
 It is read-only: no wallet, no signatures, no keys, no transactions.
 
@@ -59,4 +59,4 @@ The wording never promises anything: a clean result says "no major red flags", n
 
 ## Short summary (under 280 characters)
 
-Stay Safe Token Check: paste a Solana mint, see if the dev can still mint or freeze, how much real liquidity there is (spam pools removed) and who holds the supply. Web and Telegram, read-only, no wallet. Data by Coingecko API. check.wkalidev.com
+Stay Safe Token Check: paste a Solana mint, see if the dev can still mint or freeze, how much real liquidity there is (spam pools removed) and who holds the supply. Web and Telegram, read-only, no wallet. Data by CoinGecko API. check.wkalidev.com

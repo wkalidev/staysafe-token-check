@@ -1,5 +1,7 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { NO_STORE, checkCacheHeaders, errorKind, parseCheckQuery, rateLimitResponse, toCheckResponse } from "@/lib/api/check";
+import { feedItemFromCheck } from "@/lib/feed/item";
+import { getFeedRecorder } from "@/lib/feed/store";
 import { checkToken } from "@/lib/score/check";
 
 // The handler runs on the default Node.js runtime and is dynamic because it reads the request.
@@ -19,6 +21,9 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   try {
     const check = await checkToken(mint);
+    // After the response: the live feed records the verdict (mint, name, verdict, reasons; never who asked).
+    const item = feedItemFromCheck(check, "check");
+    if (item) after(() => getFeedRecorder().record([item]));
     return Response.json(toCheckResponse(check), { headers: checkCacheHeaders(check) });
   } catch (err) {
     // Kind only: messages can quote the RPC URL, which may embed a provider key.
