@@ -12,6 +12,7 @@ import {
   followUpMessages,
   validateAnswer,
 } from "@/lib/explain/ai";
+import { breakers } from "@/lib/net/breaker";
 import type { TokenCheck } from "@/lib/score/check";
 import { MINT, cleanMint, healthyMarket } from "../score/factories";
 import { jsonResponse, mockFetch } from "../helpers";
@@ -428,6 +429,43 @@ describe("one corrective retry after a rejected answer", () => {
 
   it("errors other than a rejection are not retried", async () => {
     const { fetch } = groqSequence([429]);
+    expect((await explainer().explain(check(), 1)).source).toBe("rules");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Groq 429 with retry-after", () => {
+  const limited = (retryAfter?: string) =>
+    jsonResponse({ error: {} }, 429, retryAfter === undefined ? {} : { "retry-after": retryAfter });
+  const answered = () => jsonResponse({ choices: [{ message: { content: GOOD } }] });
+
+  it("under two seconds: waits that long, once, then answers", async () => {
+    vi.useFakeTimers();
+    try {
+      let n = 0;
+      const fetch = mockFetch(() => (n++ === 0 ? limited("1.5") : answered()));
+      const answer = explainer().explain(check(), 1);
+      await vi.advanceTimersByTimeAsync(1_400);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(await answer).toEqual({ text: GOOD, source: "ai" });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("still limited after the wait: falls back, with no third request, as one breaker failure", async () => {
+    const failure = vi.spyOn(breakers.groq, "failure");
+    const fetch = mockFetch(() => limited("0"));
+    expect((await explainer().explain(check(), 1)).source).toBe("rules");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(failure).toHaveBeenCalledTimes(1);
+    failure.mockRestore();
+  });
+
+  it.each(["2", "864", "soon", "-1", undefined])("retry-after %s: falls back at once", async (value) => {
+    const fetch = mockFetch(() => limited(value));
     expect((await explainer().explain(check(), 1)).source).toBe("rules");
     expect(fetch).toHaveBeenCalledTimes(1);
   });

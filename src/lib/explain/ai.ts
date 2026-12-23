@@ -25,6 +25,8 @@ export const LLM = {
   reasoningTokens: 300,
   maxAnswerChars: 1_200,
   maxQuestionChars: 300,
+  /** On a 429, wait once and retry only when Groq asks for less than this. */
+  maxRetryAfterSeconds: 2,
 } as const;
 
 /** Per chat: AI answers per minute and per day. Beyond either, the rule-based text is used. */
@@ -47,6 +49,8 @@ export class LlmError extends Error {
     readonly kind: LlmErrorKind,
     message: string,
     readonly rejection?: Rejection,
+    /** On rate_limited: how long the provider asks to wait, when it says so. */
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "LlmError";
@@ -142,6 +146,8 @@ function limitHit(body: unknown, info: RateLimitInfo): string {
   return "unknown";
 }
 
+const wait = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000));
+
 const llmErrorKind = (err: unknown): string => (err instanceof LlmError ? err.kind : "unexpected");
 
 const TEMPERATURE = 0.2;
@@ -166,6 +172,19 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
       (record) => request(messages, record),
     );
 
+  /** A 429 that clears in a moment is waited out, once. Any longer and the caller falls back at once. */
+  async function attemptWithWait(messages: ChatMessage[], breakerState: string): Promise<string> {
+    try {
+      return await attempt(messages, breakerState);
+    } catch (err) {
+      const seconds = err instanceof LlmError && err.kind === "rate_limited" ? err.retryAfterSeconds : undefined;
+      if (seconds === undefined || seconds >= LLM.maxRetryAfterSeconds) throw err;
+      annotateAgent({ "staysafe.ratelimit.waited_seconds": seconds });
+      await wait(seconds);
+      return attempt(messages, breakerState);
+    }
+  }
+
   return {
     async complete(messages) {
       const breakerState = breakers.groq.state();
@@ -173,7 +192,7 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
       // Behind a circuit breaker: while Groq is down, the rule-based text is used at once.
       if (!breakers.groq.allow()) throw new LlmError("unavailable", "LLM temporarily unavailable");
       try {
-        const content = await attempt(messages, breakerState);
+        const content = await attemptWithWait(messages, breakerState);
         breakers.groq.success();
         return content;
       } catch (err) {
@@ -211,7 +230,7 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
     if (res.status === 429) {
       const hit = limitHit(await res.json().catch(() => null), rateLimit);
       record({ status: res.status, rateLimit: { ...rateLimit, hit } });
-      throw new LlmError("rate_limited", "LLM rate limited");
+      throw new LlmError("rate_limited", "LLM rate limited", undefined, rateLimit.retryAfterSeconds);
     }
     if (!res.ok) throw new LlmError("http", `LLM HTTP ${res.status}`);
     const body: unknown = await res.json().catch(() => null);

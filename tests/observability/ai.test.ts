@@ -176,6 +176,26 @@ describe("bot answers", () => {
     expect(fake.spans[1]!.attributes["staysafe.ratelimit.hit"]).toBe(hit);
   });
 
+  it("a short wait: the refused call and the retry are two model spans", async () => {
+    const left = { "x-ratelimit-remaining-requests": "42", "x-ratelimit-remaining-tokens": "<b>", "x-ratelimit-reset-tokens": "7.66s" };
+    answers(() => jsonResponse({}, 429, { "retry-after": "0.01" }), () => {
+      const ok = completion(GOOD);
+      for (const [k, v] of Object.entries(left)) ok.headers.set(k, v);
+      return ok;
+    });
+    expect((await explainer().explain(CHECK, CHAT_ID)).source).toBe("ai");
+    const [run, refused, retried] = fake.spans;
+    expect(refused!.attributes).toMatchObject({ "error.type": "rate_limited", "staysafe.llm.attempt": 1 });
+    expect(retried!.attributes).toMatchObject({
+      "staysafe.llm.attempt": 2,
+      "staysafe.ratelimit.remaining_requests": 42,
+      "staysafe.ratelimit.reset_tokens": "7.66s",
+    });
+    expect(retried!.attributes).not.toHaveProperty("staysafe.ratelimit.remaining_tokens");
+    expect(retried!.attributes).not.toHaveProperty("staysafe.ratelimit.hit");
+    expect(run!.attributes).toMatchObject({ "staysafe.ratelimit.waited_seconds": 0.01, "staysafe.fallback.used": false });
+  });
+
   it("an open circuit: no model span, since nothing was sent", async () => {
     for (let i = 0; i < 3; i++) breakers.groq.failure();
     await explainer().explain(CHECK, CHAT_ID);
