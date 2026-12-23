@@ -1,4 +1,5 @@
 import { GrammyError, HttpError, type Api } from "grammy";
+import { annotateSpan, reportError } from "@/lib/observability/spans";
 import type { ScoutChannel } from "./run";
 
 // The scout's Telegram channel. The bot must be an administrator of the channel with permission to post
@@ -28,6 +29,8 @@ export function createTelegramChannel(api: Api, chatId: string): ScoutChannel {
       } catch (err) {
         // Posted but not pinned: a retry today could post again. Logged by kind so the missing right shows.
         console.error("[scout] could not pin the brief", { kind: telegramErrorKind(err) });
+        annotateSpan({ "staysafe.brief.pinned": false });
+        reportError("scout.pin", telegramErrorKind(err), "warning");
       }
     },
   };

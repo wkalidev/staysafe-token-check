@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getEnv } from "@/lib/env";
+import { reportError } from "@/lib/observability/spans";
 import { getScout, scoutErrorKind } from "@/lib/scout";
 import { secretTokenMatches } from "@/lib/telegram/secret";
 
@@ -32,6 +33,7 @@ async function run(request: NextRequest): Promise<Response> {
   } catch (err) {
     // Kind only: messages can quote the RPC URL or the bot API URL, which carry keys.
     console.error("[api/scout] run failed", { kind: scoutErrorKind(err) });
+    reportError("scout.run", scoutErrorKind(err));
     return Response.json({ error: "Scout run failed." }, { status: 500 });
   }
 }

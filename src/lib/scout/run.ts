@@ -5,8 +5,9 @@
 // there (the channel keeps it pinned, see ./telegram), and this instance also remembers the last day it
 // posted. Concurrent triggers on one instance share a single run.
 import type { ScoutCandidates } from "@/lib/coingecko/new-pools";
-import type { Explanation } from "@/lib/explain/ai";
+import { AGENT_DEFAULTS, type Explanation } from "@/lib/explain/ai";
 import type { ScoutFacts } from "@/lib/explain/scout";
+import { agentSpan, annotateAgent, annotateSpan, reportError, toolSpan } from "@/lib/observability/spans";
 import type { TokenCheck } from "@/lib/score/check";
 import { briefMarker, formatBrief, rankFlagged, rankPassed, scoutFacts, utcDay } from "./brief";
 
@@ -24,6 +25,8 @@ export type ScoutDeps = {
   check: (mint: string) => Promise<TokenCheck>;
   summarize: (facts: ScoutFacts) => Promise<Explanation>;
   channel: ScoutChannel;
+  /** Hands every finished check to the live feed. Optional; a failure here never stops the brief. */
+  record?: (checks: TokenCheck[]) => Promise<void>;
   /** Error kind for logs: never messages, which can contain URLs or keys. */
   errorKind: (err: unknown) => string;
   now?: () => Date;
@@ -56,14 +59,36 @@ async function mapLimited<T, R>(items: readonly T[], limit: number, fn: (item: T
   return out;
 }
 
+/** True when a data source failed during the check: it still has a verdict, from what was left. */
+const isPartial = (check: TokenCheck) => Object.keys(check.data.errors).length > 0;
+
 export function createScout(deps: ScoutDeps) {
   const now = deps.now ?? (() => new Date());
   let postedDay: string | null = null;
   let inFlight: Promise<ScoutOutcome> | null = null;
 
+  const step = <T>(name: string, fn: () => Promise<T>) => toolSpan(name, {}, deps.errorKind, fn);
+
+  /** One check as a step of the run. The mint is public here: it comes from CoinGecko's pool list, not a user. */
+  function checkStep(mint: string): Promise<TokenCheck> {
+    return toolSpan("check_token", { "staysafe.mint": mint }, deps.errorKind, async () => {
+      const check = await deps.check(mint);
+      const { market, mint: mintError, holders } = check.data.errors;
+      annotateSpan({
+        "staysafe.check.verdict": check.verdict,
+        "staysafe.check.partial": isPartial(check),
+        "staysafe.check.error.market": market,
+        "staysafe.check.error.mint": mintError,
+        "staysafe.check.error.holders": holders,
+      });
+      return check;
+    });
+  }
+
   async function runOnce(): Promise<ScoutOutcome> {
     const day = utcDay(now());
-    if (postedDay === day || (await deps.channel.alreadyPosted(briefMarker(day)))) {
+    const marker = briefMarker(day);
+    if (postedDay === day || (await step("telegram_find_brief", () => deps.channel.alreadyPosted(marker)))) {
       postedDay = day;
       return { status: "already_posted", day };
     }
@@ -72,21 +97,36 @@ export function createScout(deps: ScoutDeps) {
     let failed = 0;
     const results = await mapLimited(mints, SCOUT_CONCURRENCY, async (mint) => {
       try {
-        return await deps.check(mint);
+        return await checkStep(mint);
       } catch (err) {
         failed++;
         console.error("[scout] check failed", { kind: deps.errorKind(err) });
+        reportError("scout.check", deps.errorKind(err));
         return null;
       }
     });
     const checks = results.filter((c): c is TokenCheck => c !== null);
-    // Nothing checked: "none flagged" would mislead, so say so plainly instead of summarising.
+    annotateAgent({
+      "staysafe.scout.source": source,
+      "staysafe.tokens.candidates": mints.length,
+      "staysafe.tokens.checked": checks.length,
+      "staysafe.tokens.failed": failed,
+      "staysafe.tokens.partial": checks.filter(isPartial).length,
+      "staysafe.tokens.flagged": rankFlagged(checks).length,
+    });
+    if (deps.record) {
+      await deps.record(checks).catch((err: unknown) => console.error("[scout] feed record failed", { kind: deps.errorKind(err) }));
+    }
+    // Nothing checked: "none flagged" would mislead, so say so plainly instead of summarizing.
     const summary: Explanation =
       mints.length > 0 && checks.length === 0
         ? { text: "None of today's new tokens could be checked. The scout runs again tomorrow.", source: "rules" }
         : await deps.summarize(scoutFacts(checks));
 
-    await deps.channel.post(formatBrief({ day, candidates: mints.length, checks, failed, summary }));
+    annotateAgent({ "staysafe.answer.source": summary.source });
+
+    const brief = formatBrief({ day, candidates: mints.length, checks, failed, summary });
+    await step("telegram_post_brief", () => deps.channel.post(brief));
     postedDay = day;
     return {
       status: "posted",
@@ -100,9 +140,18 @@ export function createScout(deps: ScoutDeps) {
     };
   }
 
+  /** One agent run in the trace, whatever triggered it: concurrent triggers share it. */
+  function tracedRun(): Promise<ScoutOutcome> {
+    return agentSpan("new-pool-scout", AGENT_DEFAULTS, deps.errorKind, async () => {
+      const outcome = await runOnce();
+      annotateAgent({ "staysafe.scout.status": outcome.status });
+      return outcome;
+    });
+  }
+
   return {
     run(): Promise<ScoutOutcome> {
-      inFlight ??= runOnce().finally(() => {
+      inFlight ??= tracedRun().finally(() => {
         inFlight = null;
       });
       return inFlight;

@@ -21,7 +21,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Read-only product: never add wallet connection, signing, private key handling or transactions.
 - Secrets only from `src/lib/env.ts` (server side). Never hardcode keys, never expose them to client components.
 - Validate every external input and API response with zod.
-- Every screen showing CoinGecko data must display "Data by Coingecko API".
+- Every screen showing CoinGecko data must display "Data by CoinGecko API".
 - Small, focused commits with conventional messages. No AI attribution in commits or code.
 - Before pushing: `npm run scan:secrets && npm run lint && npm run typecheck && npm test`.
 - Every commit must pass that full gate on its own. Order changes so tests never depend on code from a later commit.

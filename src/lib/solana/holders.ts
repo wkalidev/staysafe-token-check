@@ -19,7 +19,7 @@ const TOP_N = 10;
 // - AMM pool vaults, exchange hot wallets, vesting and burn accounts show up as "holders",
 //   so a high top10Share is not by itself proof of insider concentration.
 // Resolving owners would need one extra getAccountInfo per account; CoinGecko's top_holders
-// (see getTokenMarket includeTopHolders) is owner-level and labelled.
+// (see getTokenMarket includeTopHolders) is owner-level and labeled.
 export type TokenAccountHolder = {
   /** Token account address (not the owner wallet). */
   tokenAccount: string;

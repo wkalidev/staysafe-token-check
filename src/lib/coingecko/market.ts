@@ -46,6 +46,8 @@ export type TokenMarket = {
   liquidityScope: "all_pools" | "top_pools";
   /** Oldest creation date among the pools we saw. Only the token's oldest pool when `allPoolsSeen`. */
   oldestPoolAgeDays: number | null;
+  /** When that oldest pool was created (ISO), same caveat. Optional: results cached before it existed lack it. */
+  oldestPoolCreatedAt?: string | null;
   /** True when the token has at most one page of pools, so every pool was checked. */
   allPoolsSeen: boolean;
   /** Pools left out of the totals because their reserve is implausible for their volume. */
@@ -159,6 +161,7 @@ export async function getTokenMarket(
     volume24hUsd,
     liquidityScope: allPoolsSeen || cgLiquidity !== null ? "all_pools" : "top_pools",
     oldestPoolAgeDays: oldest === null ? null : Math.max(0, Math.floor((now - oldest) / DAY_MS)),
+    oldestPoolCreatedAt: oldest === null ? null : new Date(oldest).toISOString(),
     allPoolsSeen,
     implausiblePools: pools.length - plausible.length,
     pools,

@@ -3,12 +3,14 @@
 // the data), never from the model. Token names are attacker-controlled: cleaned and shown only inside an
 // inline code span, as in the bot's reports.
 import type { Explanation } from "@/lib/explain/ai";
+import { EMOJI_LEGEND, VERDICT_EMOJI } from "@/lib/telegram/legend";
 import { flaggedShare, type ScoutFacts } from "@/lib/explain/scout";
 import type { TokenCheck } from "@/lib/score/check";
 import type { Signal, SignalId } from "@/lib/score/types";
 import { reportUrl } from "@/lib/site";
 import { ATTRIBUTION_LINE, cleanName, escapeCode, escapeMarkdownV2 } from "@/lib/telegram/reply";
-import { sortSignals, truncateAddress } from "@/lib/ui/format";
+import { prioritizeReasons } from "@/lib/score/reason-order";
+import { truncateAddress } from "@/lib/ui/format";
 
 /** At most this many flagged tokens and passed tokens are listed. */
 export const BRIEF_LIMITS = { flagged: 5, passed: 3, reasonsPerToken: 2 } as const;
@@ -26,7 +28,7 @@ export const SCOUT_AI_NOTE = "Summary written by AI from the checks below. It ca
 
 export const BRIEF_FOOTER = "Automated checks, not an audit and not financial advice.";
 
-/** Plain-text title of the brief for a UTC day; also how a retry recognises today's post. */
+/** Plain-text title of the brief for a UTC day; also how a retry recognizes today's post. */
 export function briefMarker(day: string): string {
   return `New-pool scout · ${day}`;
 }
@@ -64,7 +66,7 @@ const IMPLIED_BY_THE_SCOUT = new Set<SignalId>(["new_pool"]);
 
 const isFlagged = (c: TokenCheck) => c.verdict === "high_risk" || c.verdict === "caution";
 const reasons = (c: TokenCheck): Signal[] =>
-  sortSignals(c.signals).filter((s) => s.severity !== "info" && !IMPLIED_BY_THE_SCOUT.has(s.id));
+  prioritizeReasons(c.signals).filter((s) => s.severity !== "info" && !IMPLIED_BY_THE_SCOUT.has(s.id));
 const liquidity = (c: TokenCheck) => (c.data.market?.status === "listed" ? c.data.market.totalLiquidityUsd : 0);
 const count = (c: TokenCheck, severity: Signal["severity"]) => c.signals.filter((s) => s.severity === severity).length;
 
@@ -96,7 +98,7 @@ export function scoutFacts(checks: readonly TokenCheck[]): ScoutFacts {
   }
   const checked = flagged.length + passed.length;
   const findings = [...tally.entries()]
-    .sort((a, b) => b[1] - a[1]) // stable: ties keep severity order (reasons() is sorted)
+    .sort((a, b) => b[1] - a[1]) // stable: ties keep reason order (reasons() is sorted)
     .flatMap(([id, n]) => {
       const phrase = FINDING_PHRASE[id];
       return phrase ? [{ phrase, share: flaggedShare(n, checked) }] : [];
@@ -178,7 +180,7 @@ function render(
   if (flagged.length > 0) {
     lines.push("", "*Flagged*");
     for (const c of flagged.slice(0, limits.flagged)) {
-      lines.push(tokenLine(c, c.verdict === "high_risk" ? "🔴" : "🟠"));
+      lines.push(tokenLine(c, VERDICT_EMOJI[c.verdict]));
       for (const s of reasons(c).slice(0, limits.reasonsPerToken)) lines.push(escapeMarkdownV2(`   • ${s.label}`));
     }
     if (flagged.length > limits.flagged) {
@@ -188,9 +190,9 @@ function render(
 
   if (passed.length > 0 && limits.passed > 0) {
     lines.push("", `*${escapeMarkdownV2("No major red flags found (not a guarantee)")}*`);
-    for (const c of passed.slice(0, limits.passed)) lines.push(tokenLine(c, "🟢"));
+    for (const c of passed.slice(0, limits.passed)) lines.push(tokenLine(c, VERDICT_EMOJI.looks_ok));
   }
 
-  lines.push("", `_${escapeMarkdownV2(BRIEF_FOOTER)}_`, escapeMarkdownV2(ATTRIBUTION_LINE));
+  lines.push("", escapeMarkdownV2(EMOJI_LEGEND), `_${escapeMarkdownV2(BRIEF_FOOTER)}_`, escapeMarkdownV2(ATTRIBUTION_LINE));
   return lines.join("\n");
 }

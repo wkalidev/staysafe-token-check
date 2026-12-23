@@ -1,6 +1,7 @@
 import "server-only";
 import { parseMintAddress } from "@/lib/address";
 import { CoinGeckoError } from "@/lib/coingecko/client";
+import { annotateSpan } from "@/lib/observability/spans";
 import { getTokenMarket, type TokenMarketResult } from "@/lib/coingecko/market";
 import { getTopHolders } from "@/lib/solana/holders";
 import { getMintSecurity, type MintSecurityResult } from "@/lib/solana/mint";
@@ -15,7 +16,7 @@ export type HolderRow = {
   address: string;
   label: string | null;
   percentage: number;
-  /** Labelled "LP" by CoinGecko or owned by a program: left out of the concentration figure. */
+  /** Labeled "LP" by CoinGecko or owned by a program: left out of the concentration figure. */
   infrastructure: boolean;
 };
 
@@ -52,7 +53,9 @@ export function checkToken(mint: string): Promise<TokenCheck> {
 
   const now = Date.now();
   const hit = cache.get(address);
-  if (hit && hit.expiresAt > now) return hit.result;
+  const cached = hit !== undefined && hit.expiresAt > now;
+  annotateSpan({ "staysafe.cache": cached ? "hit" : "miss" });
+  if (cached) return hit.result;
 
   const result = runCheck(address);
   cache.delete(address); // re-insert at the end so eviction order stays oldest-first

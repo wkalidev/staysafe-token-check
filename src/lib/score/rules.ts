@@ -3,7 +3,9 @@ import type { MintSecurity, TransferFee } from "@/lib/solana/mint";
 import { extensionRules } from "./extensions";
 import { CATEGORY_TEXT, detectImpersonation } from "./impersonation";
 import { bridgeOf, copiedAsset, type Bridge } from "./known-assets";
+import { establishedToken, type EstablishedToken } from "./established";
 import { regulatedIssuer } from "./regulated";
+import { COPYCAT_LABEL, IMPERSONATION_LABEL, MIXED_SCRIPT_LABEL } from "./reason-order";
 import type { Severity, Signal, SignalId, Verdict } from "./types";
 
 // Pure rules: no I/O, no clock. Tune risk levels here only.
@@ -39,8 +41,8 @@ export type HolderSnapshot = {
   source: "coingecko" | "rpc";
   top10Share: number;
   /**
-   * CoinGecko only: top 10 share without infrastructure (holders labelled "LP" and, when `ownersChecked`,
-   * addresses owned by a known DEX/perps program). Unlabelled wallets and unknown programs always count.
+   * CoinGecko only: top 10 share without infrastructure (holders labeled "LP" and, when `ownersChecked`,
+   * addresses owned by a known DEX/perps program). Unlabeled wallets and unknown programs always count.
    * null for the RPC source.
    */
   otherShare: number | null;
@@ -48,12 +50,19 @@ export type HolderSnapshot = {
   ownersChecked: boolean;
 };
 
+/** A snapshot with, when known, the rows behind it: used only to recognize documented project wallets. */
+export type HolderInput = HolderSnapshot & {
+  holders?: readonly { address: string; percentage: number; infrastructure: boolean }[];
+};
+
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const pct = (n: number) => `${Number(n.toFixed(2))}%`;
 
-/** Same text on both authority signals of a regulated stablecoin. */
-function regulatedDetail(issuer: string): string {
-  return `Mint and freeze authority held by ${issuer} (regulated issuer). They can mint, and freeze funds, e.g. for sanctions.`;
+/** Each authority signal of a regulated stablecoin describes its own power. */
+export function regulatedDetail(issuer: string, power: "mint" | "freeze"): string {
+  return power === "mint"
+    ? `${issuer} (regulated issuer) can create new tokens, as it does when it issues them against new deposits.`
+    : `${issuer} (regulated issuer) can freeze any holder's balance, for example under sanctions or a court order.`;
 }
 
 export function bridgeDetail(bridge: Bridge, power: "Mint" | "Freeze"): string {
@@ -72,15 +81,30 @@ function holdingBridge(mint: MintSecurity, power: "mint" | "freeze"): Bridge | n
   return expected !== null && actual === expected ? bridge : null;
 }
 
+/** The established project, only when the mint authority is exactly the account it documents. */
+function holdingProject(mint: MintSecurity): EstablishedToken | null {
+  const project = establishedToken(mint.mint);
+  return project?.mintAuthority && project.mintAuthority.address === mint.mintAuthority ? project : null;
+}
+
 export function mintAuthorityRule(mint: MintSecurity): Signal | null {
   if (mint.mintAuthority === null) return null;
+  const project = holdingProject(mint);
+  if (project?.mintAuthority) {
+    return {
+      id: "mint_authority_active",
+      severity: "info",
+      label: `Mint authority held by the ${project.project} treasury`,
+      detail: `${project.mintAuthority.holder} can still create new ${project.symbol}. That is a governance decision, not a single developer's switch, but it is a power you rely on ${project.project} not to misuse.`,
+    };
+  }
   const regulated = regulatedIssuer(mint.mint);
   if (regulated) {
     return {
       id: "mint_authority_active",
       severity: "info",
       label: `Mint authority held by ${regulated.issuer} (regulated issuer)`,
-      detail: regulatedDetail(regulated.issuer),
+      detail: regulatedDetail(regulated.issuer, "mint"),
     };
   }
   const bridge = holdingBridge(mint, "mint");
@@ -108,7 +132,7 @@ export function freezeAuthorityRule(mint: MintSecurity): Signal | null {
       id: "freeze_authority_active",
       severity: "info",
       label: `Freeze authority held by ${regulated.issuer} (regulated issuer)`,
-      detail: regulatedDetail(regulated.issuer),
+      detail: regulatedDetail(regulated.issuer, "freeze"),
     };
   }
   const bridge = holdingBridge(mint, "freeze");
@@ -318,16 +342,35 @@ export function volumeToLiquidityRule(market: TokenMarket): Signal | null {
 
 /**
  * CoinGecko source: measured on the top 10 minus infrastructure (pools and known DEX/perps program accounts),
- * so an unlabelled dev wallet always counts. For allowlisted regulated issuers the signal is capped at
+ * so an unlabeled dev wallet always counts. For allowlisted regulated issuers the signal is capped at
  * warn: their top wallets are often the issuer's treasury, which we cannot verify, so we never say so.
  */
-export function holderConcentrationRule(holders: HolderSnapshot, mintAddress?: string): Signal | null {
+export function holderConcentrationRule(holders: HolderInput, mintAddress?: string): Signal | null {
   const { warn, critical } = THRESHOLDS.top10SharePct;
+
+  const project = mintAddress ? establishedToken(mintAddress) : null;
+  if (project && holders.holders) {
+    const share = holders.source === "coingecko" ? (holders.otherShare ?? holders.top10Share) : holders.top10Share;
+    const documented = new Set(project.wallets.map((w) => w.address));
+    const inProjectWallets = holders.holders
+      .filter((h) => !h.infrastructure && documented.has(h.address))
+      .reduce((sum, h) => sum + h.percentage, 0);
+    const rest = share - inProjectWallets;
+    // Only the documented wallets are left out; if anyone else still holds too much, the usual rule applies.
+    if (share > warn && inProjectWallets > 0 && rest <= warn) {
+      return {
+        id: "holder_concentration",
+        severity: "info",
+        label: `${pct(inProjectWallets)} of supply sits in documented ${project.project} wallets`,
+        detail: `The top 10 hold ${pct(share)}. ${project.holdersSummary} The other top holders own ${pct(Math.max(0, rest))}.`,
+      };
+    }
+  }
 
   if (holders.source === "coingecko") {
     const share = holders.otherShare ?? holders.top10Share;
     if (share <= warn) return null;
-    const excluded = holders.ownersChecked ? "pools and programs" : "labelled pools";
+    const excluded = holders.ownersChecked ? "pools and programs" : "labeled pools";
     const regulated = mintAddress ? regulatedIssuer(mintAddress) : null;
     if (regulated) {
       return {
@@ -346,7 +389,7 @@ export function holderConcentrationRule(holders: HolderSnapshot, mintAddress?: s
         `Above ${base === "critical" ? critical : warn}%. A few wallets can move the price a lot by selling.` +
         (holders.ownersChecked
           ? ""
-          : " On-chain ownership could not be checked, so only pools labelled by Coingecko were left out."),
+          : " On-chain ownership could not be checked, so only pools labeled by CoinGecko were left out."),
     };
   }
 
@@ -376,12 +419,12 @@ export function copycatNameRule(market: TokenMarket, mintAddress: string): Signa
   return {
     id: "copycat_name",
     severity: "warn",
-    label: "Uses the name of a known asset, but this is not its official mint",
+    label: COPYCAT_LABEL,
     detail: `${official} Copies borrow a famous name to look legitimate.`,
   };
 }
 
-export const IMPERSONATION_LABEL = "Name copies a well-known person/brand — common scam pattern";
+export { IMPERSONATION_LABEL };
 
 /**
  * A name or symbol borrowing a famous person, brand, major token or exchange (see impersonation-terms.ts), or
@@ -396,7 +439,7 @@ export function impersonationRule(market: TokenMarket, mintAddress: string): Sig
     return {
       id: "impersonation",
       severity: "warn",
-      label: "Name mixes look-alike letters from different alphabets",
+      label: MIXED_SCRIPT_LABEL,
       detail:
         "A word in the name or symbol mixes Latin letters with Cyrillic or Greek ones that look the same, a common trick to pass a token off as a famous one.",
     };
@@ -428,7 +471,7 @@ export type RuleInput = {
   address?: string;
   mint: MintSecurity | null;
   market: TokenMarketResult | null;
-  holders: HolderSnapshot | null;
+  holders: HolderInput | null;
 };
 
 /** Runs every rule on the data that is available. Missing inputs simply skip their rules. */

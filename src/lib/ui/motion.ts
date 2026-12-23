@@ -38,3 +38,22 @@ export function typewriterStep(
     delayMs: TYPEWRITER_TIMING.gap,
   };
 }
+
+/**
+ * Tilt toward the pointer for a card: x and y are the pointer's position across the card (0 to 1). Returns degrees
+ * for rotateX and rotateY, at most `maxDeg` either way, rounded so tiny moves do not restyle the card.
+ */
+export function tiltAngles(x: number, y: number, maxDeg = 3): { rotateX: number; rotateY: number } {
+  const clamp = (n: number) => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0.5));
+  const round = (n: number) => Math.round(n * 10) / 10 || 0;
+  return {
+    rotateX: round(-(clamp(y) - 0.5) * 2 * maxDeg),
+    rotateY: round((clamp(x) - 0.5) * 2 * maxDeg),
+  };
+}
+
+/** Mints in `next` that were not in `previous`: the logbook lines that arrived with a refresh and slide in. */
+export function arrivedMints(previous: readonly { mint: string }[], next: readonly { mint: string }[]): string[] {
+  const known = new Set(previous.map((i) => i.mint));
+  return next.filter((i) => !known.has(i.mint)).map((i) => i.mint);
+}

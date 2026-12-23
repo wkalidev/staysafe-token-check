@@ -1,64 +1,61 @@
 @import "tailwindcss";
 
-/* Brand tokens. Dark is the default; [data-theme="light"] on <html> switches. */
-:root {
-  --header-h: 4.5rem;
-}
-
+/*
+  "The Watchtower" palette. Warm near-black and paper, off-white ink. Lime is a signal only (verdicts, the primary
+  button, the live dot, focus); amber is the one secondary accent, for warnings. Dark is the default;
+  [data-theme="light"] on <html> switches.
+*/
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #0b0d0c;
-  --surface: #141716;
-  --surface-2: #1c201e;
-  --border: #2a2f2c;
-  --foreground: #eef1ee;
-  --muted: #9aa39d;
+  --background: #12110e;
+  --surface: #1a1915;
+  --surface-2: #23211c;
+  --border: #34312a;
+  --foreground: #f1ece1;
+  --muted: #a9a294;
   --accent: #b8f400;
-  --accent-fg: #0b0d0c;
-  --danger: #ff6b6b;
-  --danger-bg: #2a1414;
-  --warning: #ffb547;
-  --warning-bg: #2a1f0e;
+  --accent-fg: #12110e;
+  --danger: #ff7a5c;
+  --danger-bg: #2b1610;
+  --warning: #f2a93b;
+  --warning-bg: #2a1d0b;
   --ok: #b8f400;
-  --ok-bg: #1a2208;
-  --neutral: #a3aaa6;
-  --neutral-bg: #1c201e;
-  --grid-line: rgb(255 255 255 / 0.035);
-  --glow: rgb(184 244 0 / 0.12);
-  /* Hero photo overlay. Measured worst case behind hero text: muted #9aa39d at 5.1:1 (AA). */
-  --hero-tint: 0 0 0;
-  --hero-top: 0.8;
-  --hero-bottom: 0.95;
-  --hero-side: 0.4;
+  --ok-bg: #1c2209;
+  --neutral: #b3ac9e;
+  --neutral-bg: #23211c;
+  --grain-opacity: 0.06;
+  --sweep: rgb(184 244 0 / 0.22);
+  /* Light from the lighthouse: the lamp's glow behind the hero, the warm pass over the headline, the flashlight. */
+  --lamp: rgb(200 236 120 / 0.075);
+  --lamp-pass: rgb(255 232 180 / 0.09);
+  --flashlight: rgb(241 236 225 / 0.045);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --background: #f7f8f6;
-  --surface: #ffffff;
-  --surface-2: #eef0ec;
-  --border: #d9ddd7;
-  --foreground: #111412;
-  --muted: #5b625d;
-  /* Lime fails contrast as text on white: --accent stays for fills, --ok is a darker lime for text. */
+  --background: #f2eee4;
+  --surface: #f8f5ee;
+  --surface-2: #e8e2d4;
+  --border: #d3cab8;
+  --foreground: #1a1814;
+  --muted: #5b5548;
+  /* Lime fails contrast as text on paper: --accent stays for fills, --ok is a darker lime for text. */
   --accent: #b8f400;
-  --accent-fg: #111412;
-  --danger: #b42318;
-  --danger-bg: #fdecea;
-  --warning: #9a5b00;
-  --warning-bg: #fff4e0;
-  --ok: #4a6b00;
-  --ok-bg: #f1fbd6;
-  --neutral: #59605b;
-  --neutral-bg: #eef0ec;
-  --grid-line: rgb(17 20 18 / 0.05);
-  --glow: rgb(184 244 0 / 0.22);
-  /* Lighter overlay in the page colour. Measured worst case: lime #4a6b00 at 4.6:1 (AA). */
-  --hero-tint: 247 248 246;
-  --hero-top: 0.9;
-  --hero-bottom: 0.96;
-  --hero-side: 0.4;
+  --accent-fg: #1a1814;
+  --danger: #b0281a;
+  --danger-bg: #f8e3dc;
+  --warning: #8a5300;
+  --warning-bg: #f6e8cc;
+  --ok: #3f5f00;
+  --ok-bg: #e9f2c8;
+  --neutral: #5b5548;
+  --neutral-bg: #e8e2d4;
+  --grain-opacity: 0.08;
+  --sweep: rgb(63 95 0 / 0.2);
+  --lamp: rgb(255 250 228 / 0.7);
+  --lamp-pass: rgb(255 248 222 / 0.55);
+  --flashlight: transparent;
 }
 
 @theme inline {
@@ -80,35 +77,244 @@
   --color-neutral-bg: var(--neutral-bg);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
+  --font-display: var(--font-display-condensed);
 }
 
 body {
   background-color: var(--background);
-  /* Subtle 32px grid, faded out towards the bottom so long results stay calm. */
-  background-image:
-    linear-gradient(to bottom, transparent, var(--background) 70%),
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    32px 32px,
-    32px 32px;
-  background-attachment: fixed;
   color: var(--foreground);
 }
 
 /*
-  Hero photo overlay, top layer first:
-  1. fade into the page background over the bottom 30%, so there is no hard edge;
-  2. extra tint on the left, where the title sits;
-  3. base tint from --hero-top to --hero-bottom.
-  Changing these values? Re-measure hero text contrast (WCAG AA, 4.5:1) against the photo.
+  Grain: one small SVG noise tile (a data: image, allowed by img-src), fixed over the page at low opacity. Painted
+  once and tiled, never animated; pointer-events none, so it never gets in the way.
 */
-.hero-overlay {
-  background:
-    linear-gradient(to bottom, transparent 70%, var(--background)),
-    linear-gradient(to right, rgb(var(--hero-tint) / var(--hero-side)), transparent 65%),
-    linear-gradient(to bottom, rgb(var(--hero-tint) / var(--hero-top)), rgb(var(--hero-tint) / var(--hero-bottom)));
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Headlines: the condensed display face, tight and big, set like a poster. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/*
+  The hero headline. Sized with the viewport from a 360px phone to a 1440px desktop, and never wider than its column
+  (cqi), so "before it springs." always holds one line. Two set lines from 640px; below that the words reflow,
+  balanced, with no orphan.
+*/
+.hero-head {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.hero-title {
+  font-size: clamp(2.6rem, min(1.55rem + 4.3vw, 16.5cqi), 5.6rem);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+}
+@media (min-width: 640px) {
+  .hero-line {
+    display: block;
+  }
+}
+
+/* One emphasized word with a hand-drawn underline (scribble.tsx): drawn in the first HTML, animated once. */
+.scribble-word {
+  position: relative;
+  white-space: nowrap;
+}
+.scribble {
+  position: absolute;
+  left: -3%;
+  bottom: 0.03em;
+  width: 106%;
+  height: 0.15em;
+  overflow: visible;
+  pointer-events: none;
+}
+.scribble path {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.display .scribble path {
+  stroke-width: 2.2;
+}
+
+/* Fine line rules for the editorial layout: structure with lines and space, not boxes. */
+.rule {
+  border-top: 1px solid var(--border);
+}
+
+/*
+  Sticky side rails, only where they fit: on a short screen they scroll with the page instead of hiding their end.
+  One page scroll everywhere: neither rail has a scrollbar of its own.
+*/
+@media (min-width: 1024px) and (min-height: 720px) {
+  .rail {
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+}
+
+/* Verdict stamp: inked border, condensed capitals, a slight tilt. The words carry the meaning, color repeats it. */
+.stamp {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  line-height: 1;
+  position: relative;
+}
+.stamp-tilt {
+  transform: rotate(-3deg);
+}
+
+/*
+  A word with an explanation (term.tsx): dotted underline, the sentence in a small box under it on hover or focus.
+  The box touches the word (its gap is padding), so the pointer can move onto it.
+*/
+.term {
+  position: relative;
+  display: inline-block;
+}
+.term-word {
+  cursor: help;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.term-tip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: min(17rem, 75vw);
+  padding-top: 6px;
+  transform: translateX(var(--shift, 0));
+  visibility: hidden;
+}
+.term-text {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+.term:hover .term-tip,
+.term:focus-within .term-tip {
+  visibility: visible;
+}
+.term[data-dismissed] .term-tip {
+  visibility: hidden;
+}
+/* The reveal animation gives each item its own layer: the one with an open explanation goes above the next ones. */
+.reveal-item:hover,
+.reveal-item:focus-within {
+  z-index: 1;
+}
+
+/* "Live" dot: one ring expanding and fading out. */
+@keyframes live-ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.live-ping {
+  opacity: 0.6;
+  animation: live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Tip line: each new tip fades in. */
+.tip-text {
+  display: inline;
+  animation: scan-in 320ms ease-out both;
+}
+
+/*
+  Radar. The sweep turns on the compositor (transform only); blocks on the shoreline light up as it passes
+  (opacity only, each delayed by its angle, set in --delay). [data-scanning] while a check runs: the sweep speeds
+  up and a ring pulses out once per turn. Under reduced motion everything stands still (see the end of the file).
+*/
+.radar-sweep {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+  animation: radar-turn 6s linear infinite;
+}
+@keyframes radar-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.radar-blip {
+  opacity: 0;
+  animation: radar-blip 6s linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes radar-blip {
+  0% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+  }
+}
+.radar-pulse {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+  opacity: 0;
+}
+[data-scanning] .radar-sweep,
+[data-scanning] .radar-blip {
+  animation-duration: 1.5s;
+}
+[data-scanning] .radar-blip {
+  animation-delay: calc(var(--delay, 0s) / 4);
+}
+[data-scanning] .radar-pulse {
+  animation: radar-pulse 1.5s ease-out infinite;
+}
+@keyframes radar-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(0.15);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
 }
 
 /* Footer logos: official dark-background files on the dark page as is; on a dark chip in light theme. */
@@ -123,21 +329,6 @@ body {
 .icon-chip {
   padding: 2px;
   border-radius: 9999px;
-}
-
-/* Faint lime glow behind the input. Decorative: sits under content, never affects contrast of text. */
-.glow {
-  position: relative;
-  isolation: isolate;
-}
-.glow::before {
-  content: "";
-  position: absolute;
-  inset: -40px -24px;
-  z-index: -1;
-  background: radial-gradient(ellipse at center, var(--glow), transparent 65%);
-  filter: blur(8px);
-  pointer-events: none;
 }
 
 /* Scan-style reveal: each line fades in after the one before. Set --i on each item. */
@@ -166,44 +357,6 @@ body {
   Everything below is switched off by the prefers-reduced-motion block at the end of this file.
 */
 
-/* 1. Hero photo: slow Ken Burns drift. */
-@keyframes ken-burns {
-  from {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.06) translate3d(-10px, -6px, 0);
-  }
-}
-.ken-burns {
-  animation: ken-burns 30s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-/* 3a. Check button: soft lime pulse while the input holds a valid mint. Animates a pseudo-element's opacity. */
-@keyframes pulse-lime {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-.pulse-lime {
-  position: relative;
-}
-.pulse-lime::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 4px rgb(184 244 0 / 0.25), 0 0 18px 2px rgb(184 244 0 / 0.3);
-  opacity: 0;
-  pointer-events: none;
-  animation: pulse-lime 2.5s ease-in-out infinite;
-}
-
 /* 3b. Loading: thin lime line sweeping left to right across the input. */
 @keyframes sweep {
   from {
@@ -218,7 +371,6 @@ body {
   inset: 0;
   pointer-events: none;
   border-right: 2px solid var(--accent);
-  box-shadow: 6px 0 14px -4px var(--glow);
   animation: sweep 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
@@ -239,8 +391,83 @@ body {
     transform: none;
   }
 }
+/* "backwards", not "both": once it ends the card's own transform (the tilt) takes over again. */
 .verdict-in {
-  animation: verdict-in 240ms ease-out both;
+  animation: verdict-in 240ms ease-out backwards;
+}
+
+/* The watch report leans a little toward the pointer (desktop, set by useTilt). Transform only. */
+.tilt {
+  transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 260ms ease-out;
+}
+
+/* The verdict is stamped onto the card: dropped from above, a small bounce, then the usual tilt. */
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: rotate(-9deg) scale(1.9);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-3deg) scale(0.92);
+  }
+  78% {
+    transform: rotate(-3deg) scale(1.05);
+  }
+  100% {
+    transform: rotate(-3deg) scale(1);
+  }
+}
+.stamp-in {
+  animation: stamp-in 520ms cubic-bezier(0.3, 0.7, 0.4, 1) 160ms backwards;
+}
+
+/* Logbook: a line that arrives with a refresh slides in; hovering a line inks its stamp. */
+@keyframes log-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.log-in {
+  animation: log-in 420ms ease-out backwards;
+}
+.stamp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+  pointer-events: none;
+}
+.log-line:hover .stamp::before {
+  opacity: 0.14;
+}
+
+/* "Check it" while a check runs: a band of light runs across the button. */
+@keyframes btn-scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+.btn-scan {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
+  animation: btn-scan 1.1s ease-in-out infinite;
+  pointer-events: none;
 }
 @keyframes flash-once {
   0%,
@@ -284,6 +511,175 @@ body {
   animation-delay: calc(var(--i, 0) * 60ms);
 }
 
+/* Holder bars grow from the left; the meter needle swings in from the low end. */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.bar-grow {
+  transform-origin: left;
+  animation: bar-grow 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes needle-in {
+  from {
+    transform: rotate(-60deg);
+  }
+}
+.meter-needle {
+  transform-origin: 60px 60px;
+  animation: needle-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/*
+  Typography in motion. The headline is revealed left to right once, as if the searchlight swept across it: a mask
+  slides over the text (the words are in the first HTML and painted at once, so nothing shifts). Then the underline
+  under "trap" draws itself; section titles draw theirs when they scroll into view.
+*/
+@keyframes headline-sweep {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+.hero-title {
+  /* The mask covers the padding box: room for descenders and the underline, given back by the negative margin. */
+  padding-block: 0.08em 0.2em;
+  margin-block: -0.08em -0.2em;
+  mask-image: linear-gradient(90deg, #000 38%, rgb(0 0 0 / 0.08) 50%, rgb(0 0 0 / 0.08));
+  mask-size: 300% 100%;
+  mask-repeat: no-repeat;
+  mask-position: 0 0;
+  animation: headline-sweep 900ms cubic-bezier(0.5, 0, 0.3, 1) 80ms backwards;
+}
+@keyframes scribble-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.scribble-load path {
+  animation: scribble-draw 650ms cubic-bezier(0.6, 0.1, 0.3, 1) 900ms backwards;
+}
+.scribble-view path {
+  animation: scribble-draw 650ms cubic-bezier(0.6, 0.1, 0.3, 1) 250ms backwards;
+}
+.scribble[data-wait] path {
+  animation: none;
+  stroke-dashoffset: 1;
+}
+
+/*
+  Light, always from the lighthouse. The lamp's glow sits behind the hero around the tower; on a desktop it breathes
+  slowly (opacity only) and pauses off screen. Elsewhere it is still.
+*/
+.lamp-light {
+  position: absolute;
+  top: -9rem;
+  right: -8rem;
+  z-index: -1;
+  width: 30rem;
+  height: 26rem;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--lamp), transparent);
+}
+@media (min-width: 1024px) {
+  .lamp-light {
+    top: -12rem;
+    right: -10rem;
+    width: 52rem;
+    height: 42rem;
+  }
+}
+@keyframes lamp-breathe {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (pointer: fine) and (min-width: 1024px) {
+  .lamp-light {
+    animation: lamp-breathe 9s ease-in-out infinite;
+  }
+  .lamp-light[data-paused] {
+    animation-play-state: paused;
+  }
+}
+
+/* The beam passing the headline: a faint warm band slides behind the words, right to left, toward the tower's side. */
+@keyframes headline-pass {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+.headline-light {
+  position: absolute;
+  inset: -0.5rem -1.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 40%, var(--lamp-pass) 50%, transparent 60%) no-repeat;
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  animation: headline-pass 1.6s ease-in-out both;
+}
+
+/* A faint flashlight under the mouse, behind every surface (z-index -1, below the cards). Dark theme only. */
+.flashlight {
+  position: fixed;
+  left: -22rem;
+  top: -22rem;
+  z-index: -1;
+  width: 44rem;
+  height: 44rem;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--flashlight), transparent);
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+  will-change: transform;
+}
+.flashlight[data-on] {
+  opacity: 1;
+}
+
+/* The stamp lands: a short flash of light in the verdict's tone, behind the report's text. Desktop only. */
+.stamp-flash {
+  display: none;
+}
+@keyframes stamp-flash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .stamp-flash {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(28rem 16rem at 88% 12%, color-mix(in srgb, var(--flash) 16%, transparent), transparent 70%);
+    opacity: 0;
+    animation: stamp-flash 900ms ease-out 420ms both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -296,8 +692,18 @@ body {
     opacity: 1 !important;
   }
   .scan-sweep,
-  .pulse-lime::after,
-  .flash-danger::after {
+  .btn-scan,
+  .headline-light,
+  .flashlight,
+  .stamp-flash,
+  .flash-danger::after,
+  .live-ping,
+  .radar-blip,
+  .radar-pulse {
     display: none;
+  }
+  /* The sweep stays as a still wedge, pointing up and to the right. */
+  .radar-sweep {
+    transform: rotate(40deg);
   }
 }

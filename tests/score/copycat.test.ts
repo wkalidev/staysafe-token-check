@@ -90,7 +90,7 @@ describe("copycat name rule", () => {
     expect(signals.map((s) => s.id)).toEqual(["copycat_name"]);
   });
 
-  it("counts as one warning towards the verdict", () => {
+  it("counts as one warning toward the verdict", () => {
     const market = healthyMarket({ token: { name: "XMR", symbol: "MONERO" }, totalLiquidityUsd: 5_000, volume24hUsd: 2_000 });
     const signals = evaluateRules({ address: FAKE_XMR[0], mint: cleanMint({ mint: FAKE_XMR[0]! }), market, holders: null });
     expect(signals.map((s) => s.id).sort()).toEqual(["copycat_name", "low_liquidity"]);

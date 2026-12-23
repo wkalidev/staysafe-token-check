@@ -2,6 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { getEnv } from "@/lib/env";
 import { breakers } from "@/lib/net/breaker";
+import { annotateSpan, requestSpan } from "@/lib/observability/spans";
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 const DEFAULT_RETRY_DELAY_MS = 750;
@@ -55,14 +56,34 @@ function isOutage(err: unknown): boolean {
 
 /**
  * GET a CoinGecko Pro endpoint and validate the JSON body with `schema`.
- * Retries once on 429 and 5xx with backoff and jitter, honouring Retry-After (capped). Behind a circuit
+ * Retries once on 429 and 5xx with backoff and jitter, honoring Retry-After (capped). Behind a circuit
  * breaker: after repeated outages, calls fail fast with kind "unavailable" until a trial call succeeds.
  */
-export async function coingeckoGet<T>(
+export function coingeckoGet<T>(
   path: string,
   schema: z.ZodType<T>,
   options: CoinGeckoRequestOptions = {},
 ): Promise<T> {
+  const attributes = {
+    "http.request.method": "GET",
+    "staysafe.provider": "coingecko",
+    "staysafe.breaker.state": breakers.coingecko.state(),
+  };
+  return requestSpan(`GET coingecko ${pathTemplate(path)}`, attributes, coingeckoErrorKind, () =>
+    guardedGet(path, schema, options),
+  );
+}
+
+/** The path without token addresses: a mint may have been typed by a Telegram user. */
+function pathTemplate(path: string): string {
+  return path.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, "{address}");
+}
+
+function coingeckoErrorKind(err: unknown): string {
+  return err instanceof CoinGeckoError ? err.kind : "unexpected";
+}
+
+async function guardedGet<T>(path: string, schema: z.ZodType<T>, options: CoinGeckoRequestOptions): Promise<T> {
   if (!breakers.coingecko.allow()) {
     throw new CoinGeckoError("unavailable", `CoinGecko ${path}: temporarily unavailable`);
   }
@@ -88,6 +109,7 @@ async function getValidated<T>(path: string, schema: z.ZodType<T>, options: Coin
 
   for (let attempt = 1; ; attempt++) {
     const result = await requestOnce(url, env.COINGECKO_API_KEY, timeoutMs, path);
+    annotateSpan({ "http.response.status_code": result.status, "staysafe.request.attempts": attempt });
 
     if (result.ok) {
       const parsed = schema.safeParse(result.body);

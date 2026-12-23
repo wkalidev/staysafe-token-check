@@ -88,12 +88,12 @@ Voice-over is spoken to the viewer. Timings below fit the recorded voice-over; e
 
 ## Scene 6: Closing (1:48 to 2:00)
 
-**On screen:** a still card with the two links and "Data by Coingecko API".
+**On screen:** a still card with the two links and "Data by CoinGecko API".
 
 ```
 check.wkalidev.com
 t.me/wkalidev_tokencheck_bot
-Data by Coingecko API
+Data by CoinGecko API
 ```
 
 **Voice-over (8.2s):**

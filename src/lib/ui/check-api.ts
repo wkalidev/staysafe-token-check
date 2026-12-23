@@ -1,7 +1,8 @@
 // Browser-side client for our own /api/check and /api/fresh-pool. Never talks to CoinGecko or the RPC directly.
-import { z } from "zod";
+import { z } from "zod/mini";
 import { parseMintAddress } from "@/lib/address";
 
+// zod/mini: the same validation as zod with a fraction of the bundle (this module is the browser's only zod).
 // The page runs under a strict CSP without 'unsafe-eval': zod's JIT probe (new Function) would be reported as a
 // violation on every load. Its interpreter is plenty fast for one response.
 z.config({ jitless: true });
@@ -12,11 +13,11 @@ const VerdictSchema = z.enum(["high_risk", "caution", "looks_ok", "unknown"]);
 const MarketSchema = z.union([
   z.object({
     status: z.literal("listed"),
-    token: z.object({ name: z.string(), symbol: z.string() }).nullable(),
+    token: z.nullable(z.object({ name: z.string(), symbol: z.string() })),
     totalLiquidityUsd: z.number(),
     volume24hUsd: z.number(),
     liquidityScope: z.enum(["all_pools", "top_pools"]),
-    oldestPoolAgeDays: z.number().nullable(),
+    oldestPoolAgeDays: z.nullable(z.number()),
     allPoolsSeen: z.boolean(),
     implausiblePools: z.number(),
     pools: z.array(z.object({ address: z.string(), name: z.string() })),
@@ -31,21 +32,21 @@ const MintSchema = z.union([
     mint: z.string(),
     tokenProgram: z.enum(["spl-token", "spl-token-2022"]),
     isToken2022: z.boolean(),
-    mintAuthority: z.string().nullable(),
-    freezeAuthority: z.string().nullable(),
+    mintAuthority: z.nullable(z.string()),
+    freezeAuthority: z.nullable(z.string()),
     decimals: z.number(),
     supply: z.string(),
     extensions: z.array(z.string()),
-    transferFee: z
-      .object({
+    transferFee: z.nullable(
+      z.object({
         olderBps: z.number(),
         newerBps: z.number(),
         newerEpoch: z.number(),
         olderMaximumFee: z.string(),
         newerMaximumFee: z.string(),
-        configAuthority: z.string().nullable(),
-      })
-      .nullable(),
+        configAuthority: z.nullable(z.string()),
+      }),
+    ),
   }),
   z.object({ status: z.literal("not_found") }),
   z.object({ status: z.literal("not_a_mint"), owner: z.string() }),
@@ -56,25 +57,25 @@ export const CheckResponseSchema = z.object({
   verdict: VerdictSchema,
   signals: z.array(z.object({ id: z.string(), severity: SeveritySchema, label: z.string(), detail: z.string() })),
   data: z.object({
-    market: MarketSchema.nullable(),
-    mint: MintSchema.nullable(),
-    holders: z
-      .object({
+    market: z.nullable(MarketSchema),
+    mint: z.nullable(MintSchema),
+    holders: z.nullable(
+      z.object({
         source: z.enum(["coingecko", "rpc"]),
         top10Share: z.number(),
-        otherShare: z.number().nullable(),
+        otherShare: z.nullable(z.number()),
         ownersChecked: z.boolean(),
         holders: z.array(
           z.object({
             address: z.string(),
-            label: z.string().nullable(),
+            label: z.nullable(z.string()),
             percentage: z.number(),
             infrastructure: z.boolean(),
           }),
         ),
-      })
-      .nullable(),
-    errors: z.object({ market: z.string().optional(), mint: z.string().optional(), holders: z.string().optional() }),
+      }),
+    ),
+    errors: z.object({ market: z.optional(z.string()), mint: z.optional(z.string()), holders: z.optional(z.string()) }),
   }),
   checkedAt: z.string(),
   attribution: z.string(),
@@ -113,7 +114,7 @@ export async function fetchCheck(mint: string, signal?: AbortSignal): Promise<Ch
   }
 }
 
-const FreshPoolSchema = z.object({ mint: z.string().refine((m) => parseMintAddress(m) === m, "invalid mint") });
+const FreshPoolSchema = z.object({ mint: z.string().check(z.refine((m) => parseMintAddress(m) === m, "invalid mint")) });
 
 export type FreshPoolOutcome =
   | { kind: "ok"; mint: string }

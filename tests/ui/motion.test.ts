@@ -55,3 +55,29 @@ describe("typewriterStep", () => {
     expect(hold).toBeGreaterThan(typing * 10);
   });
 });
+
+describe("tiltAngles", () => {
+  it("is flat at the center and leans toward the pointer at the edges", async () => {
+    const { tiltAngles } = await import("@/lib/ui/motion");
+    expect(tiltAngles(0.5, 0.5)).toEqual({ rotateX: 0, rotateY: 0 });
+    expect(tiltAngles(1, 0)).toEqual({ rotateX: 3, rotateY: 3 });
+    expect(tiltAngles(0, 1)).toEqual({ rotateX: -3, rotateY: -3 });
+  });
+  it("never goes past the limit, even outside the card or with bad input", async () => {
+    const { tiltAngles } = await import("@/lib/ui/motion");
+    expect(tiltAngles(5, -5, 2)).toEqual({ rotateX: 2, rotateY: 2 });
+    expect(tiltAngles(Number.NaN, Number.POSITIVE_INFINITY)).toEqual({ rotateX: 0, rotateY: 0 });
+  });
+});
+
+describe("arrivedMints", () => {
+  it("lists only the lines a refresh brought in", async () => {
+    const { arrivedMints } = await import("@/lib/ui/motion");
+    const a = { mint: "A" };
+    const b = { mint: "B" };
+    const c = { mint: "C" };
+    expect(arrivedMints([a, b], [c, a, b])).toEqual(["C"]);
+    expect(arrivedMints([a, b], [a, b])).toEqual([]);
+    expect(arrivedMints([], [a])).toEqual(["A"]);
+  });
+});

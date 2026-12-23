@@ -1,18 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Inter, JetBrains_Mono } from "next/font/google";
-import { SITE_URL } from "@/lib/site";
+import { Barlow_Condensed, Inter, JetBrains_Mono } from "next/font/google";
+import { SITE_DESCRIPTION as DESCRIPTION, SITE_NAME, SITE_TITLE as TITLE, SITE_URL } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/ui/theme-script";
 import "./globals.css";
 
 // next/font self-hosts the files at build time: no request to Google from the browser.
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
-
-const TITLE = "Stay Safe Token Check · wkalidev";
-// Same text as the GitHub repository's About section.
-const DESCRIPTION =
-  "Read-only Solana token risk checker: mint/freeze authority, liquidity, pool age, holder concentration. Data by Coingecko API.";
+// Headlines only: a free condensed grotesk (SIL Open Font License), the one bold weight the page uses.
+const display = Barlow_Condensed({ variable: "--font-display-condensed", subsets: ["latin"], weight: "700" });
 
 // Icons, the Open Graph image and the Twitter image come from the file conventions in this folder
 // (icon.svg, apple-icon.png, opengraph-image.tsx, twitter-image.tsx). metadataBase makes their URLs, the
@@ -22,12 +19,12 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: "/", title: TITLE, description: DESCRIPTION, siteName: "Stay Safe Token Check" },
+  openGraph: { type: "website", url: "/", title: TITLE, description: DESCRIPTION, siteName: SITE_NAME },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0d0c",
+  themeColor: "#12110e",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -39,7 +36,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       data-theme="dark"
       // THEME_SCRIPT may switch data-theme before React hydrates <html>.
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${display.variable} h-full antialiased`}
     >
       <head>
         {/*
