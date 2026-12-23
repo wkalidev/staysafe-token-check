@@ -1,5 +1,6 @@
 // Static page copy and examples. Plain facts only: never promise safety (see tests/ui/content.test.ts).
 import type { Severity } from "@/lib/score/types";
+import type { TermId } from "./terms";
 
 export const HERO = {
   kicker: "Stay Safe · a token check for Solana",
@@ -64,17 +65,18 @@ export function exampleMints(): Example[] {
 
 export type CheckIcon = "key" | "snowflake" | "puzzle" | "droplet" | "clock" | "people";
 
-export const WHAT_WE_CHECK: { title: string; line: string; icon: CheckIcon }[] = [
-  { title: "Mint authority", line: "Can someone still print more? Then your share can shrink overnight.", icon: "key" },
-  { title: "Freeze authority", line: "Can someone freeze your balance? Then you cannot sell.", icon: "snowflake" },
+export const WHAT_WE_CHECK: { title: string; term: TermId; line: string; icon: CheckIcon }[] = [
+  { title: "Mint authority", term: "mint_authority", line: "Can someone still print more? Then your share can shrink overnight.", icon: "key" },
+  { title: "Freeze authority", term: "freeze_authority", line: "Can someone freeze your balance? Then you cannot sell.", icon: "snowflake" },
   {
     title: "Token-2022 extensions",
+    term: "token_2022",
     line: "Hidden hands: delegates and hooks that can move or block your tokens.",
     icon: "puzzle",
   },
-  { title: "Liquidity", line: "How much money sits in the pools, and how hard one sale hits the price.", icon: "droplet" },
-  { title: "Pool age", line: "Minutes old or years old. A pool with no history has no track record.", icon: "clock" },
-  { title: "Holder concentration", line: "How much the top 10 wallets hold. A few big hands set the price.", icon: "people" },
+  { title: "Liquidity", term: "liquidity", line: "How much money sits in the pools, and how hard one sale hits the price.", icon: "droplet" },
+  { title: "Pool age", term: "pool", line: "Minutes old or years old. A pool with no history has no track record.", icon: "clock" },
+  { title: "Holder concentration", term: "holder_concentration", line: "How much the top 10 wallets hold. A few big hands set the price.", icon: "people" },
 ];
 
 const SIGNAL_TAG: Record<Severity, string> = { critical: "CRITICAL", warn: "WARN", info: "INFO" };
