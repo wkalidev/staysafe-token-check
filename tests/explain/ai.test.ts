@@ -81,7 +81,7 @@ describe("explain", () => {
     const { fetch } = groq(GOOD);
     const e = createExplainer({ client: null });
     expect(await e.explain(check(), 1)).toEqual({ text: ruleBasedExplanation(check()), source: "rules" });
-    expect(await e.followUp(check(), "what is liquidity?", 1)).toMatchObject({ source: "rules" });
+    expect(await e.followUp(check(), "what is liquidity?", 1, "reply")).toMatchObject({ source: "rules" });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -354,7 +354,7 @@ describe("limits", () => {
 
   it("follow-ups fall back to the glossary", async () => {
     groq(null, 429);
-    expect(await explainer().followUp(check(), "what is a freeze authority?", 1)).toEqual({
+    expect(await explainer().followUp(check(), "what is a freeze authority?", 1, "reply")).toEqual({
       text: ruleBasedFollowUp("what is a freeze authority?", check()),
       source: "rules",
     });

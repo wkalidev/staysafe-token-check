@@ -7,6 +7,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import type { TokenCheck } from "@/lib/score/check";
 import { SolanaDataError } from "@/lib/solana/rpc";
 import { CHAT_RATE_LIMIT, createBot, handleUpdateSafely, type BotDeps } from "@/lib/telegram/bot";
+import { RECENT_REPORT_MS, createRecentReports } from "@/lib/telegram/follow-up";
 import {
   AI_NOTE,
   ATTRIBUTION_LINE,
@@ -314,7 +315,7 @@ describe("AI explanation (Groq mocked)", () => {
   });
 });
 
-describe("follow-up questions (stateless)", () => {
+describe("follow-up questions", () => {
   const OTHER_MINT = "So11111111111111111111111111111111111111112";
 
   it("a reply to the report or the explanation re-checks that mint, with no memory of the first check", async () => {
@@ -329,6 +330,82 @@ describe("follow-up questions (stateless)", () => {
     await bot.handleUpdate(message("and liquidity?", PRIVATE, explanation));
     expect(lastText()).toContain("Liquidity: the money in the trading pools");
     expect(check.mock.calls.map((c) => c[0])).toEqual([MINT, MINT, MINT]);
+  });
+
+  describe("a question that is not a reply, soon after a report", () => {
+    const QUESTION = "why are so many pools fake?";
+    const GROUP: Chat = { id: -100, type: "group" };
+    let followUp: ReturnType<typeof vi.fn<Explainer["followUp"]>>;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      followUp = vi.fn<Explainer["followUp"]>(() => Promise.resolve({ text: "About that report.", source: "rules" }));
+      explainer = { ...explainer, followUp };
+      build();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it.each([QUESTION, "Why is it flagged", "IS that bad", "should i worry", "and the holders?", "what's a pool"])(
+      "is about the last report: %s",
+      async (question) => {
+        await bot.handleUpdate(message(MINT));
+        await bot.handleUpdate(message(question));
+        expect(followUp).toHaveBeenCalledWith(expect.objectContaining({ mint: MINT }), question, PRIVATE.id, "recent_report");
+        expect(lastText()).toBe(`${escapeMarkdownV2("About that report.")}\n${ATTRIBUTION}`);
+      },
+    );
+
+    it("uses the latest report, and only this chat's", async () => {
+      await bot.handleUpdate(message(MINT));
+      await bot.handleUpdate(message(`/check ${OTHER_MINT}`));
+      await bot.handleUpdate(message(QUESTION));
+      expect(check).toHaveBeenLastCalledWith(OTHER_MINT);
+      await bot.handleUpdate(message(QUESTION, { id: 43, type: "private" }));
+      expect(followUp).toHaveBeenCalledTimes(1);
+      expect(lastText()).toContain("Liquidity: the money");
+    });
+
+    it("a reply still wins over the last report", async () => {
+      await bot.handleUpdate(message(OTHER_MINT));
+      await bot.handleUpdate(message(QUESTION, PRIVATE, { text: `Mint: ${MINT}` }));
+      expect(followUp).toHaveBeenCalledWith(expect.objectContaining({ mint: MINT }), QUESTION, PRIVATE.id, "reply");
+    });
+
+    it("ends ten minutes after the report", async () => {
+      const start = Date.now();
+      await bot.handleUpdate(message(MINT));
+      vi.setSystemTime(start + RECENT_REPORT_MS);
+      await bot.handleUpdate(message(QUESTION));
+      expect(followUp).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(start + RECENT_REPORT_MS + 1_000);
+      await bot.handleUpdate(message(QUESTION));
+      expect(followUp).toHaveBeenCalledTimes(1);
+      expect(lastText()).toContain("Liquidity: the money");
+    });
+
+    it.each(["liquidity", "Liquidity?", "mint authority"])("a term on its own still gets its definition: %s", async (term) => {
+      await bot.handleUpdate(message(MINT));
+      await bot.handleUpdate(message(term));
+      expect(followUp).not.toHaveBeenCalled();
+      expect(lastText()).toBe(escapeMarkdownV2(glossaryAnswer(term) ?? ""));
+    });
+
+    it("other text gets the hint, and people talking in a group are left alone", async () => {
+      await bot.handleUpdate(message(MINT));
+      await bot.handleUpdate(message("thanks"));
+      expect(lastText()).toBe(NOT_A_MINT_HINT_TEXT);
+      await bot.handleUpdate(message(`/check ${MINT}`, GROUP));
+      const before = sent().length;
+      await bot.handleUpdate(message(QUESTION, GROUP));
+      expect(sent()).toHaveLength(before);
+      expect(followUp).not.toHaveBeenCalled();
+    });
+
+    it("the memory of chats is bounded, dropping the oldest", () => {
+      const reports = createRecentReports(2);
+      for (const id of [1, 2, 1, 3]) reports.remember(id, MINT);
+      expect([1, 2, 3].map((id) => reports.get(id))).toEqual([MINT, null, MINT]);
+    });
   });
 
   it("the explanation message alone is enough", () => {

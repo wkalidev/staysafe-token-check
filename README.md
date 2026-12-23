@@ -174,7 +174,7 @@ flowchart LR
 - **Next.js 16** (App Router) on Vercel. The page only talks to our own `/api/check` and `/api/fresh-pool` routes. It renders per request so each response carries a fresh CSP nonce.
 - **`checkToken`** runs the market and chain lookups in parallel and caches each result per mint (60 seconds for a complete result, 15 seconds for a partial one), so the web page and the bot share the work.
 - **Scoring** is a set of plain rules in `src/lib/score/rules.ts`. No model decides the verdict.
-- **Telegram bot** (grammY): `/check <mint>` or a pasted address gets the report, then a short "What this means" message. Reply to either with a question to ask about that token. The bot keeps no state: the mint is read back from the message you replied to.
+- **Telegram bot** (grammY): `/check <mint>` or a pasted address gets the report, then a short "What this means" message. Ask a question within ten minutes, or reply to either message at any time, and the answer is about that token. For a reply, the mint is read back from the message you replied to. Otherwise the bot uses the last token it reported in that private chat, kept only in the server instance's memory; if another instance answers, a question that names a known term gets its definition instead.
 
 ## Security
 
@@ -209,6 +209,7 @@ With `SENTRY_DSN` set, the server sends traces of its two agents to [Sentry](htt
 - **Each scout run** (`invoke_agent new-pool-scout`): the megafilter call and its `new_pools` fallback, every `checkToken` with its CoinGecko and Solana RPC requests, the model call, the validator, the retry, the rule-based fallback and the Telegram post. The run carries how many tokens were checked, partly checked, failed and flagged.
 - **Each AI answer in the bot** (`invoke_agent telegram-explainer` and `telegram-follow-up`): the same model, validator, retry and fallback steps.
 - **Model calls:** model, input, output and reasoning tokens, duration, finish reason.
+- **Follow-up questions:** how the bot knew which token was meant (`staysafe.followup.trigger`): `reply`, `recent_report`, or `glossary` when it did not and sent a definition.
 - **Decisions:** validator result and the rule that was broken, why the fallback was used (`timeout`, `rate_limit`, `error`, `rejected`, `circuit_open`, `too_long`, `chat_limit`, `not_configured`), circuit breaker state, cache hit or miss.
 - **Requests and errors:** Next.js's own request spans (route, status, duration), and failures as issues, by place and error kind.
 

@@ -218,6 +218,11 @@ function escapeRegExp(s: string): string {
  * check it replies to.
  */
 export function ruleBasedFollowUp(question: string, check: TokenCheck): string {
+  // "why are so many pools fake?" asks about our finding: the definition of liquidity does not answer it.
+  const ignored = check.signals.find((s) => s.id === "implausible_pools");
+  if (ignored && /\bpools?\b/i.test(question) && /\b(fake|spam|ignored?|claim(s|ed|ing)?|left out)\b/i.test(question)) {
+    return `${explainSignal(ignored, check.mint)} Open the full report for every detail.`;
+  }
   return glossaryAnswer(question) ?? `${ruleBasedExplanation(check)} Open the full report for every detail.`;
 }
 

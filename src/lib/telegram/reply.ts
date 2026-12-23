@@ -112,7 +112,7 @@ export const HELP_TEXT = [
   "*How to use*",
   escapeMarkdownV2("/check <mint>: check a token by its mint address"),
   escapeMarkdownV2("Or paste a mint address on its own."),
-  escapeMarkdownV2("Reply to a check to ask a question about it."),
+  escapeMarkdownV2("Ask a question right after a check, or reply to an older one to ask about it."),
   escapeMarkdownV2("/help: this message"),
   "",
   escapeMarkdownV2("Use the token's mint address, not a wallet or pool address."),

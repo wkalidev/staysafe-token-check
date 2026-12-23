@@ -113,6 +113,14 @@ describe("ruleBasedFollowUp", () => {
     expect(ruleBasedFollowUp("Is this a RUG pull?", check([]))).toContain("Rug pull:");
   });
 
+  it("answers a question about fake pools with the ignored-pool finding, not the definition of liquidity", () => {
+    const c = check([signal("implausible_pools", "info")]);
+    const answer = ruleBasedFollowUp("why are so many pools fake?", c);
+    expect(answer).toContain(SIGNAL_EXPLANATIONS.implausible_pools);
+    expect(answer).not.toContain("Liquidity: the money");
+    expect(ruleBasedFollowUp("what is a pool?", c)).toContain("Liquidity:");
+  });
+
   it("otherwise re-explains the check it replies to", () => {
     const c = check([signal("low_liquidity")]);
     expect(ruleBasedFollowUp("hmm?", c)).toBe(`${SIGNAL_EXPLANATIONS.low_liquidity} Open the full report for every detail.`);

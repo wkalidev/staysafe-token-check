@@ -18,7 +18,7 @@ Long Tail hackathon, Superteam x CoinGecko. One version per track, same facts.
 
 Paste a Solana mint address into @wkalidev_tokencheck_bot and it runs a full check: whether the creator can still mint or freeze, Token-2022 extensions such as permanent delegates and transfer hooks, liquidity with spam pools left out, pool age, and holder concentration. Market and holder data come from the CoinGecko onchain API; the token's authorities and extensions come from a Solana RPC.
 
-After the report, the bot sends a short "What this means" message written by an LLM (Groq, `openai/gpt-oss-20b`). You can reply to either message with a question, and the answer is about that token. The bot keeps no state: it reads the mint back from the message you replied to and runs the check again from cache.
+After the report, the bot sends a short "What this means" message written by an LLM (Groq, `openai/gpt-oss-20b`). Ask a question within ten minutes, or reply to either message at any time, and the answer is about that token. For a reply, the bot reads the mint back from the message you replied to; otherwise it uses the last token it reported in that chat, kept in memory only. Either way it runs the check again from cache.
 
 The interesting part is what the model is not allowed to do:
 

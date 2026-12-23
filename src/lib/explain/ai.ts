@@ -454,9 +454,12 @@ export async function answerOrFallback(
   }
 }
 
+/** How the bot knew which token a question is about; "glossary": it did not, and sent a definition instead. */
+export type FollowUpTrigger = "reply" | "recent_report" | "glossary";
+
 export type Explainer = {
   explain(check: TokenCheck, chatId: number): Promise<Explanation>;
-  followUp(check: TokenCheck, question: string, chatId: number): Promise<Explanation>;
+  followUp(check: TokenCheck, question: string, chatId: number, trigger: FollowUpTrigger): Promise<Explanation>;
 };
 
 export function createExplainer({
@@ -476,8 +479,17 @@ export function createExplainer({
   }
 
   /** One agent run per answer. Nothing about the chat, the question or the token goes on the span. */
-  function run(name: string, check: TokenCheck, answer: () => Promise<Explanation>): Promise<Explanation> {
-    const attributes = { ...AGENT_DEFAULTS, "staysafe.check.verdict": check.verdict };
+  function run(
+    name: string,
+    check: TokenCheck,
+    answer: () => Promise<Explanation>,
+    trigger?: FollowUpTrigger,
+  ): Promise<Explanation> {
+    const attributes = {
+      ...AGENT_DEFAULTS,
+      "staysafe.check.verdict": check.verdict,
+      "staysafe.followup.trigger": trigger,
+    };
     return agentSpan(name, attributes, llmErrorKind, async () => {
       const explanation = await answer();
       annotateAgent({ "staysafe.answer.source": explanation.source });
@@ -490,9 +502,12 @@ export function createExplainer({
       run("telegram-explainer", check, () =>
         ask(explanationMessages(check), chatId, ruleBasedExplanation(check), check.mint),
       ),
-    followUp: (check, question, chatId) =>
-      run("telegram-follow-up", check, () =>
-        ask(followUpMessages(check, question), chatId, ruleBasedFollowUp(question, check), check.mint),
+    followUp: (check, question, chatId, trigger) =>
+      run(
+        "telegram-follow-up",
+        check,
+        () => ask(followUpMessages(check, question), chatId, ruleBasedFollowUp(question, check), check.mint),
+        trigger,
       ),
   };
 }

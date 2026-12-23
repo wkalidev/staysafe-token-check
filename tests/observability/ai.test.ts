@@ -166,8 +166,8 @@ describe("bot answers", () => {
   it("privacy: no question, answer, prompt, token, chat id or key in any span or issue", async () => {
     answers(() => completion(BAD), () => completion(GOOD), () => jsonResponse({}, 500));
     const e = explainer();
-    await e.followUp(CHECK, QUESTION, CHAT_ID);
-    await e.followUp(CHECK, QUESTION, CHAT_ID);
+    await e.followUp(CHECK, QUESTION, CHAT_ID, "reply");
+    await e.followUp(CHECK, QUESTION, CHAT_ID, "reply");
     expect(agent().name).toBe("invoke_agent telegram-follow-up");
     const sent = JSON.stringify([
       fake.spans.map((s) => [s.op, s.name, s.attributes, s.status]),
