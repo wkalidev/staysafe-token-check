@@ -11,6 +11,10 @@ export const HERO = {
   subline: "Paste a Solana mint. We read the chain and tell you who can still print it, freeze it or dump it on you.",
 } as const;
 
+/** The generic share image (opengraph-image.tsx): its size and alt text. */
+export const SOCIAL_CARD_SIZE = { width: 1200, height: 630 };
+export const SOCIAL_CARD_ALT = `${HERO.title} A read-only risk check for Solana tokens.`;
+
 /** Animated placeholder phrases for the mint input (decorative; the label carries the meaning). */
 /**
  * The input's animated placeholder. Each set must fit its field without being cut: PLACEHOLDER_MAX_CHARS for

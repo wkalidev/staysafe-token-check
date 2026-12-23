@@ -301,7 +301,7 @@ npm run scan:secrets && npm run lint && npm run typecheck && npm test
 npm run build && npm run check:bundle
 ```
 
-There are over 850 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are over 1,000 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 

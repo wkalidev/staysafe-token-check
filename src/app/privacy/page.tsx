@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FEED_CAP } from "@/lib/feed/item";
 import { SITE_NAME } from "@/lib/site";
-import { CONTACT_EMAIL } from "@/lib/ui/content";
+import { CONTACT_EMAIL, SOCIAL_CARD_ALT, SOCIAL_CARD_SIZE } from "@/lib/ui/content";
 import { SiteBrand } from "../_components/brand-logo";
 import { SiteFooter } from "../_components/site-footer";
 import { ThemeToggle } from "../_components/theme-toggle";
@@ -11,12 +11,15 @@ const TITLE = `Privacy · ${SITE_NAME}`;
 const DESCRIPTION =
   "Read only, no wallet, no account. What Stay Safe Token Check logs, and what appears publicly in the logbook when you check a token.";
 
+// Setting openGraph here replaces the layout's object and the file-based image with it, so the image is named again.
+const IMAGE = { url: "/opengraph-image", ...SOCIAL_CARD_SIZE, alt: SOCIAL_CARD_ALT };
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/privacy" },
-  openGraph: { type: "website", url: "/privacy", title: TITLE, description: DESCRIPTION, siteName: SITE_NAME },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { type: "website", url: "/privacy", title: TITLE, description: DESCRIPTION, siteName: SITE_NAME, images: [IMAGE] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [IMAGE] },
 };
 
 const LINK = "underline underline-offset-4 transition-colors hover:text-ok";
