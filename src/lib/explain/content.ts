@@ -116,6 +116,37 @@ export function explainSignal(signal: Signal, mint: string): string {
   return SIGNAL_EXPLANATIONS[signal.id];
 }
 
+/** What an ignored pool is, for the model: without it, live answers called one "hidden" or "locked" money. */
+const IGNORED_POOL_MEANING =
+  "A pool claims liquidity it does not trade, so it is likely fake. Anyone can create such a pool, usually by pairing the token with another one whose price is made up. The liquidity figure in the report already leaves it out, so that figure is not inflated by it.";
+/** The info variant of new_pool: the token has more pools than we can list (see poolAgeRule). */
+const RECENT_TOP_POOLS_MEANING =
+  "The most traded pools are all recent. The token has more pools than we can list, so an older one may exist.";
+const REGULATED_HOLDERS_MEANING =
+  "A few wallets hold a large part of the supply. For a regulated stablecoin these are often the issuer's own treasury, but we cannot verify who holds them.";
+const TOKEN_ACCOUNTS_MEANING =
+  "A few token accounts hold a large part of the supply. These are accounts, not owners: pools and exchanges are included, so the real concentration may be lower.";
+
+const REGULATED_MINT_MEANING =
+  "The regulated issuer can create new tokens, normally against new deposits. Holders trust the issuer's reserves, not code.";
+const REGULATED_FREEZE_MEANING =
+  "The regulated issuer can freeze any holder's balance, normally for sanctions or court orders. A frozen wallet cannot send or sell.";
+
+/** The fixed meaning the model gets with each finding, so it explains our findings instead of guessing. No figures. */
+export function findingMeaning(signal: Signal, check: TokenCheck): string {
+  if (signal.id === "implausible_pools") return IGNORED_POOL_MEANING;
+  if (signal.id === "new_pool" && signal.severity === "info") return RECENT_TOP_POOLS_MEANING;
+  if (signal.severity === "info" && regulatedIssuer(check.mint)) {
+    if (signal.id === "mint_authority_active") return REGULATED_MINT_MEANING;
+    if (signal.id === "freeze_authority_active") return REGULATED_FREEZE_MEANING;
+  }
+  if (signal.id === "holder_concentration" && !(signal.severity === "info" && establishedToken(check.mint))) {
+    if (check.data.holders?.source === "rpc") return TOKEN_ACCOUNTS_MEANING;
+    if (regulatedIssuer(check.mint)) return REGULATED_HOLDERS_MEANING;
+  }
+  return explainSignal(signal, check.mint);
+}
+
 /** "What this means" without AI: the top three signals, explained, impersonation then most severe first. */
 export function ruleBasedExplanation(check: TokenCheck): string {
   const top = prioritizeReasons(check.signals).slice(0, 3);

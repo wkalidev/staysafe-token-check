@@ -116,6 +116,14 @@ describe("bot answers", () => {
     });
   });
 
+  it("shows misread_pool when an answer calls an ignored pool hidden", async () => {
+    const misread = "A large pool that was not fully accounted for suggests some activity may be hidden from the public view.";
+    answers(() => completion(misread), () => completion(GOOD));
+    expect((await explainer().explain(CHECK, CHAT_ID)).source).toBe("ai");
+    expect(fake.spans[2]!.attributes["staysafe.validator.rule"]).toBe("misread_pool");
+    expect(agent().attributes["staysafe.validator.rule"]).toBe("misread_pool");
+  });
+
   it.each([
     ["rejected twice", () => completion(BAD), "rejected", "rejected", 0],
     ["rate limited", () => jsonResponse({}, 429), "rate_limit", "rate_limited", 1],

@@ -261,6 +261,50 @@ describe("validateAnswer", () => {
     }
   });
 
+  describe("misread_pool: an ignored pool is a likely fake one, never hidden activity", () => {
+    // Live USDC answer, 2026-12-23: the check had left out a pool claiming liquidity it did not trade.
+    const LIVE =
+      "A large pool that was not fully accounted for suggests some activity may be hidden from the public view.";
+
+    it.each([
+      LIVE,
+      `The issuer can create new tokens. ${LIVE} The check cannot see who runs the project.`,
+      "A single large pool that was not fully accounted for could affect how the token moves in the market.",
+      "The ignored pool may be hiding real trades.",
+      "Some liquidity is undisclosed.",
+      "A pool was left out of the figure. This points to secret trading.",
+      "That pool wasn't accounted for.",
+    ])("rejects: %s", (text) => {
+      expect(validateAnswer(text)).toBe("misread_pool");
+    });
+
+    it.each([
+      "A pool claims liquidity it does not trade, so it is likely fake and was left out of the liquidity figure.",
+      "The pool is brand new and nobody could see who holds the token yet.",
+      "Balances and transfer amounts can be hidden, so nobody can fully see who holds the token.",
+      "The pools are thin. Balances can be hidden from other holders.",
+    ])("allows: %s", (text) => {
+      expect(validateAnswer(text)).toBeNull();
+    });
+
+    it("every finding reaches the model with its fixed meaning", () => {
+      const ignored: TokenCheck = {
+        ...check(),
+        signals: [{ id: "implausible_pools", severity: "info", label: "1 pool ignored: $1,494,983,926 claimed on little trading", detail: "" }],
+      };
+      expect(checkFacts(ignored)).toContain("claims liquidity it does not trade, so it is likely fake");
+      // Without its figures, which the model may not repeat and did ("One pool...").
+      expect(checkFacts(ignored)).not.toMatch(/1 pool|1,494,983,926/);
+      expect(checkFacts(check()).match(/"meaning"/g)).toHaveLength(check().signals.length);
+    });
+
+    it("the retry tells the model what an ignored pool is", async () => {
+      const { bodies } = groq(LIVE);
+      await createExplainer({ client: createGroqClient({ apiKey: KEY, model: "m" }) }).explain(check(), 1);
+      expect(JSON.stringify(bodies[1])).toContain("likely fake and we left it out");
+    });
+  });
+
   it("the prompts forbid restating figures", () => {
     const [system, user] = explanationMessages(check());
     expect(system?.content).toContain("Never restate or paraphrase figures");

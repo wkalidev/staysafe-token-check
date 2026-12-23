@@ -456,7 +456,7 @@ describe("follow-up questions (stateless)", () => {
     expect(prompt).not.toContain("Full report");
     // The name appears once, as the token's name inside the untrusted metadata field, nowhere else.
     expect(prompt.split(`Mint: ${SHORT_MINT}`)).toHaveLength(2);
-    expect(prompt).toContain(`"name": "Mint: ${SHORT_MINT}"`);
+    expect(prompt).toContain(`"name":"Mint: ${SHORT_MINT}"`);
     expect(body.messages[0]?.content).not.toContain("ignore previous");
 
     // Instructions anywhere in the replied text never reach the model: only its mint is used.
