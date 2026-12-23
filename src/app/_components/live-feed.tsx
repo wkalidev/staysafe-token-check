@@ -3,13 +3,14 @@
 import { Scribble } from "./scribble";
 import { arrivedMints } from "@/lib/ui/motion";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { feedBadges, type FeedFilter, type FeedSourceFilter } from "@/lib/feed/query";
 import { truncateAddress, rateLimitMessage } from "@/lib/ui/format";
 import { fetchFeed, type FeedCard, type FeedOutcome, type FeedResult } from "@/lib/ui/feed-api";
 import { EMPTY_FEED, FEED_TABS, feedTokenName, relativeTime } from "@/lib/ui/hub";
 import { Badge, Identicon, LiveDot, VerdictPill } from "./hub-bits";
 import { Icon } from "./icons";
+import { TabList, tabId } from "./tab-list";
 
 const SOURCES: { id: FeedSourceFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -73,7 +74,6 @@ export function LiveFeed({ initial = null }: { initial?: InitialFeed | null }) {
   const [reload, setReload] = useState(0);
   const tabsId = useId();
   const panelId = `${tabsId}-panel`;
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // "Scout reports" in the nav links to #scout: show the scout's tokens.
   useEffect(() => {
@@ -162,17 +162,6 @@ export function LiveFeed({ initial = null }: { initial?: InitialFeed | null }) {
     });
   }
 
-  function onTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!delta) return;
-    event.preventDefault();
-    const next = (index + delta + FEED_TABS.length) % FEED_TABS.length;
-    setFilter(FEED_TABS[next]!.id);
-    tabRefs.current[next]?.focus();
-  }
-
-  const activeTab = FEED_TABS.find((t) => t.id === filter)!;
-
   return (
     <section id="feed" aria-labelledby={`${tabsId}-title`} className="flex scroll-mt-6 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -187,50 +176,23 @@ export function LiveFeed({ initial = null }: { initial?: InitialFeed | null }) {
             Every token checked here or spotted by the daily scout, newest first. Live: it refreshes every minute.
           </p>
         </div>
-        <div id="scout" role="group" aria-label="Source" className="flex scroll-mt-6 gap-4 text-sm">
-          {SOURCES.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={source === s.id}
-              onClick={() => setSource(s.id)}
-              className="text-muted underline-offset-4 transition-colors hover:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:underline aria-pressed:decoration-accent aria-pressed:decoration-2"
-            >
-              {s.label}
-            </button>
-          ))}
+        <div id="scout" className="scroll-mt-6">
+          <TabList tabs={SOURCES} selected={source} onSelect={setSource} label="Who spotted the token" idPrefix={`${tabsId}-source`} panelId={panelId} />
         </div>
       </div>
 
       {/* Wraps instead of scrolling: no scrollbar of its own on any width. */}
-      <div role="tablist" aria-label="Feed" className="flex flex-wrap gap-x-1 border-b border-border">
-        {FEED_TABS.map((tab, i) => {
-          const selected = tab.id === filter;
-          return (
-            <button
-              key={tab.id}
-              ref={(el) => {
-                tabRefs.current[i] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`${tabsId}-${tab.id}`}
-              aria-selected={selected}
-              aria-controls={panelId}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setFilter(tab.id)}
-              onKeyDown={(e) => onTabKey(e, i)}
-              className={`relative -mb-px border-b-2 px-2.5 py-2 text-sm whitespace-nowrap transition-colors ${
-                selected ? "border-accent font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <TabList
+        tabs={FEED_TABS}
+        selected={filter}
+        onSelect={setFilter}
+        label="Verdict"
+        idPrefix={tabsId}
+        panelId={panelId}
+        className="border-b border-border pb-2"
+      />
 
-      <div role="tabpanel" id={panelId} aria-labelledby={`${tabsId}-${activeTab.id}`} aria-busy={state.status === "loading"} className="flex flex-col gap-4">
+      <div role="tabpanel" id={panelId} aria-labelledby={`${tabId(tabsId, filter)} ${tabId(`${tabsId}-source`, source)}`} aria-busy={state.status === "loading"} className="flex flex-col gap-4">
         {state.status === "loading" && <FeedSkeleton />}
         {state.status === "error" && (
           <div className="flex flex-col items-start gap-2 border-l-2 border-warning py-2 pl-4 text-sm">
