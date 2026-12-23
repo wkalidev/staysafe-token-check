@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { feedBadges, type FeedFilter, type FeedSourceFilter } from "@/lib/feed/query";
 import { truncateAddress, rateLimitMessage } from "@/lib/ui/format";
-import { fetchFeed, type FeedCard, type FeedOutcome } from "@/lib/ui/feed-api";
+import { fetchFeed, type FeedCard, type FeedOutcome, type FeedResult } from "@/lib/ui/feed-api";
 import { EMPTY_FEED, FEED_TABS, feedTokenName, relativeTime } from "@/lib/ui/hub";
 import { Badge, Identicon, LiveDot, VerdictPill } from "./hub-bits";
 import { Icon } from "./icons";
@@ -26,6 +26,8 @@ type Settled =
       items: FeedCard[];
       nextPage: number | null;
       total: number;
+      /** When the server built the first page: an older cached copy never replaces a newer list. */
+      updatedAt: string;
       more: "idle" | "loading" | "error";
       /** Mints the last quiet refresh brought in: those lines slide in. */
       arrived: string[];
@@ -37,16 +39,37 @@ function errorMessage(outcome: Exclude<FeedOutcome, { kind: "ok" }>): string {
   return outcome.kind === "rate_limited" ? rateLimitMessage(outcome.retryAfterSeconds) : "The feed could not be loaded.";
 }
 
+/** What the server renders into the first HTML. Null when the store could not be read in time. */
+export type InitialFeed = Pick<FeedResult, "items" | "nextPage" | "total" | "updatedAt">;
+
+const FIRST_KEY = "latest|all|0";
+
+const ready = (page: InitialFeed): Settled => ({
+  status: "ready",
+  items: page.items,
+  nextPage: page.nextPage,
+  total: page.total,
+  updatedAt: page.updatedAt,
+  more: "idle",
+  arrived: [],
+});
+
 /**
- * Forum-style live feed of our own verdicts. Loaded after the page is interactive, so the search is never waiting on it.
+ * Forum-style live feed of our own verdicts. The first page comes with the HTML (`initial`), so it reads without
+ * JavaScript; from there it refreshes in the browser. Without `initial` it loads once the page is interactive.
  * Every token name is rendered as a React text node (escaped); no token image or metadata URL is ever loaded.
  */
-export function LiveFeed() {
+export function LiveFeed({ initial = null }: { initial?: InitialFeed | null }) {
   const [filter, setFilter] = useState<FeedFilter>("latest");
   const [source, setSource] = useState<FeedSourceFilter>("all");
   // Keyed like the checker: a new key means "loading" until a result for that key lands, with no setState in an effect.
-  const [settled, setSettled] = useState<{ key: string; value: Settled } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [settled, setSettled] = useState<{ key: string; value: Settled } | null>(
+    initial && { key: FIRST_KEY, value: ready(initial) },
+  );
+  // "3 min ago" is measured from the server's clock at first, so the browser renders the same text it received.
+  const [now, setNow] = useState(() => (initial ? Date.parse(initial.updatedAt) : Date.now()));
+  // The first page is already here: its first load is skipped, and the refresh below keeps it live.
+  const hasInitial = useRef(initial !== null);
   const [reload, setReload] = useState(0);
   const tabsId = useId();
   const panelId = `${tabsId}-panel`;
@@ -68,6 +91,10 @@ export function LiveFeed() {
     setSettled((prev) => (prev && prev.key === key ? { key, value: update(prev.value) } : prev));
 
   useEffect(() => {
+    if (hasInitial.current) {
+      hasInitial.current = false;
+      return;
+    }
     let canceled = false;
     fetchFeed({ filter, source, page: 0 }, { fresh: reload > 0 }).then((outcome) => {
       if (canceled) return;
@@ -76,14 +103,7 @@ export function LiveFeed() {
         key,
         value:
           outcome.kind === "ok"
-            ? {
-                status: "ready",
-                items: outcome.result.items,
-                nextPage: outcome.result.nextPage,
-                total: outcome.result.total,
-                more: "idle",
-                arrived: [],
-              }
+            ? ready(outcome.result)
             : { status: "error", message: errorMessage(outcome) },
       });
     });
@@ -100,7 +120,10 @@ export function LiveFeed() {
       fetchFeed({ filter, source, page: 0 }, { fresh: true }).then((outcome) => {
         if (outcome.kind !== "ok") return;
         setSettled((prev) =>
-          prev?.key === key && prev.value.status === "ready" && prev.value.items.length <= outcome.result.items.length
+          prev?.key === key &&
+          prev.value.status === "ready" &&
+          prev.value.items.length <= outcome.result.items.length &&
+          prev.value.updatedAt <= outcome.result.updatedAt
             ? {
                 key,
                 value: {
@@ -108,6 +131,7 @@ export function LiveFeed() {
                   items: outcome.result.items,
                   nextPage: outcome.result.nextPage,
                   total: outcome.result.total,
+                  updatedAt: outcome.result.updatedAt,
                   arrived: arrivedMints(prev.value.items, outcome.result.items),
                 },
               }

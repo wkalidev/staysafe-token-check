@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";
 import { parseCheckQuery } from "@/lib/api/check";
+import { initialFeed } from "@/lib/api/initial-feed";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/site";
 import { reportImageUrl } from "@/lib/ui/report-card";
 import { Checker, CheckerFallback, WhatWeCheck } from "./_components/checker";
@@ -69,7 +70,8 @@ function toSearchParams(params: Record<string, string | string[] | undefined>): 
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   // Only whether a mint is present, to size the loading placeholder; the checker itself validates the value.
-  const pendingCheck = Boolean((await searchParams).mint);
+  const [params, feed] = await Promise.all([searchParams, initialFeed()]);
+  const pendingCheck = Boolean(params.mint);
   const hero = (
     <div className="flex flex-col gap-4">
       {/* Two set lines on wider screens; on a phone the words reflow, balanced. Readable without JavaScript. */}
@@ -132,14 +134,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <Checker />
             </Suspense>
           </SearchCard>
-          <LiveFeed />
+          <LiveFeed initial={feed && { items: feed.items, nextPage: feed.nextPage, total: feed.total, updatedAt: feed.updatedAt }} />
           <WhatWeCheck />
           <Legend />
         </main>
 
         {/* Right rail: today's numbers, the riskiest new tokens, the channel. Under the logbook on small screens. */}
         <aside aria-label="Today and community" className="rail flex flex-col gap-10 lg:py-8">
-          <TodayPanel />
+          <TodayPanel initial={feed && { stats: feed.stats, hallOfShame: feed.hallOfShame, updatedAt: feed.updatedAt }} />
           <ChannelCard />
         </aside>
       </div>
