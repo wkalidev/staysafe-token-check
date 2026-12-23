@@ -15,6 +15,7 @@ import {
   CHECK_USAGE_TEXT,
   ERROR_TEXT,
   FOLLOW_UP_NEEDS_MINT_TEXT,
+  FAKE_POOLS_LINE,
   HELP_TEXT,
   INVALID_MINT_TEXT,
   NOT_A_MINT_HINT_TEXT,
@@ -162,7 +163,10 @@ describe("commands", () => {
     expect(sent()[0]?.payload).toMatchObject({ chat_id: 42, text: START_TEXT, parse_mode: "MarkdownV2" });
     await bot.handleUpdate(message("/help"));
     expect(lastText()).toBe(HELP_TEXT);
+    for (const { payload } of sent()) expect(payload.text).toContain(FAKE_POOLS_LINE);
     expect(check).not.toHaveBeenCalled();
+    // One static message each: no typing action, no AI follow-up.
+    expect(calls.map((c) => c.method)).toEqual(["sendMessage", "sendMessage"]);
   });
 
   it("/check <mint> runs the check and replies with the report, then what it means", async () => {

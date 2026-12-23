@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { TokenCheck } from "@/lib/score/check";
+import { TELEGRAM_MAX_CHARS } from "@/lib/scout/brief";
+import { FAKE_POOLS_POST_URL } from "@/lib/ui/content";
 import { HONESTY_NOTE } from "@/lib/ui/format";
 import {
   ATTRIBUTION_LINE,
   CHECK_USAGE_TEXT,
   ERROR_TEXT,
+  FAKE_POOLS_LINE,
   HELP_TEXT,
   INVALID_MINT_TEXT,
   NOT_A_MINT_HINT_TEXT,
@@ -157,7 +160,21 @@ describe("formatCheckReply", () => {
 describe("static texts", () => {
   it("are valid MarkdownV2", () => {
     for (const t of [START_TEXT, HELP_TEXT, CHECK_USAGE_TEXT, INVALID_MINT_TEXT, NOT_A_MINT_HINT_TEXT, ERROR_TEXT, rateLimitedText(1), rateLimitedText(42)]) {
-      expect(lint(t)).toEqual({ ok: true, bare: [] });
+      // The one link we place ourselves is the only unescaped markup.
+      expect(lint(t.replace(`[Read how](${FAKE_POOLS_POST_URL})`, ""))).toEqual({ ok: true, bare: [] });
+      expect(t.length).toBeLessThanOrEqual(TELEGRAM_MAX_CHARS);
+    }
+  });
+
+  it("/start and /help show the fake pools case near the top, with its link and the attribution", () => {
+    expect(FAKE_POOLS_LINE).toBe(
+      "Why we remove fake pools: USDC showed $56\\.88B of liquidity, the real figure was $297\\.7M\\. " +
+        "[Read how](https://dev.to/wkalidev/usdc-showed-5688b-of-liquidity-19-of-its-top-20-pools-were-fake-1dnc)",
+    );
+    for (const t of [START_TEXT, HELP_TEXT]) {
+      expect(t.split("\n").indexOf(FAKE_POOLS_LINE)).toBeGreaterThanOrEqual(0);
+      expect(t.split("\n").indexOf(FAKE_POOLS_LINE)).toBeLessThanOrEqual(3);
+      expect(t).toContain(escapeMarkdownV2(ATTRIBUTION_LINE));
     }
   });
 

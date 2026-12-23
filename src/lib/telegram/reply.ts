@@ -19,6 +19,7 @@ import {
 import { parseMintAddress } from "@/lib/address";
 import { prioritizeReasons } from "@/lib/score/reason-order";
 import { reportUrl } from "@/lib/site";
+import { FAKE_POOLS_CASE, FAKE_POOLS_POST_URL } from "@/lib/ui/content";
 import type { OfficialToken } from "./symbols";
 
 export { SITE_URL, reportUrl } from "@/lib/site";
@@ -106,11 +107,19 @@ export function formatCheckReply(check: TokenCheck, from?: OfficialToken): strin
   return lines.join("\n");
 }
 
+/** The same before and after as on the home page, for /start and /help. The post's URL has nothing to escape in a link. */
+export const FAKE_POOLS_LINE =
+  escapeMarkdownV2(
+    `Why we remove fake pools: USDC showed ${FAKE_POOLS_CASE.before} of liquidity, the real figure was ${FAKE_POOLS_CASE.after}. `,
+  ) + `[Read how](${FAKE_POOLS_POST_URL})`;
+
 export const START_TEXT = [
   "*Stay Safe Token Check*",
   escapeMarkdownV2(
     "Send me a Solana token mint address and I check what the dev can still do (mint, freeze, Token-2022 extensions), how deep the liquidity is, how old the pools are and how concentrated the holders are.",
   ),
+  "",
+  FAKE_POOLS_LINE,
   "",
   escapeMarkdownV2("Read-only: I never ask for a wallet, a signature or a key."),
   escapeMarkdownV2(EMOJI_LEGEND),
@@ -119,6 +128,8 @@ export const START_TEXT = [
 ].join("\n");
 
 export const HELP_TEXT = [
+  FAKE_POOLS_LINE,
+  "",
   "*How to use*",
   escapeMarkdownV2("/check <mint>: check a token by its mint address"),
   escapeMarkdownV2("Or paste a mint address on its own."),
@@ -129,6 +140,7 @@ export const HELP_TEXT = [
   escapeMarkdownV2("Use the token's mint address, not a wallet or pool address."),
   escapeMarkdownV2(EMOJI_LEGEND),
   `_${escapeMarkdownV2(HONESTY_LINE)}_`,
+  escapeMarkdownV2(ATTRIBUTION_LINE),
 ].join("\n");
 
 export const CHECK_USAGE_TEXT = escapeMarkdownV2("Send /check followed by a mint address, e.g. /check So11111111111111111111111111111111111111112");
