@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createExplainer, createGroqClient, type Explainer } from "@/lib/explain/ai";
+import { createMemoryExplanationCache } from "@/lib/explain/cache";
 import { summarizeScout } from "@/lib/explain/scout";
 import { breakers } from "@/lib/net/breaker";
 import { agentSpan } from "@/lib/observability/spans";
@@ -215,6 +216,20 @@ describe("bot answers", () => {
     fake.spans.length = 0;
     await createExplainer({ client: null }).explain(CHECK, CHAT_ID);
     expect(agent().attributes["staysafe.fallback.reason"]).toBe("not_configured");
+  });
+
+  it("shows a cache miss, then a hit with no model call", async () => {
+    answers(() => completion(GOOD));
+    const e = createExplainer({ client: client(), cache: createMemoryExplanationCache() });
+    await e.explain(CHECK, CHAT_ID);
+    expect(agent().attributes["staysafe.explain.cache"]).toBe("miss");
+    fake.spans.length = 0;
+    await e.explain(CHECK, CHAT_ID);
+    expect(names()).toEqual(["invoke_agent telegram-explainer"]);
+    expect(agent().attributes).toMatchObject({ "staysafe.explain.cache": "hit", "staysafe.answer.source": "ai" });
+    fake.spans.length = 0;
+    await e.followUp(CHECK, QUESTION, CHAT_ID, "reply");
+    expect(agent().attributes).not.toHaveProperty("staysafe.explain.cache");
   });
 
   it("odd or missing usage never breaks an answer", async () => {

@@ -26,8 +26,8 @@ export const EnvSchema = z.object({
       .regex(/^(@[A-Za-z][A-Za-z0-9_]{4,31}|-100\d{5,16})$/, "expected @channelname or -100… id")
       .optional(),
   ),
-  // Shared store for the live feed (Upstash Redis REST, e.g. from the Vercel Marketplace). Without both, the feed is
-  // kept in each server instance's memory.
+  // Shared store for the live feed and cached AI explanations (Upstash Redis REST, e.g. from the Vercel
+  // Marketplace). Without both, they are kept in each server instance's memory.
   KV_REST_API_URL: blankAsUnset(z.string().url().startsWith("https://").optional()),
   KV_REST_API_TOKEN: blankAsUnset(z.string().min(20).optional()),
 });
@@ -90,7 +90,7 @@ export function checkEnv(source: Record<string, string | undefined>): EnvReport 
     warnings.push("the scout needs SCOUT_CHANNEL_ID and TELEGRAM_BOT_TOKEN as well as CRON_SECRET");
   }
   if (!env.KV_REST_API_URL || !env.KV_REST_API_TOKEN) {
-    warnings.push("KV_REST_API_URL and KV_REST_API_TOKEN are unset: the live feed is kept in memory per instance");
+    warnings.push("KV_REST_API_URL and KV_REST_API_TOKEN are unset: the live feed and AI explanations are kept in memory per instance");
   }
   if (source.SENTRY_DSN?.trim() && !getSentryEnv(source)) warnings.push("SENTRY_DSN is invalid: tracing is off");
   return { errors: [], warnings };

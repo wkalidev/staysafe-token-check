@@ -22,7 +22,7 @@ describe("checkEnv", () => {
     const { errors, warnings } = checkEnv({ ...OK, KV_REST_API_URL: undefined, KV_REST_API_TOKEN: "" });
     expect(errors).toEqual([]);
     expect(warnings).toEqual([
-      "KV_REST_API_URL and KV_REST_API_TOKEN are unset: the live feed is kept in memory per instance",
+      "KV_REST_API_URL and KV_REST_API_TOKEN are unset: the live feed and AI explanations are kept in memory per instance",
     ]);
   });
 

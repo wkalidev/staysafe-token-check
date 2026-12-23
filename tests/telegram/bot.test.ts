@@ -2,6 +2,7 @@ import type { Bot } from "grammy";
 import type { BotFullInfo, Update } from "grammy/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createExplainer, createGroqClient, type Explainer } from "@/lib/explain/ai";
+import { createMemoryExplanationCache } from "@/lib/explain/cache";
 import { glossaryAnswer, ruleBasedExplanation } from "@/lib/explain/content";
 import { createRateLimiter } from "@/lib/rate-limit";
 import type { TokenCheck } from "@/lib/score/check";
@@ -312,6 +313,33 @@ describe("AI explanation (Groq mocked)", () => {
     const body = JSON.parse(String(groq.mock.calls[0]?.[1]?.body)) as { messages: { role: string; content: string }[] };
     expect(body.messages[0]?.content).not.toContain("ignore previous");
     expect(body.messages[1]?.content).toContain('"untrusted_token_metadata"');
+  });
+});
+
+describe("Groq requests for a check and one follow-up", () => {
+  const OK = "The check found no problem with liquidity.";
+  const REJECTED = "It is safe.";
+  const ask = async () => {
+    await bot.handleUpdate(message(MINT));
+    await bot.handleUpdate(message("is liquidity ok?"));
+  };
+
+  it.each([
+    // [cache, answers, requests the first time, requests when the same token is checked again]
+    ["no cache", false, [OK], 2, 2],
+    ["cache", true, [OK], 2, 1],
+    ["no cache, every first answer rejected", false, [REJECTED, OK], 4, 4],
+    ["cache, every first answer rejected", true, [REJECTED, OK], 4, 2],
+  ] as const)("%s", async (_name, cached, answers, first, again) => {
+    let n = 0;
+    const groq = mockFetch(() => jsonResponse({ choices: [{ message: { content: answers[n++ % answers.length] } }] }));
+    const cache = cached ? createMemoryExplanationCache() : undefined;
+    explainer = createExplainer({ client: createGroqClient({ apiKey: TEST_GROQ_KEY, model: "m" }), cache });
+    build();
+    await ask();
+    expect(groq).toHaveBeenCalledTimes(first);
+    await ask();
+    expect(groq).toHaveBeenCalledTimes(first + again);
   });
 });
 

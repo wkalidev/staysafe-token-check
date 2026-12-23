@@ -174,7 +174,7 @@ flowchart LR
 - **Next.js 16** (App Router) on Vercel. The page only talks to our own `/api/check` and `/api/fresh-pool` routes. It renders per request so each response carries a fresh CSP nonce.
 - **`checkToken`** runs the market and chain lookups in parallel and caches each result per mint (60 seconds for a complete result, 15 seconds for a partial one), so the web page and the bot share the work.
 - **Scoring** is a set of plain rules in `src/lib/score/rules.ts`. No model decides the verdict.
-- **Telegram bot** (grammY): `/check <mint>` or a pasted address gets the report, then a short "What this means" message. Ask a question within ten minutes, or reply to either message at any time, and the answer is about that token. For a reply, the mint is read back from the message you replied to. Otherwise the bot uses the last token it reported in that private chat, kept only in the server instance's memory; if another instance answers, a question that names a known term gets its definition instead.
+- **Telegram bot** (grammY): `/check <mint>` or a pasted address gets the report, then a short "What this means" message. The AI explanation is kept for an hour per token and findings, so asking about the same token again costs no model call. Ask a question within ten minutes, or reply to either message at any time, and the answer is about that token. For a reply, the mint is read back from the message you replied to. Otherwise the bot uses the last token it reported in that private chat, kept only in the server instance's memory; if another instance answers, a question that names a known term gets its definition instead.
 
 ## Security
 
@@ -210,7 +210,7 @@ With `SENTRY_DSN` set, the server sends traces of its two agents to [Sentry](htt
 - **Each AI answer in the bot** (`invoke_agent telegram-explainer` and `telegram-follow-up`): the same model, validator, retry and fallback steps.
 - **Model calls:** model, input, output and reasoning tokens, duration, finish reason, and what is left of Groq's rate limits.
 - **Follow-up questions:** how the bot knew which token was meant (`staysafe.followup.trigger`): `reply`, `recent_report`, or `glossary` when it did not and sent a definition.
-- **Decisions:** validator result and the rule that was broken, why the fallback was used (`timeout`, `rate_limited`, `error`, `rejected`, `circuit_open`, `too_long`, `not_configured`), for a rate limit whose it was (`groq` or `internal`), circuit breaker state, cache hit or miss.
+- **Decisions:** validator result and the rule that was broken, why the fallback was used (`timeout`, `rate_limited`, `error`, `rejected`, `circuit_open`, `too_long`, `not_configured`), for a rate limit whose it was (`groq` or `internal`), circuit breaker state, cache hit or miss for the check (`staysafe.cache`) and for the AI explanation (`staysafe.explain.cache`).
 - **Requests and errors:** Next.js's own request spans (route, status, duration), and failures as issues, by place and error kind.
 
 **What is never recorded**
@@ -286,8 +286,8 @@ npm run dev
 | `STAYSAFE_LLM_MODEL` | no | Groq model (default `openai/gpt-oss-20b`) |
 | `CRON_SECRET` | for the scout | At least 16 characters. Vercel Cron sends it; manual runs must too |
 | `SCOUT_CHANNEL_ID` | for the scout | `@channelname` or `-100…` id of the channel the bot posts the brief to |
-| `KV_REST_API_URL` | no | Upstash Redis REST URL for the live feed (https). Without it the feed is kept per instance |
-| `KV_REST_API_TOKEN` | no | Upstash Redis REST token for the live feed |
+| `KV_REST_API_URL` | no | Upstash Redis REST URL for the live feed and cached AI explanations (https). Without it both are kept per instance |
+| `KV_REST_API_TOKEN` | no | Upstash Redis REST token for the same store |
 | `SENTRY_DSN` | no | Sentry DSN for server-side traces (see Observability). Without it nothing is sent |
 
 All variables are server side; there are no `NEXT_PUBLIC_` variables.

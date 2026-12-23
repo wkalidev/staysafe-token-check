@@ -6,6 +6,7 @@ import { agentSpan, annotateAgent, modelSpan, reportError, toolSpanSync, type Mo
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit";
 import type { TokenCheck } from "@/lib/score/check";
 import { VERDICT_TEXT, type Signal } from "@/lib/score/types";
+import { explanationCacheFromEnv, explanationKey, type ExplanationCache } from "./cache";
 import { findingMeaning, ruleBasedExplanation, ruleBasedFollowUp } from "./content";
 
 // Optional AI layer for the Telegram bot: a short plain-English explanation of a check, and answers to
@@ -59,7 +60,7 @@ export class LlmError extends Error {
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-export type LlmClient = { complete(messages: ChatMessage[]): Promise<string> };
+export type LlmClient = { readonly model: string; complete(messages: ChatMessage[]): Promise<string> };
 
 const CompletionSchema = z.object({
   choices: z
@@ -186,6 +187,7 @@ export function createGroqClient({ apiKey, model }: { apiKey: string; model: str
   }
 
   return {
+    model,
     async complete(messages) {
       const breakerState = breakers.groq.state();
       annotateAgent({ "staysafe.breaker.state": breakerState });
@@ -316,12 +318,15 @@ export const SYSTEM_PROMPT = [
   "- Plain text only: no markdown, no lists, no emojis.",
 ].join("\n");
 
+const EXPLAIN_TASK =
+  "In 3 to 4 short sentences, explain what these findings mean for someone thinking about buying this token. Do not repeat any figure.";
+
 export function explanationMessages(check: TokenCheck): ChatMessage[] {
   return [
     { role: "system", content: SYSTEM_PROMPT },
     {
       role: "user",
-      content: `In 3 to 4 short sentences, explain what these findings mean for someone thinking about buying this token. Do not repeat any figure.\n<check_result>\n${checkFacts(check)}\n</check_result>`,
+      content: `${EXPLAIN_TASK}\n<check_result>\n${checkFacts(check)}\n</check_result>`,
     },
   ];
 }
@@ -544,16 +549,34 @@ export function createExplainer({
   client,
   perMinute = createRateLimiter(AI_RATE_LIMIT.perMinute),
   perDay = createRateLimiter(AI_RATE_LIMIT.perDay),
+  cache,
 }: {
   client: LlmClient | null;
   perMinute?: RateLimiter;
   perDay?: RateLimiter;
+  /** Keeps AI explanations (never follow-up answers). Without it, every explanation asks the model. */
+  cache?: ExplanationCache;
 }): Explainer {
   async function ask(messages: ChatMessage[], chatId: number, fallback: string, mint: string): Promise<Explanation> {
     if (!client) return ruleBased(fallback, "not_configured");
     const key = `chat:${chatId}`;
     if (!perMinute.check(key).ok || !perDay.check(key).ok) return ruleBased(fallback, "rate_limited");
     return answerOrFallback(client, messages, fallback, mint);
+  }
+
+  /** ask() for an explanation, through the cache. A hit makes no model call and uses none of the chat's AI limit. */
+  async function explainCached(check: TokenCheck, chatId: number): Promise<Explanation> {
+    const fromModel = () => ask(explanationMessages(check), chatId, ruleBasedExplanation(check), check.mint);
+    if (!client || !cache) return fromModel();
+    const key = explanationKey(check, client.model, `${SYSTEM_PROMPT}\n${EXPLAIN_TASK}`);
+    const cached = await cache.get(key);
+    // Stored text is checked like any other input, so an entry a newer rule rejects is not shown.
+    const hit = cached !== null && validateAnswer(cached, check.mint) === null;
+    annotateAgent({ "staysafe.explain.cache": hit ? "hit" : "miss" });
+    if (hit) return { text: tidy(cached), source: "ai" };
+    const explanation = await fromModel();
+    if (explanation.source === "ai") await cache.set(key, explanation.text);
+    return explanation;
   }
 
   /** One agent run per answer. Nothing about the chat, the question or the token goes on the span. */
@@ -576,10 +599,7 @@ export function createExplainer({
   }
 
   return {
-    explain: (check, chatId) =>
-      run("telegram-explainer", check, () =>
-        ask(explanationMessages(check), chatId, ruleBasedExplanation(check), check.mint),
-      ),
+    explain: (check, chatId) => run("telegram-explainer", check, () => explainCached(check, chatId)),
     followUp: (check, question, chatId, trigger) =>
       run(
         "telegram-follow-up",
@@ -592,7 +612,7 @@ export function createExplainer({
 
 /** The bot's explainer: AI when STAYSAFE_LLM_KEY is set, rule-based text otherwise. */
 export function explainerFromEnv(): Explainer {
-  return createExplainer({ client: llmClientFromEnv() });
+  return createExplainer({ client: llmClientFromEnv(), cache: explanationCacheFromEnv() });
 }
 
 /** The Groq client when STAYSAFE_LLM_KEY is set, else null (rule-based text only). */
