@@ -208,6 +208,42 @@ describe("plain messages", () => {
   });
 });
 
+describe("well-known symbols", () => {
+  const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  const WSOL = "So11111111111111111111111111111111111111112";
+
+  it("checks the official mint and says which one it used", async () => {
+    await bot.handleUpdate(message("usdc"));
+    expect(check).toHaveBeenCalledWith(USDC);
+    const report = asTelegramText(String(sent()[0]?.payload.text));
+    expect(report.split("\n")[0]).toBe(`You sent USDC, so I checked its official mint, USDC (Circle): ${USDC}`);
+    // The report still names one mint, so a reply to it is a question about that token.
+    expect(mintFromRepliedText(report)).toBe(USDC);
+  });
+
+  it("works with /check too, and in a group only that way", async () => {
+    const group: Chat = { id: -100, type: "group" };
+    await bot.handleUpdate(message("SOL", group));
+    expect(calls).toEqual([]);
+    await bot.handleUpdate(message("/check SOL", group));
+    expect(check).toHaveBeenCalledWith(WSOL);
+    expect(asTelegramText(String(sent()[0]?.payload.text))).toContain("official mint, Wrapped SOL:");
+  });
+
+  it("any other symbol keeps the usual replies, without a check", async () => {
+    await bot.handleUpdate(message("BONK"));
+    expect(lastText()).toBe(NOT_A_MINT_HINT_TEXT);
+    await bot.handleUpdate(message("/check BONK"));
+    expect(lastText()).toBe(INVALID_MINT_TEXT);
+    expect(check).not.toHaveBeenCalled();
+  });
+
+  it("a mint address never gets the extra line", async () => {
+    await bot.handleUpdate(message(USDC));
+    expect(String(sent()[0]?.payload.text)).not.toContain("You sent");
+  });
+});
+
 describe("rate limit", () => {
   it(`allows ${CHAT_RATE_LIMIT.limit} checks per chat per minute, then replies kindly`, async () => {
     for (let i = 0; i < CHAT_RATE_LIMIT.limit; i++) await bot.handleUpdate(message(MINT));

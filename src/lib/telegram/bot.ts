@@ -10,6 +10,7 @@ import { annotateSpan, reportError } from "@/lib/observability/spans";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit";
 import { checkToken, type TokenCheck } from "@/lib/score/check";
 import { createRecentReports, looksLikeQuestion } from "./follow-up";
+import { officialTokenForSymbol, type OfficialToken } from "./symbols";
 import {
   CHECK_USAGE_TEXT,
   ERROR_TEXT,
@@ -75,13 +76,14 @@ export function createBot(token: string, deps: BotDeps, botInfo?: BotFullInfo): 
     }
   }
 
-  async function runCheck(ctx: Context, mint: string): Promise<void> {
+  /** `from`: the well-known symbol the user sent instead of a mint, so the report names the mint it stands for. */
+  async function runCheck(ctx: Context, mint: string, from?: OfficialToken): Promise<void> {
     const chatId = ctx.chat?.id;
     if (chatId === undefined) return;
     const check = await loadCheck(ctx, chatId, mint);
     if (!check) return;
     // The report first, so it never waits on the explanation.
-    await reply(ctx, formatCheckReply(check));
+    await reply(ctx, formatCheckReply(check, from));
     recentReports.remember(chatId, check.mint);
     const explanation = await deps.explainer.explain(check, chatId);
     await reply(ctx, formatExplanation(explanation, check.mint));
@@ -116,17 +118,21 @@ export function createBot(token: string, deps: BotDeps, botInfo?: BotFullInfo): 
     const arg = ctx.match.trim();
     if (!arg) return reply(ctx, CHECK_USAGE_TEXT);
     const mint = parseMintAddress(arg);
-    if (!mint) return reply(ctx, INVALID_MINT_TEXT);
-    return runCheck(ctx, mint);
+    if (mint) return runCheck(ctx, mint);
+    const known = officialTokenForSymbol(arg);
+    return known ? runCheck(ctx, known.mint, known) : reply(ctx, INVALID_MINT_TEXT);
   });
 
-  // A mint address pasted on its own is a check. A reply to one of our messages is a follow-up question.
+  // A mint address pasted on its own is a check, and in a private chat so is one of four well-known symbols (in a
+  // group, "SOL" is just talk: /check SOL works there). A reply to one of our messages is a follow-up question.
   // In private chats, so is a question sent soon after a report; else a message naming a glossary term gets
   // its definition, and anything else a hint. In groups only replies count: people talk to each other there.
   bot.on("message:text", async (ctx) => {
     const { text, reply_to_message: repliedTo } = ctx.message;
     const mint = parseMintAddress(text);
     if (mint) return runCheck(ctx, mint);
+    const known = ctx.chat.type === "private" ? officialTokenForSymbol(text) : null;
+    if (known) return runCheck(ctx, known.mint, known);
     if (repliedTo && repliedTo.from?.id === ctx.me.id) {
       // Only a mint address is taken from the replied message: none of its other text reaches the model.
       const repliedMint = mintFromRepliedText(repliedTo.text ?? "");
