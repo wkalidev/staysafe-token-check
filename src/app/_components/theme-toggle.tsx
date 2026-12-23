@@ -25,6 +25,7 @@ export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, readTheme, () => "dark" as Theme);
 
   const next: Theme = theme === "dark" ? "light" : "dark";
+  const label = `Switch to ${next} theme`;
 
   return (
     <button
@@ -37,10 +38,13 @@ export function ThemeToggle() {
           // Storage blocked: the choice lasts for this page only.
         }
       }}
-      className="rounded-md border border-border px-3 py-1.5 text-sm text-muted hover:text-foreground"
-      aria-label={`Switch to ${next} theme`}
+      className="inline-flex items-center justify-center rounded-md border border-border px-3 py-1.5 text-sm text-muted transition-colors hover:text-foreground"
+      // The label says what a press does; pressed means the light theme (not the default) is on.
+      aria-label={label}
+      aria-pressed={theme === "light"}
+      title={label}
     >
-      {theme === "dark" ? "Light" : "Dark"}
+      {theme === "dark" ? "Light theme" : "Dark theme"}
     </button>
   );
 }
