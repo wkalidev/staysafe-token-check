@@ -1,13 +1,12 @@
 import { ImageResponse } from "next/og";
 import { ATTRIBUTION } from "@/lib/api/check";
 import { BRAND, WK_MARK } from "@/lib/ui/brand-mark";
-import { HERO } from "@/lib/ui/content";
+import { HERO, SOCIAL_CARD_ALT, SOCIAL_CARD_SIZE } from "@/lib/ui/content";
 
 // Shared by opengraph-image and twitter-image. Static text only, rendered at build time.
 // Uses the font bundled with next/og (no font file fetched at build or request time); the "{wk}" mark is paths.
 
-export const SOCIAL_CARD_SIZE = { width: 1200, height: 630 };
-export const SOCIAL_CARD_ALT = `${HERO.title}: a read-only risk check for Solana tokens.`;
+export { SOCIAL_CARD_ALT, SOCIAL_CARD_SIZE };
 export const SOCIAL_CARD_SUBLINE = "Paste a mint. See what the dev can still do. Before you buy.";
 export const SOCIAL_CARD_FOOTER = `${ATTRIBUTION} · read only, no wallet connection`;
 

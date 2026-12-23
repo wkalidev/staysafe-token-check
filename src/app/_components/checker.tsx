@@ -19,6 +19,7 @@ import { FORM_CELL, RESULT_ROW } from "./search-card";
 import { Icon } from "./icons";
 import { useRevealOnce, useTypewriter } from "./motion";
 import { ResultView } from "./result-view";
+import { Term } from "./term";
 
 type Settled = { key: string; outcome: CheckOutcome };
 
@@ -337,13 +338,17 @@ export function WhatWeCheck() {
             <div className="flex flex-col gap-1">
               <p className="flex items-center gap-2 text-base font-semibold">
                 <Icon name={item.icon} className="size-4 text-muted" />
-                {item.title}
+                <Term id={item.term}>{item.title}</Term>
               </p>
               <p className="text-sm text-muted">{item.line}</p>
             </div>
           </li>
         ))}
       </ol>
+      <p className="text-sm text-muted">
+        We also look for <Term id="impersonation">impersonation</Term>. Together, these are the usual ingredients of a{" "}
+        <Term id="rug_pull">rug pull</Term>.
+      </p>
     </section>
   );
 }

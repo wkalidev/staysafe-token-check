@@ -1,14 +1,18 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseMintAddress } from "@/lib/address";
 import {
   DISCLAIMER,
+  FAKE_POOLS_CASE,
   FRESH_POOL_LABEL,
   HERO,
   TELEGRAM_ALERTS_URL,
   TELEGRAM_BOT_URL,
+  VERDICT_RULES_URL,
   WHAT_WE_CHECK,
   exampleMints,
   signalTag,
+  wrongResultUrl,
 } from "@/lib/ui/content";
 import { BRIEF_FOOTER } from "@/lib/scout/brief";
 
@@ -83,6 +87,32 @@ describe("links", () => {
   it("points the Telegram links at the channel and the bot", () => {
     expect(TELEGRAM_BOT_URL).toBe("https://t.me/wkalidev_tokencheck_bot");
     expect(TELEGRAM_ALERTS_URL).toBe("https://t.me/wkalidev_alerts");
+  });
+});
+
+describe("fake pools case", () => {
+  it("shows the figures the README documents", () => {
+    const readme = readFileSync("README.md", "utf8");
+    expect(readme).toContain(`USDC showed ${FAKE_POOLS_CASE.before} of liquidity`);
+    expect(readme).toContain(`USDC showed ${FAKE_POOLS_CASE.after}`);
+  });
+});
+
+describe("verdict rules link", () => {
+  it("points at a heading that exists in the README", () => {
+    const anchor = new URL(VERDICT_RULES_URL).hash.slice(1);
+    const headings = [...readFileSync("README.md", "utf8").matchAll(/^#+ (.+)$/gm)].map((m) => m[1]!.toLowerCase().replaceAll(" ", "-"));
+    expect(headings).toContain(anchor);
+  });
+});
+
+describe("wrong result link", () => {
+  it("opens a new GitHub issue, with the mint filled in on a report", () => {
+    const mint = exampleMints()[1]!.mint;
+    const url = new URL(wrongResultUrl(mint));
+    expect(url.origin + url.pathname).toBe("https://github.com/wkalidev/staysafe-token-check/issues/new");
+    expect(url.searchParams.get("body")).toContain(`Mint: ${mint}\n`);
+    expect(new URL(wrongResultUrl()).searchParams.get("body")).toMatch(/^Mint: \n/);
   });
 });
 

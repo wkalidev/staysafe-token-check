@@ -11,6 +11,7 @@ import {
 import { z } from "zod";
 import { getEnv } from "@/lib/env";
 import { breakers } from "@/lib/net/breaker";
+import { requestSpan } from "@/lib/observability/spans";
 
 export const RPC_TIMEOUT_MS = 8_000;
 
@@ -45,10 +46,19 @@ export class SolanaDataError extends Error {
  * Runs one RPC call with a timeout and maps failures to SolanaDataError. Behind a circuit breaker: after
  * repeated failures, calls fail fast with kind "unavailable" until a trial call succeeds.
  */
-export async function sendWithTimeout<T>(
-  method: string,
-  request: { send(options?: { abortSignal?: AbortSignal }): Promise<T> },
-): Promise<T> {
+export function sendWithTimeout<T>(method: string, request: RpcRequest<T>): Promise<T> {
+  const attributes = {
+    "rpc.method": method,
+    "staysafe.provider": "solana_rpc",
+    "staysafe.breaker.state": breakers.solanaRpc.state(),
+  };
+  const kindOf = (err: unknown) => (err instanceof SolanaDataError ? err.kind : "unexpected");
+  return requestSpan(`solana ${method}`, attributes, kindOf, () => guardedSend(method, request));
+}
+
+type RpcRequest<T> = { send(options?: { abortSignal?: AbortSignal }): Promise<T> };
+
+async function guardedSend<T>(method: string, request: RpcRequest<T>): Promise<T> {
   if (!breakers.solanaRpc.allow()) {
     throw new SolanaDataError("unavailable", `Solana RPC ${method}: temporarily unavailable`);
   }

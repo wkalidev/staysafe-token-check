@@ -106,6 +106,9 @@ The home page shows a feed of recent verdicts. It was designed against the same 
   query schema (unknown tab, repeated parameter or page out of range: 400) and a 60-second CDN cache; errors and
   429s are `no-store`. Writes are batched to one every 10 seconds per instance (items in between join one scheduled write), a mint is skipped for ten minutes
   after it is recorded, and the list is capped at 200 items, so a flood of checks costs the store almost nothing.
+- **First HTML.** The home page renders the first feed page and the day's counters on the server
+  (`src/lib/api/initial-feed.ts`): the same allowlisted fields as `/api/feed`, from the same per-instance cache (one
+  store read every 10 seconds at most), with an 800 ms limit. A slow, failed or empty read renders the loading state.
 - **Store.** Optional Upstash Redis over REST (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, server-only, https only). The
   token travels in a header, never a URL; errors are logged by kind. Stored records are validated one by one with
   zod on read, and the browser validates the response again with zod/mini before rendering.

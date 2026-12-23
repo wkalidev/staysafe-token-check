@@ -26,13 +26,46 @@ export const EnvSchema = z.object({
       .regex(/^(@[A-Za-z][A-Za-z0-9_]{4,31}|-100\d{5,16})$/, "expected @channelname or -100… id")
       .optional(),
   ),
-  // Shared store for the live feed (Upstash Redis REST, e.g. from the Vercel Marketplace). Without both, the feed is
-  // kept in each server instance's memory.
+  // Shared store for the live feed and cached AI explanations (Upstash Redis REST, e.g. from the Vercel
+  // Marketplace). Without both, they are kept in each server instance's memory.
   KV_REST_API_URL: blankAsUnset(z.string().url().startsWith("https://").optional()),
   KV_REST_API_TOKEN: blankAsUnset(z.string().min(20).optional()),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
+
+// Observability (optional), read apart from EnvSchema: a missing or malformed value turns Sentry off and can
+// never break the app. VERCEL_ENV is set by Vercel.
+const SentryEnvSchema = z.object({
+  SENTRY_DSN: blankAsUnset(z.string().url().startsWith("https://").optional()).catch(undefined),
+  VERCEL_ENV: z.enum(["production", "preview", "development"]).optional().catch(undefined),
+});
+
+export type SentryEnv = { dsn: string; environment: string };
+
+/** The Sentry DSN and environment name, or null when SENTRY_DSN is unset or invalid (Sentry stays off). */
+export function getSentryEnv(source: Record<string, string | undefined> = process.env): SentryEnv | null {
+  const { SENTRY_DSN, VERCEL_ENV } = SentryEnvSchema.parse(source);
+  return SENTRY_DSN ? { dsn: SENTRY_DSN, environment: VERCEL_ENV ?? "development" } : null;
+}
+
+/** Server variables whose values are secret, or can embed one: removed from anything sent to Sentry. */
+const SECRET_NAMES = [
+  "COINGECKO_API_KEY",
+  "SOLANA_RPC_URL",
+  "TELEGRAM_BOT_TOKEN",
+  "TELEGRAM_WEBHOOK_SECRET",
+  "STAYSAFE_LLM_KEY",
+  "CRON_SECRET",
+  "KV_REST_API_TOKEN",
+] as const;
+
+export function secretValues(source: Record<string, string | undefined> = process.env): string[] {
+  return SECRET_NAMES.flatMap((name) => {
+    const value = source[name]?.trim();
+    return value && value.length >= 8 ? [value] : [];
+  });
+}
 
 export type EnvReport = { errors: string[]; warnings: string[] };
 
@@ -57,8 +90,9 @@ export function checkEnv(source: Record<string, string | undefined>): EnvReport 
     warnings.push("the scout needs SCOUT_CHANNEL_ID and TELEGRAM_BOT_TOKEN as well as CRON_SECRET");
   }
   if (!env.KV_REST_API_URL || !env.KV_REST_API_TOKEN) {
-    warnings.push("KV_REST_API_URL and KV_REST_API_TOKEN are unset: the live feed is kept in memory per instance");
+    warnings.push("KV_REST_API_URL and KV_REST_API_TOKEN are unset: the live feed and AI explanations are kept in memory per instance");
   }
+  if (source.SENTRY_DSN?.trim() && !getSentryEnv(source)) warnings.push("SENTRY_DSN is invalid: tracing is off");
   return { errors: [], warnings };
 }
 

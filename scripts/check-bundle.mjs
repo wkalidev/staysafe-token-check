@@ -16,6 +16,7 @@ const SECRET_VARS = [
   "TELEGRAM_WEBHOOK_SECRET",
   "STAYSAFE_LLM_KEY",
   "CRON_SECRET",
+  "SENTRY_DSN",
 ];
 // Server-only names and hosts: none should appear in browser code.
 const SERVER_ONLY_TEXT = [...SECRET_VARS, "x-cg-pro-api-key", "pro-api.coingecko.com", "api.groq.com", "api.telegram.org"];

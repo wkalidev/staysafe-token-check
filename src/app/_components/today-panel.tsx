@@ -6,8 +6,6 @@ import { fetchFeed, type FeedResult } from "@/lib/ui/feed-api";
 import { feedTokenName } from "@/lib/ui/hub";
 import { COINGECKO_API_URL } from "@/lib/ui/content";
 import { Identicon } from "./hub-bits";
-
-import { CountUp } from "./motion";
 import { Scribble } from "./scribble";
 
 const STATS: { key: keyof FeedResult["stats"]; label: string; tone: string }[] = [
@@ -17,21 +15,40 @@ const STATS: { key: keyof FeedResult["stats"]; label: string; tone: string }[] =
   { key: "ok", label: "No major red flags", tone: "text-ok" },
 ];
 
-const whole = (n: number) => String(Math.round(n));
+const REFRESH_MS = 60_000;
 
-/** "Today" counters and the riskiest new tokens. Shares the feed's first request (see fetchFeed). */
-export function TodayPanel() {
-  const [data, setData] = useState<FeedResult | null | "error">(null);
+/** What the server renders into the first HTML. Null when the store could not be read in time. */
+export type InitialToday = Pick<FeedResult, "stats" | "hallOfShame" | "updatedAt">;
+
+/**
+ * "Today" counters and the riskiest new tokens. The numbers come with the HTML (`initial`), as plain text, and
+ * refresh every minute while the tab is visible, on the logbook's own request when it has one (see fetchFeed).
+ */
+export function TodayPanel({ initial = null }: { initial?: InitialToday | null }) {
+  const [data, setData] = useState<InitialToday | null | "error">(initial);
+  const hasInitial = initial !== null;
 
   useEffect(() => {
     let canceled = false;
-    fetchFeed({ filter: "latest", source: "all", page: 0 }).then((outcome) => {
-      if (!canceled) setData(outcome.kind === "ok" ? outcome.result : "error");
-    });
+    const load = () =>
+      fetchFeed({ filter: "latest", source: "all", page: 0 }).then((outcome) => {
+        if (canceled) return;
+        // A failed refresh keeps the numbers already shown; an older cached copy never replaces a newer one.
+        setData((prev) => {
+          const shown = prev !== null && prev !== "error" ? prev : null;
+          if (outcome.kind !== "ok") return shown ?? "error";
+          return shown && shown.updatedAt > outcome.result.updatedAt ? shown : outcome.result;
+        });
+      });
+    if (!hasInitial) void load();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, REFRESH_MS);
     return () => {
       canceled = true;
+      clearInterval(timer);
     };
-  }, []);
+  }, [hasInitial]);
 
   const result = data && data !== "error" ? data : null;
 
@@ -49,7 +66,7 @@ export function TodayPanel() {
             <div key={s.key} className={`flex flex-col-reverse gap-1 border-b border-border py-3 ${i % 2 === 0 ? "pr-3" : "border-l pl-3"}`}>
               <dt className="text-xs text-muted">{s.label}</dt>
               <dd className={`display text-4xl tabular-nums ${s.tone}`}>
-                {result ? <CountUp value={result.stats[s.key]} format={whole} /> : <span className="text-muted">{data === "error" ? "—" : "·"}</span>}
+                {result ? result.stats[s.key] : <span className="text-muted">{data === "error" ? "—" : "·"}</span>}
               </dd>
             </div>
           ))}
@@ -88,18 +105,18 @@ export function TodayPanel() {
                   <Link
                     href={`/?mint=${encodeURIComponent(entry.mint)}`}
                     className="group flex items-start gap-3 py-2.5"
-                    aria-label={`${i + 1}. ${name}: ${entry.mainFlag}. Read the full report`}
                   >
-                    <span aria-hidden="true" className="display w-5 text-2xl text-muted tabular-nums">
+                    <span aria-hidden="true" className="display w-5 shrink-0 text-2xl text-muted tabular-nums">
                       {i + 1}
                     </span>
-                    <span className="flex min-w-0 flex-col" aria-hidden="true">
+                    <span className="flex min-w-0 flex-col">
                       <span className="flex items-center gap-2">
                         <Identicon mint={entry.mint} size={16} />
                         <span className={`truncate text-sm font-semibold group-hover:underline ${entry.nameHidden ? "italic text-muted" : ""}`}>{name}</span>
-                      </span>
+                      </span>{" "}
                       {/* Red only when a critical signal fired; a caution token's top reason is a warning. */}
-                      <span className={`text-xs ${entry.critical > 0 ? "text-danger" : "text-warning"}`}>{entry.mainFlag}</span>
+                      <span className={`text-xs ${entry.critical > 0 ? "text-danger" : "text-warning"}`}>{entry.mainFlag}</span>{" "}
+                      <span className="sr-only">Read the full report</span>
                     </span>
                   </Link>
                 </li>

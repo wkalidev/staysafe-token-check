@@ -1,6 +1,5 @@
 import "server-only";
-import { z } from "zod";
-import { getEnv } from "@/lib/env";
+import { KvError, kvFromEnv, type KvCommand } from "@/lib/kv";
 import { FEED_CAP, mergeFeed, parseStoredFeed, type FeedItem } from "./item";
 
 // Where the feed lives. With KV_REST_API_URL and KV_REST_API_TOKEN set (an Upstash Redis database, e.g. from the
@@ -30,35 +29,8 @@ export function createMemoryStore(): FeedStore {
   };
 }
 
-const RedisResultSchema = z.object({ result: z.unknown() });
-
-export class FeedStoreError extends Error {
-  constructor(readonly kind: "timeout" | "http" | "invalid_response" | "network") {
-    super(`feed store: ${kind}`);
-  }
-}
-
-/** Upstash's REST API: one command per POST, the token in the Authorization header (never in a URL). */
-export function createRedisStore(url: string, token: string, fetchImpl: typeof fetch = fetch): FeedStore {
-  async function command(args: (string | number)[]): Promise<unknown> {
-    let res: Response;
-    try {
-      res = await fetchImpl(url, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(args),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        cache: "no-store",
-      });
-    } catch (err) {
-      throw new FeedStoreError(err instanceof Error && err.name === "TimeoutError" ? "timeout" : "network");
-    }
-    if (!res.ok) throw new FeedStoreError("http");
-    const parsed = RedisResultSchema.safeParse(await res.json().catch(() => null));
-    if (!parsed.success) throw new FeedStoreError("invalid_response");
-    return parsed.data.result;
-  }
-
+/** The feed under one key of the shared store. */
+export function createRedisStore(command: KvCommand): FeedStore {
   return {
     kind: "redis",
     async read() {
@@ -128,7 +100,7 @@ export function createFeedRecorder(store: FeedStore, options: RecorderOptions = 
       cached = { at: now(), items: merged };
     } catch (err) {
       pending = mergeFeed(batch, pending); // keep them for the next write
-      console.error("[feed] write failed", { kind: err instanceof FeedStoreError ? err.kind : "unexpected" });
+      console.error("[feed] write failed", { kind: err instanceof KvError ? err.kind : "unexpected" });
     }
   }
 
@@ -160,7 +132,7 @@ export function createFeedRecorder(store: FeedStore, options: RecorderOptions = 
         cached = { at: t, items };
         return mergeFeed(items, pending);
       } catch (err) {
-        console.error("[feed] read failed", { kind: err instanceof FeedStoreError ? err.kind : "unexpected" });
+        console.error("[feed] read failed", { kind: err instanceof KvError ? err.kind : "unexpected" });
         return mergeFeed(cached?.items ?? [], pending);
       }
     },
@@ -172,12 +144,8 @@ let recorder: FeedRecorder | null = null;
 /** The recorder for this server instance, on the shared store when it is configured. */
 export function getFeedRecorder(): FeedRecorder {
   if (!recorder) {
-    const env = getEnv();
-    const store =
-      env.KV_REST_API_URL && env.KV_REST_API_TOKEN
-        ? createRedisStore(env.KV_REST_API_URL, env.KV_REST_API_TOKEN)
-        : createMemoryStore();
-    recorder = createFeedRecorder(store);
+    const kv = kvFromEnv(TIMEOUT_MS);
+    recorder = createFeedRecorder(kv ? createRedisStore(kv) : createMemoryStore());
   }
   return recorder;
 }

@@ -75,6 +75,8 @@ All of this is public onchain, but reading it takes an explorer, a market data s
 
 **Verified lists.** A few lists, all keyed by mint address and never by name, keep well-known tokens from being misread: the official mints of major assets (bridged ones included, with the bridge's expected authority), regulated stablecoin issuers whose freeze and mint powers are shown as information, established projects whose treasury wallets are labeled, and the genuine mints of names on the impersonation list. Each entry has a source in the code. A token copying a name on these lists gets none of their treatment.
 
+### How verdicts work
+
 Each finding is a signal with a severity. The verdict follows fixed rules: **High risk** when a critical signal fires, **Caution** for warnings (an impersonation, a copycat name, an unknown extension or unchecked holders are each enough on their own), **Not enough data** when the mint, the market or the holders could not be read, and **No major red flags found (not a guarantee)** only when all three were checked and nothing serious fired. The page says every time that a clean result is not an audit.
 
 <table>
@@ -174,7 +176,7 @@ flowchart LR
 - **Next.js 16** (App Router) on Vercel. The page only talks to our own `/api/check` and `/api/fresh-pool` routes. It renders per request so each response carries a fresh CSP nonce.
 - **`checkToken`** runs the market and chain lookups in parallel and caches each result per mint (60 seconds for a complete result, 15 seconds for a partial one), so the web page and the bot share the work.
 - **Scoring** is a set of plain rules in `src/lib/score/rules.ts`. No model decides the verdict.
-- **Telegram bot** (grammY): `/check <mint>` or a pasted address gets the report, then a short "What this means" message. Reply to either with a question to ask about that token. The bot keeps no state: the mint is read back from the message you replied to.
+- **Telegram bot** (grammY): `/check <mint>` or a pasted address gets the report, then a short "What this means" message. `USDC`, `USDT`, `SOL` and `wSOL` are also accepted: the bot checks their official mint and says which one it used. Any other symbol is refused, since anyone can create a token with any symbol. The AI explanation is kept for an hour per token and findings, so asking about the same token again costs no model call. Ask a question within ten minutes, or reply to either message at any time, and the answer is about that token. For a reply, the mint is read back from the message you replied to. Otherwise the bot uses the last token it reported in that private chat, kept only in the server instance's memory; if another instance answers, a question that names a known term gets its definition instead.
 
 ## Security
 
@@ -200,14 +202,33 @@ The bot can add a short explanation after each report and answer follow-up quest
 
 The prompt tells the model to explain what the findings mean for someone thinking of buying, and what the check cannot see (the team, other programs' logic, whether large holders will sell). It never says a token is "safe".
 
+## Observability
+
+With `SENTRY_DSN` set, the server sends traces of its two agents to [Sentry](https://docs.sentry.io/platforms/javascript/guides/nextjs/agent-tracing/). Without it nothing is sent and the app behaves the same. There is no browser SDK, session replay or profiling, so the site's JavaScript and its Content-Security-Policy are untouched.
+
+**What is traced**
+
+- **Each scout run** (`invoke_agent new-pool-scout`): the megafilter call and its `new_pools` fallback, every `checkToken` with its CoinGecko and Solana RPC requests, the model call, the validator, the retry, the rule-based fallback and the Telegram post. The run carries how many tokens were checked, partly checked, failed and flagged.
+- **Each AI answer in the bot** (`invoke_agent telegram-explainer` and `telegram-follow-up`): the same model, validator, retry and fallback steps.
+- **Model calls:** model, input, output and reasoning tokens, duration, finish reason, and what is left of Groq's rate limits.
+- **Follow-up questions:** how the bot knew which token was meant (`staysafe.followup.trigger`): `reply`, `recent_report`, or `glossary` when it did not and sent a definition.
+- **Decisions:** validator result and the rule that was broken, why the fallback was used (`timeout`, `rate_limited`, `error`, `rejected`, `circuit_open`, `too_long`, `not_configured`), for a rate limit whose it was (`groq` or `internal`), circuit breaker state, cache hit or miss for the check (`staysafe.cache`) and for the AI explanation (`staysafe.explain.cache`).
+- **Requests and errors:** Next.js's own request spans (route, status, duration), and failures as issues, by place and error kind.
+
+**What is never recorded**
+
+- Prompts, model answers and Telegram messages. Telegram ids, usernames and names. The token a Telegram user asked about.
+- Visitors' IP addresses, headers, cookies, request bodies and query strings.
+- Keys and secrets. The SDK's automatic HTTP tracing is off, because outgoing URLs contain the bot token and can contain the RPC key. Reported errors carry a kind, never the original message, and everything sent goes through a redaction step (`src/lib/observability/options.ts`).
+
 ## Performance
 
-Lighthouse on the live home page, median of three runs (December 14, 2026):
+Lighthouse on the live home page, measured with PageSpeed Insights (December 23, 2026):
 
 | | Performance | Accessibility | Best practices | SEO |
 | --- | --- | --- | --- | --- |
-| Desktop | 94 | 100 | 100 | 100 |
-| Mobile | 78 | 100 | 100 | 100 |
+| Desktop | 100 | 100 | 100 | 100 |
+| Mobile | 100 | 100 | 100 | 100 |
 
 On mobile, Lighthouse simulates a phone CPU about four times slower than a laptop; what costs most there is starting
 the JavaScript (about a second) and laying out the hub. The 3D scene is never loaded on phones.
@@ -267,8 +288,9 @@ npm run dev
 | `STAYSAFE_LLM_MODEL` | no | Groq model (default `openai/gpt-oss-20b`) |
 | `CRON_SECRET` | for the scout | At least 16 characters. Vercel Cron sends it; manual runs must too |
 | `SCOUT_CHANNEL_ID` | for the scout | `@channelname` or `-100…` id of the channel the bot posts the brief to |
-| `KV_REST_API_URL` | no | Upstash Redis REST URL for the live feed (https). Without it the feed is kept per instance |
-| `KV_REST_API_TOKEN` | no | Upstash Redis REST token for the live feed |
+| `KV_REST_API_URL` | no | Upstash Redis REST URL for the live feed and cached AI explanations (https). Without it both are kept per instance |
+| `KV_REST_API_TOKEN` | no | Upstash Redis REST token for the same store |
+| `SENTRY_DSN` | no | Sentry DSN for server-side traces (see Observability). Without it nothing is sent |
 
 All variables are server side; there are no `NEXT_PUBLIC_` variables.
 
@@ -279,7 +301,7 @@ npm run scan:secrets && npm run lint && npm run typecheck && npm test
 npm run build && npm run check:bundle
 ```
 
-There are over 850 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
+There are over 1,000 tests (Vitest), including security regression tests for every audit finding. They never touch the network: CoinGecko, the RPC, Telegram and Groq are all mocked.
 
 `npm run capture` retakes the screenshots in this README from the live site with Playwright (dev only).
 

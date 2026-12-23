@@ -18,7 +18,7 @@ import {
 } from "@/lib/ui/format";
 import { holderBars, holderSourceNote, reportDate, ruleBasedSummary, signalCounts, topReasons, whyItMatters } from "@/lib/ui/report";
 import type { Severity } from "@/lib/score/types";
-import { signalTag } from "@/lib/ui/content";
+import { signalTag, wrongResultUrl } from "@/lib/ui/content";
 import { VERDICT_TONE_VAR } from "@/lib/ui/hero-signal";
 import { useTilt } from "./motion";
 import { CopyAddress } from "./copy-address";
@@ -27,6 +27,7 @@ import { Icon } from "./icons";
 import { CountUp } from "./motion";
 import { RiskMeter } from "./risk-meter";
 import { ShareBar } from "./share-bar";
+import { Term } from "./term";
 
 const COINGECKO_API_URL = "https://www.coingecko.com/en/api";
 
@@ -63,7 +64,7 @@ export function ResultView({ result }: { result: CheckResult }) {
         {/* The stamp lands with a short light flash in the verdict's tone, behind the text. */}
         <span aria-hidden="true" className="stamp-flash" style={{ "--flash": VERDICT_TONE_VAR[result.verdict] } as React.CSSProperties} />
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-dashed border-border pb-3">
-          <p className="display text-2xl">Watch report</p>
+          <h2 className="display text-2xl">Watch report</h2>
           <p className="font-mono text-xs text-muted">
             <time dateTime={result.checkedAt}>{reportDate(result.checkedAt)}</time>
           </p>
@@ -83,10 +84,10 @@ export function ResultView({ result }: { result: CheckResult }) {
             </p>
           </div>
           <div className="flex flex-col items-start gap-3 sm:items-end">
-            <h2 id="verdict-title">
+            <h3 id="verdict-title">
               <span className="sr-only">Verdict: </span>
               <VerdictPill verdict={result.verdict} size="lg" className="stamp-in" />
-            </h2>
+            </h3>
             <RiskMeter verdict={result.verdict} counts={counts} />
           </div>
         </div>
@@ -116,7 +117,17 @@ export function ResultView({ result }: { result: CheckResult }) {
         <ShareBar verdict={result.verdict} mint={result.mint} />
       </section>
 
-      <p className="-mt-5 text-sm text-muted">{HONESTY_NOTE}</p>
+      <p className="-mt-5 text-sm text-muted">
+        {HONESTY_NOTE}{" "}
+        <a
+          href={wrongResultUrl(result.mint)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-4 transition-colors hover:text-foreground"
+        >
+          Report a wrong result<span className="sr-only"> on GitHub (opens in a new tab)</span>
+        </a>
+      </p>
 
       {down.length > 0 && (
         <div role="note" className="flex gap-2 border-l-2 border-warning bg-warning-bg p-3 text-sm text-foreground">
@@ -196,13 +207,13 @@ export function ResultView({ result }: { result: CheckResult }) {
         {listed ? (
           <div className="flex flex-col gap-3 border-t border-border pt-4">
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Stat term={liquidityTerm(listed.liquidityScope)}>
+              <Stat term={<Term id="liquidity">{liquidityTerm(listed.liquidityScope)}</Term>}>
                 <CountUp key={runKey} value={listed.totalLiquidityUsd} format={formatUsd} />
               </Stat>
               <Stat term="24h volume">
                 <CountUp key={runKey} value={listed.volume24hUsd} format={formatUsd} />
               </Stat>
-              <Stat term={poolAgeTerm(listed.allPoolsSeen)}>{formatAge(listed.oldestPoolAgeDays)}</Stat>
+              <Stat term={<Term id="pool">{poolAgeTerm(listed.allPoolsSeen)}</Term>}>{formatAge(listed.oldestPoolAgeDays)}</Stat>
             </dl>
             {listed.pools.length > 0 && (
               <ul className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
@@ -234,7 +245,7 @@ export function ResultView({ result }: { result: CheckResult }) {
         {holders ? (
           <div className="flex flex-col gap-3 border-t border-border pt-4">
             <p className="text-sm">
-              Top 10 hold{" "}
+              <Term id="holder_concentration">Holder concentration</Term>: top 10 hold{" "}
               <span className="font-mono font-semibold tabular-nums">
                 <CountUp key={runKey} value={holders.top10Share} format={formatPercent} />
               </span>
@@ -253,16 +264,16 @@ export function ResultView({ result }: { result: CheckResult }) {
         <h2 id="facts-title" className={SECTION_TITLE}>
           On-chain permissions
         </h2>
-        <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-sm border-y border-border bg-border sm:grid-cols-2">
-          <Fact term="Mint authority">{mintOk ? <Authority value={mintOk.mintAuthority} label="mint authority" /> : EMPTY}</Fact>
-          <Fact term="Freeze authority">
+        <dl className="grid grid-cols-1 gap-px border-y border-border bg-border sm:grid-cols-2">
+          <Fact term={<Term id="mint_authority">Mint authority</Term>}>{mintOk ? <Authority value={mintOk.mintAuthority} label="mint authority" /> : EMPTY}</Fact>
+          <Fact term={<Term id="freeze_authority">Freeze authority</Term>}>
             {mintOk ? <Authority value={mintOk.freezeAuthority} label="freeze authority" /> : EMPTY}
           </Fact>
           <Fact term="Token program">{mintOk ? (mintOk.isToken2022 ? "Token-2022" : "SPL Token") : EMPTY}</Fact>
           {mintOk?.transferFee ? (
             <Fact term="Transfer fee">{formatTransferFee(mintOk.transferFee)}</Fact>
           ) : (
-            <Fact term="Extensions">{mintOk ? String(mintOk.extensions.length) : EMPTY}</Fact>
+            <Fact term={<Term id="token_2022">Extensions</Term>}>{mintOk ? String(mintOk.extensions.length) : EMPTY}</Fact>
           )}
         </dl>
         <p className="text-xs text-muted">
@@ -319,7 +330,7 @@ function Authority({ value, label }: { value: string | null; label: string }) {
   return <CopyAddress address={value} label={label} />;
 }
 
-function Stat({ term, children }: { term: string; children: React.ReactNode }) {
+function Stat({ term, children }: { term: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-muted">{term}</dt>
@@ -328,7 +339,7 @@ function Stat({ term, children }: { term: string; children: React.ReactNode }) {
   );
 }
 
-function Fact({ term, children }: { term: string; children: React.ReactNode }) {
+function Fact({ term, children }: { term: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 bg-surface px-4 py-3">
       <dt className="shrink-0 text-sm text-muted">{term}</dt>

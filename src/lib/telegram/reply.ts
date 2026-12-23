@@ -19,6 +19,7 @@ import {
 import { parseMintAddress } from "@/lib/address";
 import { prioritizeReasons } from "@/lib/score/reason-order";
 import { reportUrl } from "@/lib/site";
+import type { OfficialToken } from "./symbols";
 
 export { SITE_URL, reportUrl } from "@/lib/site";
 export const ATTRIBUTION_LINE = "Data by CoinGecko API";
@@ -52,13 +53,22 @@ export function cleanName(name: string): string {
 
 
 
-/** The reply to a check: verdict, top 3 signals, key facts, report link, honesty line and attribution. */
-export function formatCheckReply(check: TokenCheck): string {
+/**
+ * The reply to a check: verdict, top 3 signals, key facts, report link, honesty line and attribution. `from`: the
+ * user sent a symbol, so the report starts by saying which official mint was checked for it.
+ */
+export function formatCheckReply(check: TokenCheck, from?: OfficialToken): string {
   const { market, holders, errors } = check.data;
   const verdict = VERDICT_TEXT[check.verdict];
   const listed = market?.status === "listed" ? market : null;
   const lines: string[] = [];
 
+  if (from) {
+    lines.push(
+      `${escapeMarkdownV2(`You sent ${from.symbol}, so I checked its official mint, ${from.label}:`)} \`${escapeCode(from.mint)}\``,
+      "",
+    );
+  }
   lines.push(`${VERDICT_EMOJI[check.verdict]} *${escapeMarkdownV2(verdict.title)}*`);
   lines.push(escapeMarkdownV2(verdict.note), "");
 
@@ -112,7 +122,8 @@ export const HELP_TEXT = [
   "*How to use*",
   escapeMarkdownV2("/check <mint>: check a token by its mint address"),
   escapeMarkdownV2("Or paste a mint address on its own."),
-  escapeMarkdownV2("Reply to a check to ask a question about it."),
+  escapeMarkdownV2("USDC, USDT, SOL and wSOL also work by name: I check their official mint."),
+  escapeMarkdownV2("Ask a question right after a check, or reply to an older one to ask about it."),
   escapeMarkdownV2("/help: this message"),
   "",
   escapeMarkdownV2("Use the token's mint address, not a wallet or pool address."),

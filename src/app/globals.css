@@ -188,6 +188,61 @@ body::before {
   transform: rotate(-3deg);
 }
 
+/*
+  A word with an explanation (term.tsx): dotted underline, the sentence in a small box under it on hover or focus.
+  The box touches the word (its gap is padding), so the pointer can move onto it.
+*/
+.term {
+  position: relative;
+  display: inline-block;
+}
+.term-word {
+  cursor: help;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.term-tip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: min(17rem, 75vw);
+  padding-top: 6px;
+  transform: translateX(var(--shift, 0));
+  visibility: hidden;
+}
+.term-text {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+.term:hover .term-tip,
+.term:focus-within .term-tip {
+  visibility: visible;
+}
+.term[data-dismissed] .term-tip {
+  visibility: hidden;
+}
+/* The reveal animation gives each item its own layer: the one with an open explanation goes above the next ones. */
+.reveal-item:hover,
+.reveal-item:focus-within {
+  z-index: 1;
+}
+
 /* "Live" dot: one ring expanding and fading out. */
 @keyframes live-ping {
   75%,

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedItem } from "@/lib/feed/item";
 import { FEED_KEY, createFeedRecorder, createMemoryStore, createRedisStore, type FeedStore } from "@/lib/feed/store";
+import { createKv } from "@/lib/kv";
 import { jsonResponse } from "../helpers";
 
 const MINT_A = "So11111111111111111111111111111111111111112";
@@ -34,6 +35,9 @@ beforeEach(() => {
 });
 afterEach(() => logged.mockRestore());
 
+const redisStore = (fetchImpl: typeof fetch) =>
+  createRedisStore(createKv("https://feed-store.test", FAKE_KV_CREDENTIAL, 3_000, fetchImpl));
+
 describe("createRedisStore", () => {
   it("sends one command per request with the token in a header, never the URL", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
@@ -42,7 +46,7 @@ describe("createRedisStore", () => {
       const [cmd] = JSON.parse(String(init!.body)) as string[];
       return cmd === "GET" ? jsonResponse({ result: JSON.stringify([item(MINT_A)]) }) : jsonResponse({ result: "OK" });
     });
-    const store = createRedisStore("https://feed-store.test", FAKE_KV_CREDENTIAL, fetchImpl as typeof fetch);
+    const store = redisStore(fetchImpl as typeof fetch);
     expect(await store.read()).toEqual([item(MINT_A)]);
     await store.write([item(MINT_B)]);
     expect(calls.map((c) => c.url)).toEqual(["https://feed-store.test", "https://feed-store.test"]);
@@ -53,15 +57,15 @@ describe("createRedisStore", () => {
 
   it("reads an empty, missing or corrupt value as an empty feed", async () => {
     for (const result of [null, "not json", JSON.stringify({ a: 1 }), 42]) {
-      const store = createRedisStore("https://feed-store.test", FAKE_KV_CREDENTIAL, (async () => jsonResponse({ result })) as typeof fetch);
+      const store = redisStore((async () => jsonResponse({ result })) as typeof fetch);
       expect(await store.read()).toEqual([]);
     }
   });
 
   it("throws a kind, never the URL or token, on HTTP errors and odd responses", async () => {
-    const http = createRedisStore("https://feed-store.test", FAKE_KV_CREDENTIAL, (async () => jsonResponse({ error: "x" }, 401)) as typeof fetch);
+    const http = redisStore((async () => jsonResponse({ error: "x" }, 401)) as typeof fetch);
     await expect(http.read()).rejects.toMatchObject({ kind: "http" });
-    const odd = createRedisStore("https://feed-store.test", FAKE_KV_CREDENTIAL, (async () => jsonResponse(["nope"])) as typeof fetch);
+    const odd = redisStore((async () => jsonResponse(["nope"])) as typeof fetch);
     await expect(odd.read()).rejects.toMatchObject({ kind: "invalid_response" });
     await http.read().catch((err: Error) => {
       expect(err.message).not.toContain(FAKE_KV_CREDENTIAL);
