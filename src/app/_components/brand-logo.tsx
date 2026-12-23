@@ -1,8 +1,22 @@
 import Link from "next/link";
 import { WK_MARK } from "@/lib/ui/brand-mark";
 
+/** The mark with the site's name next to it, at the top of every page. */
+export function SiteBrand() {
+  return (
+    <div className="flex items-center gap-3">
+      <BrandLogo />
+      {/* Two blocks on screen; the space keeps the words apart when they are read as one line. */}
+      <p>
+        <span className="display block text-2xl">Stay Safe</span>{" "}
+        <span className="block text-xs text-muted">Token check · Solana</span>
+      </p>
+    </div>
+  );
+}
+
 /** The "{wk}" mark as inline SVG (no font needed) with "wkalidev" in mono underneath. Links home. */
-export function BrandLogo() {
+function BrandLogo() {
   return (
     <Link href="/" aria-label="wkalidev, Stay Safe Token Check home" className="group inline-flex flex-col items-center gap-0.5">
       <svg

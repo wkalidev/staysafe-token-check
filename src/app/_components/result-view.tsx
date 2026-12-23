@@ -18,7 +18,7 @@ import {
 } from "@/lib/ui/format";
 import { holderBars, holderSourceNote, reportDate, ruleBasedSummary, signalCounts, topReasons, whyItMatters } from "@/lib/ui/report";
 import type { Severity } from "@/lib/score/types";
-import { signalTag } from "@/lib/ui/content";
+import { signalTag, wrongResultUrl } from "@/lib/ui/content";
 import { VERDICT_TONE_VAR } from "@/lib/ui/hero-signal";
 import { useTilt } from "./motion";
 import { CopyAddress } from "./copy-address";
@@ -116,7 +116,17 @@ export function ResultView({ result }: { result: CheckResult }) {
         <ShareBar verdict={result.verdict} mint={result.mint} />
       </section>
 
-      <p className="-mt-5 text-sm text-muted">{HONESTY_NOTE}</p>
+      <p className="-mt-5 text-sm text-muted">
+        {HONESTY_NOTE}{" "}
+        <a
+          href={wrongResultUrl(result.mint)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-4 transition-colors hover:text-foreground"
+        >
+          Report a wrong result<span className="sr-only"> on GitHub (opens in a new tab)</span>
+        </a>
+      </p>
 
       {down.length > 0 && (
         <div role="note" className="flex gap-2 border-l-2 border-warning bg-warning-bg p-3 text-sm text-foreground">

@@ -9,6 +9,7 @@ import {
   WHAT_WE_CHECK,
   exampleMints,
   signalTag,
+  wrongResultUrl,
 } from "@/lib/ui/content";
 import { BRIEF_FOOTER } from "@/lib/scout/brief";
 
@@ -83,6 +84,16 @@ describe("links", () => {
   it("points the Telegram links at the channel and the bot", () => {
     expect(TELEGRAM_BOT_URL).toBe("https://t.me/wkalidev_tokencheck_bot");
     expect(TELEGRAM_ALERTS_URL).toBe("https://t.me/wkalidev_alerts");
+  });
+});
+
+describe("wrong result link", () => {
+  it("opens a new GitHub issue, with the mint filled in on a report", () => {
+    const mint = exampleMints()[1]!.mint;
+    const url = new URL(wrongResultUrl(mint));
+    expect(url.origin + url.pathname).toBe("https://github.com/wkalidev/staysafe-token-check/issues/new");
+    expect(url.searchParams.get("body")).toContain(`Mint: ${mint}\n`);
+    expect(new URL(wrongResultUrl()).searchParams.get("body")).toMatch(/^Mint: \n/);
   });
 });
 

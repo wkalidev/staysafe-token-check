@@ -27,7 +27,17 @@ export const TELEGRAM_ALERTS_URL = "https://t.me/wkalidev_alerts";
 export const TELEGRAM_BOT_URL = "https://t.me/wkalidev_tokencheck_bot";
 export const REPO_URL = "https://github.com/wkalidev/staysafe-token-check";
 export const AUTHOR_SITE_URL = "https://wkalidev.com";
+export const CONTACT_EMAIL = "hello@wkalidev.com";
 export const COINGECKO_API_URL = "https://www.coingecko.com/en/api";
+
+/** A new GitHub issue for a result that looks wrong, with the mint filled in when there is one. */
+export function wrongResultUrl(mint?: string): string {
+  const params = new URLSearchParams({
+    title: "Wrong result",
+    body: `Mint: ${mint ?? ""}\nWhat the page says:\nWhat it should say, and why:\n`,
+  });
+  return `${REPO_URL}/issues/new?${params}`;
+}
 
 /** Shown in the footer, the scout brief and the bot. */
 export const DISCLAIMER = "Automated checks, not an audit and not financial advice.";

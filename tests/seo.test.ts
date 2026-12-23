@@ -12,8 +12,8 @@ describe("robots and sitemap", () => {
     });
   });
 
-  it("lists the canonical home page only", () => {
-    expect(sitemap().map((e) => e.url)).toEqual(["https://check.wkalidev.com"]);
+  it("lists the canonical home page and the privacy page", () => {
+    expect(sitemap().map((e) => e.url)).toEqual(["https://check.wkalidev.com", "https://check.wkalidev.com/privacy"]);
   });
 
   it("serves both files without the CSP proxy", () => {
