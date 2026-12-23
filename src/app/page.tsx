@@ -24,6 +24,7 @@ import {
   HERO,
   TELEGRAM_ALERTS_URL,
   TELEGRAM_BOT_URL,
+  VERDICT_RULES_URL,
 } from "@/lib/ui/content";
 
 /**
@@ -183,7 +184,17 @@ function Legend() {
           </div>
         ))}
       </dl>
-      <p className="rule pt-4 text-sm font-medium">{DISCLAIMER}</p>
+      <div className="rule flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-4 text-sm">
+        <p className="font-medium">{DISCLAIMER}</p>
+        <a
+          href={VERDICT_RULES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-border underline-offset-4 transition-colors hover:text-ok hover:decoration-ok"
+        >
+          How verdicts work<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </div>
     </section>
   );
 }

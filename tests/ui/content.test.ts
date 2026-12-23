@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseMintAddress } from "@/lib/address";
 import {
@@ -6,6 +7,7 @@ import {
   HERO,
   TELEGRAM_ALERTS_URL,
   TELEGRAM_BOT_URL,
+  VERDICT_RULES_URL,
   WHAT_WE_CHECK,
   exampleMints,
   signalTag,
@@ -84,6 +86,14 @@ describe("links", () => {
   it("points the Telegram links at the channel and the bot", () => {
     expect(TELEGRAM_BOT_URL).toBe("https://t.me/wkalidev_tokencheck_bot");
     expect(TELEGRAM_ALERTS_URL).toBe("https://t.me/wkalidev_alerts");
+  });
+});
+
+describe("verdict rules link", () => {
+  it("points at a heading that exists in the README", () => {
+    const anchor = new URL(VERDICT_RULES_URL).hash.slice(1);
+    const headings = [...readFileSync("README.md", "utf8").matchAll(/^#+ (.+)$/gm)].map((m) => m[1]!.toLowerCase().replaceAll(" ", "-"));
+    expect(headings).toContain(anchor);
   });
 });
 

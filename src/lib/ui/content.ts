@@ -26,6 +26,8 @@ export const LOADING_LINES = ["> sweeping the pools…", "> reading the mint acc
 export const TELEGRAM_ALERTS_URL = "https://t.me/wkalidev_alerts";
 export const TELEGRAM_BOT_URL = "https://t.me/wkalidev_tokencheck_bot";
 export const REPO_URL = "https://github.com/wkalidev/staysafe-token-check";
+/** The README heading that explains the rules (tests/ui/content.test.ts checks it exists). */
+export const VERDICT_RULES_URL = `${REPO_URL}#how-verdicts-work`;
 export const AUTHOR_SITE_URL = "https://wkalidev.com";
 export const CONTACT_EMAIL = "hello@wkalidev.com";
 export const COINGECKO_API_URL = "https://www.coingecko.com/en/api";

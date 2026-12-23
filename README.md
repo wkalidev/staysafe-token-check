@@ -75,6 +75,8 @@ All of this is public onchain, but reading it takes an explorer, a market data s
 
 **Verified lists.** A few lists, all keyed by mint address and never by name, keep well-known tokens from being misread: the official mints of major assets (bridged ones included, with the bridge's expected authority), regulated stablecoin issuers whose freeze and mint powers are shown as information, established projects whose treasury wallets are labeled, and the genuine mints of names on the impersonation list. Each entry has a source in the code. A token copying a name on these lists gets none of their treatment.
 
+### How verdicts work
+
 Each finding is a signal with a severity. The verdict follows fixed rules: **High risk** when a critical signal fires, **Caution** for warnings (an impersonation, a copycat name, an unknown extension or unchecked holders are each enough on their own), **Not enough data** when the mint, the market or the holders could not be read, and **No major red flags found (not a guarantee)** only when all three were checked and nothing serious fired. The page says every time that a clean result is not an audit.
 
 <table>
